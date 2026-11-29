@@ -589,32 +589,68 @@ describe('Item 5: backdrop fix, mobile CTA order, cookie banner offset, and stic
 });
 
 describe('Cookie banner CSS compliance in assets/base.css', () => {
-  it('removes legacy clamping, privacy-link hiding, overlay hiding, and wildcard selectors', () => {
+  it('removes legacy clamping, privacy-link hiding, and wildcard selectors', () => {
     assert.doesNotMatch(baseCss, /max-height:\s*(50|80)px/i, 'must not clamp banner height to 50px or 80px');
     assert.doesNotMatch(baseCss, /a\[href\*=["']privacy["']\][\s\S]{0,120}display:\s*none/i, 'must not hide privacy policy links');
-    assert.doesNotMatch(baseCss, /\.shopify-pc__overlay[\s\S]{0,120}display:\s*none/i, 'must not hide .shopify-pc__overlay');
     assert.doesNotMatch(baseCss, /\[class\*=["']cookie-banner["']\]/i, 'must not use [class*="cookie-banner"] wildcard');
     assert.doesNotMatch(baseCss, /\[id\*=["']cookie-banner["']\]/i, 'must not use [id*="cookie-banner"] wildcard');
     assert.doesNotMatch(baseCss, /#shopify-pc__prefs/, 'must leave Shopify preferences modal untouched');
+    // A bare overlay hide would also hide the preferences modal. Scoped hides
+    // next to the consent banner only are allowed so a second dialog cannot
+    // dim the page during Redirecting.
+    assert.doesNotMatch(
+      baseCss,
+      /(?:^|\n)\s*\.shopify-pc__overlay\s*\{[^}]*display:\s*none/i,
+      'must not hide every .shopify-pc__overlay (preferences modal needs it)'
+    );
+  });
+
+  it('styles remounted and second Shopify privacy dialogs as the compact bar', () => {
+    assert.match(baseCss, /\.shopify-pc__banner__dialog-2/, 'must style .shopify-pc__banner__dialog-2');
+    assert.match(
+      baseCss,
+      /#shopify-pc__banner[\s\S]{0,200}\.shopify-pc__banner__dialog-2[\s\S]{0,400}position:\s*fixed/s,
+      'first and second dialogs must be a fixed bottom bar, not a centred card'
+    );
+    assert.match(
+      baseCss,
+      /\.shopify-pc__banner__dialog-2\s*~\s*\.shopify-pc__overlay[\s\S]{0,80}display:\s*none/s,
+      'second-dialog backdrop must not cover the page'
+    );
   });
 
   it('enforces 44px touch targets, visible privacy link, and equal Accept/Decline prominence', () => {
     assert.match(
       baseCss,
-      /#shopify-pc__banner\.shopify-pc__banner__dialog\s+button\s*\{[^}]*min-height:\s*44px/s
+      /#shopify-pc__banner\.shopify-pc__banner__dialog\s+button,[\s\S]*?\.shopify-pc__banner__dialog-2 button\s*\{[^}]*min-height:\s*44px/s
     );
     assert.match(
       baseCss,
-      /#shopify-pc__banner\.shopify-pc__banner__dialog\s+#shopify-pc__banner__body-policy-link\s*\{[^}]*display:\s*inline[^}]*text-decoration:\s*underline/s
+      /#shopify-pc__banner\.shopify-pc__banner__dialog\s+#shopify-pc__banner__body-policy-link[\s\S]*?display:\s*inline[\s\S]*?text-decoration:\s*underline/s
     );
     // Accept and Decline share the exact same styling rule for equal prominence
     assert.match(
       baseCss,
-      /#shopify-pc__banner\.shopify-pc__banner__dialog\s+#shopify-pc__banner__btn-accept,\s*#shopify-pc__banner\.shopify-pc__banner__dialog\s+#shopify-pc__banner__btn-decline\s*\{[^}]*background:\s*#ffffff;[^}]*color:\s*#171717;[^}]*border:\s*1\.5px solid #171717;[^}]*font-weight:\s*600;/s
+      /#shopify-pc__banner\.shopify-pc__banner__dialog\s+#shopify-pc__banner__btn-accept,[\s\S]*?#shopify-pc__banner\.shopify-pc__banner__dialog\s+#shopify-pc__banner__btn-decline[\s\S]*?\{[^}]*background:\s*#ffffff;[^}]*color:\s*#171717;[^}]*border:\s*1\.5px solid #171717;[^}]*font-weight:\s*600;/s
     );
     assert.match(
       baseCss,
-      /#shopify-pc__banner\.shopify-pc__banner__dialog\s+#shopify-pc__banner__btn-manage-prefs\s*\{[^}]*min-height:\s*44px[^}]*text-decoration:\s*underline/s
+      /\.shopify-pc__banner__dialog-2[\s\S]{0,400}#shopify-pc__banner__btn-accept|[\s\S]*?\.shopify-pc__banner__dialog-2[\s\S]{0,200}\[id\$="btn-accept"\]/s
     );
+    assert.match(
+      baseCss,
+      /#shopify-pc__banner\.shopify-pc__banner__dialog\s+#shopify-pc__banner__btn-manage-prefs[\s\S]*?min-height:\s*44px[\s\S]*?text-decoration:\s*underline/s
+    );
+  });
+});
+
+describe('Cookie banner compact JS', () => {
+  const compactJs = fs.readFileSync(path.join(ROOT, 'assets/cookie-banner-compact.js'), 'utf8');
+
+  it('covers remounted and second dialogs and never writes consent', () => {
+    assert.match(compactJs, /shopify-pc__banner__dialog-2/, 'must look for the second dialog class');
+    assert.doesNotMatch(compactJs, /setTrackingConsent\s*\(/, 'must not call setTrackingConsent');
+    assert.doesNotMatch(compactJs, /applyTrackingConsentChange\s*\(/, 'must not call applyTrackingConsentChange');
+    assert.match(compactJs, /data-ic-compact/, 'must mark a banner only after it has been shortened');
   });
 });
