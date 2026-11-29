@@ -1,3 +1,4 @@
+/* theme-sync retrigger 2026-11-29 */
 (function() {
   'use strict';
 
