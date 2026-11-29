@@ -115,7 +115,8 @@ window.WIZARD_CONTEXT = {
 <script>
 window.WIZARD_CFG = {
   warrantyLabel: {{ section.settings.warranty_label | default: '2-year warranty' | json }},
-  diagnosticTurnaround: {{ section.settings.diagnostic_turnaround | default: 'Quote in 1 working day' | json }},
+{% if section.settings.copy_mode == 'ads_fix' %}  copyMode: "ads_fix",
+{% endif %}  diagnosticTurnaround: {{ section.settings.diagnostic_turnaround | default: 'Quote in 1 working day' | json }},
   dropOff: {% if section.settings.enable_drop_off == false %}false{% else %}true{% endif %},
   sameDayDropOff: {% if section.settings.enable_same_day_drop_off == false %}false{% else %}true{% endif %},
   bandsUrl: {{ 'courier-london-bands.json' | asset_url | json }},
@@ -321,7 +322,7 @@ window.__icorrectQuote = window.__icorrectQuote || {};
     {%- endif -%}
 
     <!-- RIGHT: WIZARD -->
-    <div class="qw-wizard" aria-label="Repair quote wizard">
+    <div class="qw-wizard" aria-label="{% if section.settings.copy_mode == 'ads_fix' %}Screen replacement quote{% else %}Repair quote wizard{% endif %}">
       {%- if section.settings.page_title and request.page_type == 'collection' and collection.title != blank -%}
         <h1 class="qw-page-title">{{ collection.title | escape }}</h1>
       {%- endif -%}
@@ -414,6 +415,9 @@ window.__icorrectQuote = window.__icorrectQuote || {};
             assign qw_noun = 'Apple Watch'
           endif
           assign qw_sub = "We'll collect your " | append: qw_noun | append: ' same day in London, nationwide by courier.'
+          if section.settings.copy_mode == 'ads_fix'
+            assign qw_sub = 'Courier collection in London, tracked mail-in across the UK.'
+          endif
         -%}
         <p class="qw-sub">{{ qw_sub }}</p>
       </div>
@@ -587,6 +591,17 @@ window.__icorrectQuote = window.__icorrectQuote || {};
       "id": "subheading",
       "label": "Subheading",
       "default": "We'll collect your device same day in London, nationwide by courier."
+    },
+    {
+      "type": "select",
+      "id": "copy_mode",
+      "label": "Wording",
+      "options": [
+        { "value": "default", "label": "Default" },
+        { "value": "ads_fix", "label": "Ads page (fix wording)" }
+      ],
+      "default": "default",
+      "info": "Ads page (fix wording) is for the MacBook screen ads page only. It swaps the wizard's own wording (headings, timeline, no-fix line, quote card title) to fix and screen replacement wording. Prices, products and checkout do not change."
     },
     {
       "type": "text",
