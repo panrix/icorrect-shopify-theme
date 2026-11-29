@@ -1,14 +1,15 @@
 /**
  * Quote wizard copy_mode (section setting): 'default' | 'ads_fix'.
  *
- * Default: every page renders exactly what main renders. The builder outputs
- * are compared with a fixture rendered from the main branch source
- * (scripts/one-off/wizard-copy-mode-fixture.js), and the section Liquid with
- * the copy_mode lines taken out must hash to main's file.
+ * Default: the helpers return their input, and an unknown mode renders the
+ * same as default. The "identical to main" checks (builder outputs and the
+ * section Liquid) are in the one-off PR check
+ * scripts/one-off/wizard-copy-mode-pr-check.js, so later wizard changes on
+ * main do not fail this suite.
  *
  * ads_fix (MacBook screen ads page only): no "repair" in any form, no "same
- * day", no typed review score, no "Original parts"; products and cart lines
- * unchanged.
+ * day", no typed review score, no "Original parts", no en or em dash in a
+ * range on screen; products and cart lines unchanged.
  *
  * Run: node --test scripts/courier/wizard-copy-mode.test.js
  */
@@ -16,7 +17,6 @@
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -26,7 +26,6 @@ const root = path.join(__dirname, '../..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 const js = read('assets/quote-wizard.js');
 const liquid = read('sections/quote-wizard.liquid');
-const fixture = JSON.parse(read('scripts/courier/fixtures/wizard-copy-mode-default.json'));
 
 const REPAIR_RE = /repair/i;
 const SAME_DAY_RE = /same[\s-]?day/i;
@@ -40,37 +39,11 @@ function fxLiterals() {
   return out;
 }
 
-// Section Liquid with the copy_mode additions taken out (default branch only).
-function stripCopyMode(src) {
-  return src
-    .replace(`{% if section.settings.copy_mode == 'ads_fix' %}  copyMode: "ads_fix",\n{% endif %}`, '')
-    .replace(
-      `{% if section.settings.copy_mode == 'ads_fix' %}Screen replacement quote{% else %}Repair quote wizard{% endif %}`,
-      'Repair quote wizard'
-    )
-    .replace(
-      /\n {10}if section\.settings\.copy_mode == 'ads_fix'\n {12}assign qw_sub = '[^'\n]*'\n {10}endif/,
-      ''
-    )
-    .replace(/\n {4}\{\n {6}"type": "select",\n {6}"id": "copy_mode",[\s\S]*?\n {4}\},/, '');
-}
-
 describe('quote wizard copy_mode: default is unchanged', () => {
-  it('fixture was rendered from main', () => {
-    assert.match(fixture.base, /^[0-9a-f]{40}$/);
-    assert.deepEqual(Object.keys(fixture.cases), CASES.map((c) => c[0]));
-  });
-
-  const current = renderCases(js, null);
-  for (const [name] of CASES) {
-    it(`${name}: identical to main`, () => {
-      assert.equal(current[name], fixture.cases[name]);
-    });
-  }
-
   it("an unknown copy_mode value behaves like default", () => {
+    const current = renderCases(js, null);
     const other = renderCases(js, 'something_else');
-    for (const [name] of CASES) assert.equal(other[name], fixture.cases[name], name);
+    for (const [name] of CASES) assert.equal(other[name], current[name], name);
   });
 
   it('fx, fxTitle and fxJourney return their input unchanged', () => {
@@ -80,11 +53,8 @@ describe('quote wizard copy_mode: default is unchanged', () => {
     assert.equal(api.fxTitle(title), title);
     const model = { steps: [{ title: 'We repair', meta: 'After repair' }], note: 'x' };
     assert.deepEqual(api.fxJourney(JSON.parse(JSON.stringify(model))), model);
-  });
-
-  it('section Liquid without the copy_mode lines is byte-identical to main', () => {
-    const hash = crypto.createHash('sha256').update(stripCopyMode(liquid)).digest('hex');
-    assert.equal(hash, fixture.liquidSha256);
+    assert.equal(api.fx('9am \u2013 12pm'), '9am \u2013 12pm');
+    assert.equal(api.fx('(2016\u20132018)'), '(2016\u20132018)');
   });
 
   it('copy_mode setting: select, default "default"', () => {
@@ -218,6 +188,43 @@ describe('quote wizard copy_mode: ads_fix wording', () => {
     assert.equal(sub[1], 'Courier collection in London, tracked mail-in across the UK.');
     assert.ok(!REPAIR_RE.test(sub[1]) && !SAME_DAY_RE.test(sub[1]));
     assert.ok(liquid.includes(`{% if section.settings.copy_mode == 'ads_fix' %}  copyMode: "ads_fix",\n{% endif %}`));
+  });
+
+  it('collection windows read "9am to 12pm" / "12pm to 5pm" on screen', () => {
+    const { api } = loadWizard(js, 'ads_fix');
+    assert.equal(api.fx('9am \u2013 12pm'), '9am to 12pm');
+    assert.equal(api.fx('12pm \u2013 5pm'), '12pm to 5pm');
+    assert.ok(js.includes(`'<span class="qw-window-detail">' + fx(p.detail) + '</span></button>'`));
+  });
+
+  it('the Collection Window cart property and tracking keep the real slot text', () => {
+    const slots = read('assets/courier-slots.js');
+    assert.ok(slots.includes("detail: '9am \u2013 12pm'"), 'courier-slots.js window text changed');
+    assert.ok(slots.includes("return dayLabel + ' \u00b7 ' + part.label + ' ' + part.detail;"), 'Collection Window property changed');
+    assert.ok(!/fx\([^)]*Collection Window/.test(js), 'Collection Window passed through fx');
+    assert.ok(js.includes("((_collectionSlot.part.label || '') + ' ' + (_collectionSlot.part.detail || '')).trim()"), 'slot tracking label changed');
+  });
+
+  it('every issue copy line (all devices) has no en or em dash on screen', () => {
+    const start = js.indexOf('  var TS = {');
+    const end = js.indexOf('\n  };\n', start);
+    const TS = vm.runInNewContext(`(${js.slice(start + '  var TS = '.length, end + 4)})`);
+    const { api } = loadWizard(js, 'ads_fix');
+    let dashed = 0;
+    for (const faults of Object.values(TS)) {
+      for (const issues of Object.values(faults)) {
+        for (const iss of issues) {
+          for (const key of ['copy', 'likelyCopy']) {
+            if (typeof iss[key] !== 'string') continue;
+            if (/[\u2013\u2014]/.test(iss[key])) dashed++;
+            assert.ok(!/[\u2013\u2014]/.test(api.fx(iss[key])), `${iss.label}: ${api.fx(iss[key])}`);
+          }
+        }
+      }
+    }
+    assert.ok(dashed >= 1, 'expected the Flexgate years line to carry a dash before fx');
+    const flex = api.fx('Flexgate only used to occur on the 13-inch A1706 (2016\u20132018), the 13-inch A1708 (2016\u20132017)');
+    assert.equal(flex, 'Flexgate only used to occur on the 13-inch A1706 (2016 to 2018), the 13-inch A1708 (2016 to 2017)');
   });
 
   it('no em or en dashes in the new copy', () => {

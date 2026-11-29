@@ -1,9 +1,9 @@
 /**
  * Shared harness for scripts/courier/wizard-copy-mode.test.js and
- * scripts/one-off/wizard-copy-mode-fixture.js.
+ * scripts/one-off/wizard-copy-mode-pr-check.js.
  *
  * Runs the quote wizard's own string builders in a vm with fixed stubs, so the
- * same inputs can be rendered from the main branch source (fixture) and from
+ * same inputs can be rendered from the main branch source (PR check) and from
  * the current source (test), in default and ads_fix copy modes.
  */
 'use strict';

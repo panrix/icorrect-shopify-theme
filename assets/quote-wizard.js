@@ -39,12 +39,15 @@
     [/\bRepairing\b/g, 'Fixing'], [/\brepairing\b/g, 'fixing'],
     [/\bRepair\b/g, 'Fix'], [/\brepair\b/g, 'fix']
   ];
+  /* A number or time range written with an en or em dash ("2016\u20132018",
+     "9am \u2013 12pm") reads "2016 to 2018" / "9am to 12pm" on screen. */
+  var ADS_FIX_RANGE_DASH = /(\d(?:am|pm)?)\s*[\u2013\u2014]\s*(\d)/g;
   function fx(text) {
     if (!ADS_FIX || typeof text !== 'string') return text;
     var out = text;
     ADS_FIX_PHRASES.forEach(function(pair) { out = out.split(pair[0]).join(pair[1]); });
     ADS_FIX_WORDS.forEach(function(pair) { out = out.replace(pair[0], pair[1]); });
-    return out;
+    return out.replace(ADS_FIX_RANGE_DASH, '$1 to $2');
   }
   /* Quote card title only. The product, its title in the cart and checkout,
      and every line item property stay the real product. */
@@ -2369,7 +2372,7 @@
       var on = activePart && p.id === activePart.id;
       return '<button type="button" class="qw-window-btn' + (on ? ' active' : '') + '" data-part="' + p.id + '" role="option" aria-selected="' + (on ? 'true' : 'false') + '">' +
         '<span class="qw-window-label">' + p.label + '</span>' +
-        '<span class="qw-window-detail">' + p.detail + '</span></button>';
+        '<span class="qw-window-detail">' + fx(p.detail) + '</span></button>';
     }).join('');
     partsEl.querySelectorAll('.qw-window-btn').forEach(function(btn) {
       btn.addEventListener('click', function() {
