@@ -46,10 +46,11 @@ const NEW_CLAIM_RE = /\bnew (screen|display|panel|genuine)\b/i;
 /* Banned ad copy (PLAN copy rules, claims C7, C14, C15, C16, C19). Checked in
    Liquid and JSON only, where the visible copy lives. "Genuine" is allowed since
    round 3 (C1 answered by Ricky: genuine Apple displays). "Original" is allowed
-   only for the customer's own lid and aluminium shell. "No deposits." is the one
-   allowed deposit line (ICO-11 price intro). */
+   only for the customer's own lid and aluminium shell. No deposit wording at
+   all (Ricky 29 Nov 2026, round 4). British spelling: Polariser. */
 const BANNED_COPY = [
-  /\bdeposits?\b/i,
+  /deposit/i,
+  /polarizer/i,
   /walk-?in/i,
   /drop-?in/i,
   /drop-?off/i,
@@ -68,7 +69,6 @@ const BANNED_COPY = [
   /\(open /i,
   /\bnew (screen|display)\b/i,
 ];
-const ALLOWED_COPY = [/No deposits\./g];
 
 
 describe('MacBook screen service ads page: files', () => {
@@ -101,7 +101,7 @@ describe('MacBook screen service ads page: files', () => {
 
   for (const f of COPY_FILES) {
     it(`${f}: no banned ad copy words`, () => {
-      const src = ALLOWED_COPY.reduce((t, re) => t.replace(re, ''), read(f));
+      const src = read(f);
       const hits = BANNED_COPY.filter((re) => re.test(src)).map(String);
       assert.deepEqual(hits, [], `${f} has banned words: ${hits.join(', ')}`);
     });
@@ -296,4 +296,70 @@ describe('MacBook screen service ads page: claims', () => {
       assert.deepEqual(hits, [], `${f} claims a new screen:\n${hits.join('\n')}`);
     });
   }
+});
+
+describe('MacBook screen service ads page: filtered reviews', () => {
+  const section = read('sections/mss-reviews.liquid');
+  const js = read('assets/mss-ad-page.js');
+
+  function loadFilter() {
+    const win = {};
+    const doc = {
+      readyState: 'complete',
+      getElementById: () => null,
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      addEventListener: () => {},
+    };
+    win.window = win;
+    win.document = doc;
+    win.addEventListener = () => {};
+    vm.runInNewContext(js, win);
+    return win.mssAdPage;
+  }
+
+  it('the section no longer prints the Trustindex loader (the page JS loads it after filtering)', () => {
+    assert.ok(!/<script[^>]+trustindex\.io\/loader\.js/.test(section), 'loader script tag still in the section');
+    assert.match(section, /data-mss-ti-widget="\{\{ ti_widget_id \| escape \}\}"/);
+    assert.match(section, /class="trustindex-slot is-filtering"/);
+  });
+
+  it('the fallback is a plain Google reviews link', () => {
+    assert.match(section, /"default": "Read our Google reviews"/);
+    assert.match(section, /<p class="trustindex-fallback" id="trustindex-fallback" hidden>\s*<a\b/);
+  });
+
+  it('flags every word on the round 4 list, any case', () => {
+    const { isFlaggedReview } = loadFilter();
+    const flagged = [
+      'Great REPAIR', 'they repaired it', 'two repairs', 'repairing my Mac',
+      'I could drop in', 'a drop-in place', 'I dropped in at lunch',
+      'easy drop off', 'drop-off was quick', 'just walk in', 'walk-in service',
+      'better than the Genius Bar', 'done same day', 'same-day turnaround',
+      'original part', 'Original Parts used', 'my new screen', 'no deposit',
+      'cheaper than the Apple Store', 'Apple authorised', 'authorized centre', 'certified techs',
+    ];
+    for (const t of flagged) assert.equal(isFlaggedReview(t), true, `should flag: ${t}`);
+  });
+
+  it('keeps clean reviews', () => {
+    const { isFlaggedReview, minCleanReviews } = loadFilter();
+    const clean = [
+      'Fixed a cracked screen on my MacBook Air. Great service.',
+      'Replacement of MacBook screen completed in 48 hours and all working perfectly.',
+      'Trustindex verifies that the original source of the review is Google.',
+      'They sent it back in a good care package.',
+      'Dropped it into the post and it came back fixed.',
+    ];
+    for (const t of clean) assert.equal(isFlaggedReview(t), false, `should keep: ${t}`);
+    assert.equal(minCleanReviews, 3);
+  });
+
+  it('removes cards (never hides them), waits 3 seconds at most, and blocks the full-widget swap', () => {
+    assert.match(js, /removeChild\(cards\[i\]\)/);
+    assert.match(js, /REVIEWS_TIMEOUT_MS = 3000/);
+    assert.match(js, /new MutationObserver\(/);
+    assert.match(js, /widget\.isContentChecked = true/);
+    assert.ok(!/ti-review-item[^\n]*style\.display\s*=\s*["']none/.test(js), 'hides cards instead of removing them');
+  });
 });
