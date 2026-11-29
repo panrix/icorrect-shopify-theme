@@ -1,0 +1,127 @@
+<section class="hero-band">
+  <div class="ic-container">
+    {%- if section.settings.show_jump_nav -%}
+      <div class="hero-top-row mss-hero-top-row">
+        <ul class="page-jump-nav" aria-label="On this page">
+          <li><a href="#how-it-works">How it works</a></li>
+          <li><a href="#common-faults">Common faults</a></li>
+          <li><a href="#quote-section">Your price</a></li>
+          <li><a href="#warranty">Warranty</a></li>
+          <li><a href="#faqs">FAQs</a></li>
+        </ul>
+      </div>
+    {%- endif -%}
+
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <h1 class="hero-title">{{ section.settings.heading | escape }}</h1>
+        <p class="hero-lead">{{ section.settings.lead | escape }}</p>
+        <div class="hero-actions" id="hero-actions">
+          <a class="btn-dark hero-primary-cta" href="{{ section.settings.primary_cta_url }}">{{ section.settings.primary_cta_label | escape }}</a>
+          <a class="btn-ghost" href="{{ section.settings.secondary_cta_url }}">{{ section.settings.secondary_cta_label | escape }}</a>
+        </div>
+      </div>
+
+      <div class="diagram-stage">
+        <div class="diagram-header">
+          <p class="diagram-title">{{ section.settings.diagram_title | escape }}</p>
+          <span class="diagram-pill"><span class="diagram-pill-dot" aria-hidden="true"></span>{{ section.settings.diagram_pill | escape }}</span>
+        </div>
+        <div class="diagram-body">
+          <div class="diagram-frame">
+            <img
+              src="{{ 'ico-11-display-assembly-clean.svg' | asset_url }}"
+              width="392"
+              height="732"
+              fetchpriority="high"
+              alt="{{ section.settings.diagram_alt | escape }}"
+            >
+          </div>
+          <div class="diagram-groups" aria-label="{{ section.settings.diagram_groups_label | escape }}">
+            <div class="diagram-group is-replace">
+              <span class="diagram-group-kicker">{{ section.settings.replace_kicker | escape }}</span>
+              <strong class="diagram-group-title">{{ section.settings.replace_title | escape }}</strong>
+              <span class="diagram-group-sub">{{ section.settings.replace_sub | escape }}</span>
+            </div>
+            <div class="diagram-group">
+              <span class="diagram-group-kicker">{{ section.settings.keep_kicker | escape }}</span>
+              <strong class="diagram-group-title">{{ section.settings.keep_title | escape }}</strong>
+              <span class="diagram-group-sub">{{ section.settings.keep_sub | escape }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="diagram-caption">
+          <span class="caption-swatch" aria-hidden="true"></span>
+          <span>{{ section.settings.diagram_caption | escape }}</span>
+        </div>
+      </div>
+
+      <ul class="stamp-strip" id="trust-strip" role="list" aria-label="{{ section.settings.stamps_label | escape }}">
+        <li class="stamp-cell">
+          <a class="stamp-link" href="#how-it-works">
+            <strong class="stamp-figure">{{ section.settings.stamp_1_figure | escape }}</strong>
+            <span class="stamp-label">{{ section.settings.stamp_1_label | escape }}</span>
+          </a>
+        </li>
+        <li class="stamp-cell">
+          <a class="stamp-link" href="#how-it-works">
+            <strong class="stamp-figure">{{ section.settings.stamp_2_figure | escape }}</strong>
+            <span class="stamp-label">{{ section.settings.stamp_2_label | escape }}</span>
+          </a>
+        </li>
+        <li class="stamp-cell">
+          <a class="stamp-link" href="#quote-section">
+            <strong class="stamp-figure">{{ section.settings.stamp_3_figure | escape }}</strong>
+            <span class="stamp-label">{{ section.settings.stamp_3_label | escape }}</span>
+          </a>
+        </li>
+        <li class="stamp-cell">
+          <a class="stamp-link" href="#warranty">
+            <strong class="stamp-figure">{{ section.settings.stamp_4_figure | escape }}</strong>
+            <span class="stamp-label">{{ section.settings.stamp_4_label | escape }}</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "MSS Hero",
+  "tag": "div",
+  "class": "mss-ad",
+  "settings": [
+    { "type": "checkbox", "id": "show_jump_nav", "label": "Show desktop in-page jump links", "default": true },
+    { "type": "text", "id": "heading", "label": "Hero heading (H1)", "default": "A new screen for your MacBook" },
+    { "type": "textarea", "id": "lead", "label": "Hero lead copy", "default": "We fit a new screen to your MacBook Air or MacBook Pro in 2 working days once it reaches our London workshop. London courier collection or UK mail-in." },
+    { "type": "text", "id": "primary_cta_label", "label": "Primary button label", "default": "Get your exact price" },
+    { "type": "text", "id": "primary_cta_url", "label": "Primary button link", "default": "#quote-section" },
+    { "type": "text", "id": "secondary_cta_label", "label": "Secondary button label", "default": "See how it works" },
+    { "type": "text", "id": "secondary_cta_url", "label": "Secondary button link", "default": "#how-it-works" },
+    { "type": "header", "content": "Display diagram" },
+    { "type": "text", "id": "diagram_title", "label": "Diagram title", "default": "What we fit" },
+    { "type": "text", "id": "diagram_pill", "label": "Diagram badge", "default": "Screen panel only" },
+    { "type": "text", "id": "diagram_alt", "label": "Diagram alt text", "default": "Diagram of a MacBook display lid with the screen panel shown in blue above the backlight, display cable, aluminium lid and hinges" },
+    { "type": "text", "id": "diagram_groups_label", "label": "Diagram groups label (screen readers)", "default": "What we fit and what stays the same" },
+    { "type": "text", "id": "replace_kicker", "label": "Fitted group kicker", "default": "We fit" },
+    { "type": "text", "id": "replace_title", "label": "Fitted group title", "default": "A new screen panel" },
+    { "type": "text", "id": "replace_sub", "label": "Fitted group description", "default": "Fitted and tested in our London workshop" },
+    { "type": "text", "id": "keep_kicker", "label": "Kept group kicker", "default": "Stays yours" },
+    { "type": "text", "id": "keep_title", "label": "Kept group title", "default": "Lid, camera, hinges" },
+    { "type": "text", "id": "keep_sub", "label": "Kept group description", "default": "Your aluminium lid and hardware" },
+    { "type": "textarea", "id": "diagram_caption", "label": "Diagram caption", "default": "Blue is the part we fit. Your lid, camera and hinges stay in use." },
+    { "type": "header", "content": "Proof stamps" },
+    { "type": "text", "id": "stamps_label", "label": "Stamps label (screen readers)", "default": "Key facts about the service" },
+    { "type": "text", "id": "stamp_1_figure", "label": "Stamp 1 figure", "default": "2 working days" },
+    { "type": "text", "id": "stamp_1_label", "label": "Stamp 1 label", "default": "once it reaches our workshop" },
+    { "type": "text", "id": "stamp_2_figure", "label": "Stamp 2 figure", "default": "London courier" },
+    { "type": "text", "id": "stamp_2_label", "label": "Stamp 2 label", "default": "or tracked UK mail-in" },
+    { "type": "text", "id": "stamp_3_figure", "label": "Stamp 3 figure", "default": "Exact price" },
+    { "type": "text", "id": "stamp_3_label", "label": "Stamp 3 label", "default": "for your model, before you book" },
+    { "type": "text", "id": "stamp_4_figure", "label": "Stamp 4 figure", "default": "2-year warranty" },
+    { "type": "text", "id": "stamp_4_label", "label": "Stamp 4 label", "default": "on the screen and our work" }
+  ],
+  "presets": [{ "name": "MSS Hero" }]
+}
+{% endschema %}
