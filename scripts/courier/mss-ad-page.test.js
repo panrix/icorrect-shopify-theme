@@ -329,7 +329,7 @@ describe('MacBook screen service ads page: filtered reviews', () => {
     assert.match(section, /<p class="trustindex-fallback" id="trustindex-fallback" hidden>\s*<a\b/);
   });
 
-  it('flags every word on the round 4 list, any case', () => {
+  it('flags every word on the round 4 list and visit wording, any case', () => {
     const { isFlaggedReview } = loadFilter();
     const flagged = [
       'Great REPAIR', 'they repaired it', 'two repairs', 'repairing my Mac',
@@ -338,6 +338,8 @@ describe('MacBook screen service ads page: filtered reviews', () => {
       'better than the Genius Bar', 'done same day', 'same-day turnaround',
       'original part', 'Original Parts used', 'my new screen', 'no deposit',
       'cheaper than the Apple Store', 'Apple authorised', 'authorized centre', 'certified techs',
+      'I came in with a Macbook Air', 'popped in at lunch', 'walked in off the street', 'stopped by the office',
+      'helpful in store', 'met them in person', 'I visited the shop',
     ];
     for (const t of flagged) assert.equal(isFlaggedReview(t), true, `should flag: ${t}`);
   });

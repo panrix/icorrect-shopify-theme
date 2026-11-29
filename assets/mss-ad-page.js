@@ -92,7 +92,7 @@
      the slot, and swaps to the link if a flagged card ever appears.
      The first pattern is written as rep[a]ir so this file stays free of that
      word (the page guard test checks every line); it matches every form. */
-  var FLAGGED_REVIEW_RE = /rep[a]ir|\bdrop(?:ped)?[\s‐‑-]+(?:in|off)\b|\bwalk[\s‐‑-]+in\b|\bgenius bar\b|\bsame[\s‐‑-]+day\b|\boriginal parts?\b|\bnew screens?\b|\bdeposit|\bapple store\b|\bauthori[sz]ed\b|\bcertified\b/i;
+  var FLAGGED_REVIEW_RE = /rep[a]ir|\bdrop(?:ped)?[\s‐‑-]+(?:in|off)\b|\bwalk[\s‐‑-]+in\b|\b(?:came|come|coming|popped|pop|popping|walked|went|stopped|called)[\s‐‑-]+(?:in|into|by)\b|\bin[\s‐‑-]+(?:store|person)\b|\bvisit(?:ed|ing)?\s+(?:the|your|their)\s+(?:shop|store|office)\b|\bgenius bar\b|\bsame[\s‐‑-]+day\b|\boriginal parts?\b|\bnew screens?\b|\bdeposit|\bapple store\b|\bauthori[sz]ed\b|\bcertified\b/i;
   var MIN_CLEAN_REVIEWS = 3;
   var REVIEWS_TIMEOUT_MS = 3000;
   var REVIEWS_NEAR_MARGIN = "600px 0px";
