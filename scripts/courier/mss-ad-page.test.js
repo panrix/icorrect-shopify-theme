@@ -39,10 +39,15 @@ const COPY_FILES = [LAYOUT, TEMPLATE, ...MSS_SECTIONS];
 
 const REPAIR_RE = /repair/i;
 const DASH_RE = /[\u2013\u2014]|&[nm]dash;|&#821[12];|&#x201[34];/i;
-const NEW_CLAIM_RE = /\bnew (screen|display|panel)\b/i;
+// The panels are genuine Apple displays reclaimed from genuine MacBooks (C1,
+// Ricky 29 Nov 2026), so "new" stays out of every display claim.
+const NEW_CLAIM_RE = /\bnew (screen|display|panel|genuine)\b/i;
 
-/* Banned ad copy (PLAN copy rules, claims C1, C7, C14, C15, C16, C19). Checked in
-   Liquid and JSON only, where the visible copy lives. */
+/* Banned ad copy (PLAN copy rules, claims C7, C14, C15, C16, C19). Checked in
+   Liquid and JSON only, where the visible copy lives. "Genuine" is allowed since
+   round 3 (C1 answered by Ricky: genuine Apple displays). "Original" is allowed
+   only for the customer's own lid and aluminium shell. "No deposits." is the one
+   allowed deposit line (ICO-11 price intro). */
 const BANNED_COPY = [
   /\bdeposits?\b/i,
   /walk-?in/i,
@@ -51,8 +56,7 @@ const BANNED_COPY = [
   /same[ -]day/i,
   /\bexpress\b/i,
   /\bfast\b/i,
-  /\bgenuine\b/i,
-  /\boriginal\b/i,
+  /\boriginal\b(?! (lid|aluminium)\b)/i,
   /apple parts/i,
   /\bauthori[sz]ed\b/i,
   /\bcertified\b/i,
@@ -60,7 +64,11 @@ const BANNED_COPY = [
   /genius bar/i,
   /free diagnos/i,
   /visit us/i,
+  /fitzrovia workshop/i,
+  /\(open /i,
+  /\bnew (screen|display)\b/i,
 ];
+const ALLOWED_COPY = [/No deposits\./g];
 
 
 describe('MacBook screen service ads page: files', () => {
@@ -93,7 +101,7 @@ describe('MacBook screen service ads page: files', () => {
 
   for (const f of COPY_FILES) {
     it(`${f}: no banned ad copy words`, () => {
-      const src = read(f);
+      const src = ALLOWED_COPY.reduce((t, re) => t.replace(re, ''), read(f));
       const hits = BANNED_COPY.filter((re) => re.test(src)).map(String);
       assert.deepEqual(hits, [], `${f} has banned words: ${hits.join(', ')}`);
     });
@@ -148,8 +156,8 @@ describe('MacBook screen service ads page: layout', () => {
   });
 
   it('sets the agreed meta title and description', () => {
-    assert.ok(layout.includes("'MacBook Screen Replacement London | iCorrect'"));
-    assert.ok(layout.includes("'Screen replacement for your MacBook Air or Pro. Exact price for your model, collected from your office or home across London, 2-year warranty.'"));
+    assert.ok(layout.includes("'MacBook Screen Replacement London | Genuine Apple Displays | iCorrect'"));
+    assert.ok(layout.includes("'Genuine Apple MacBook screen panel replacement in London and across the UK. We replace the display panel only, keeping your original lid, backed by a 2-year warranty.'"));
   });
 
   it('short footer links About, Terms, Privacy and contact', () => {
@@ -212,9 +220,20 @@ describe('MacBook screen service ads page: template', () => {
     assert.equal(nf.settings.body, 'If we can’t fix it, we refund your payment.');
   });
 
-  it('H1 is the agreed heading', () => {
+  it('H1 and hero lead lead with the genuine Apple display (ICO-11 wording)', () => {
     const hero = Object.values(tpl.sections).find((s) => s.type === 'mss-hero');
-    assert.equal(hero.settings.heading, 'Your MacBook screen, replaced');
+    assert.equal(hero.settings.heading, 'A genuine Apple display for your MacBook');
+    assert.equal(
+      hero.settings.lead,
+      'Cracked, flickering, or blank display? We replace the genuine Apple display panel only, keeping your original lid, camera, and hinges, backed by a 2-year warranty.'
+    );
+  });
+
+  it('first FAQ answers the genuine display question', () => {
+    const faqs = Object.values(tpl.sections).find((s) => s.type === 'mss-faqs');
+    const first = faqs.blocks[faqs.block_order[0]].settings;
+    assert.equal(first.question, 'Do you use genuine Apple displays?');
+    assert.match(first.answer, /^Yes\. We fit genuine Apple displays reclaimed from genuine MacBooks/);
   });
 
   it('types no review rating or count', () => {
@@ -266,8 +285,7 @@ describe('MacBook screen service ads page: sections and assets', () => {
 });
 
 describe('MacBook screen service ads page: claims', () => {
-  // C1 (which part is fitted) is unverified. Replacement wording only until
-  // Ricky confirms in writing that the fitted panel is new.
+  // C1: genuine Apple displays reclaimed from genuine MacBooks, so never "new".
   for (const f of COPY_FILES) {
     it(`${f}: no "new screen" claim`, () => {
       const hits = read(f)
