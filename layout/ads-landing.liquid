@@ -37,15 +37,15 @@
       # Shopify page object (and its SEO fields) is created only at go-live.
       if template.suffix == 'macbook-screen-service'
         assign seo_page_title = 'MacBook Screen Replacement London | iCorrect'
-        assign seo_page_description = 'New screen fitted to your MacBook Air or Pro. Exact price for your model, collected from your office or home across London, 2-year warranty.'
+        assign seo_page_description = 'Screen replacement for your MacBook Air or Pro. Exact price for your model, collected from your office or home across London, 2-year warranty.'
       endif
     -%}
 
     <title>
       {{- seo_page_title | escape -}}
-      {%- unless seo_page_title contains shop.name %} &ndash; {{ shop.name }}{% endunless -%}
-      {%- if current_tags %} &ndash; tagged "{{ current_tags | join: ', ' }}"{% endif -%}
-      {%- if current_page != 1 %} &ndash; Page {{ current_page }}{% endif -%}
+      {%- unless seo_page_title contains shop.name %} | {{ shop.name }}{% endunless -%}
+      {%- if current_tags %} | tagged "{{ current_tags | join: ', ' }}"{% endif -%}
+      {%- if current_page != 1 %} | Page {{ current_page }}{% endif -%}
     </title>
 
     {% if seo_page_description %}

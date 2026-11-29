@@ -3,8 +3,11 @@
  *
  * Fails if any new page file (ads layout, page template, mss- sections and
  * assets) contains the word "repair" in any form, an em or en dash, or banned
- * ad copy words; if the layout lacks the noindex meta; or if any quote wizard
- * file differs from origin/main.
+ * ad copy words; or if the layout lacks the noindex meta.
+ *
+ * Content checks only, so later PRs that edit existing files still pass. The
+ * PR-time checks (quote wizard unchanged, branch only adds files) live in
+ * scripts/one-off/mss-ad-page-pr-check.js and are not part of this suite.
  *
  * Run: node --test scripts/courier/mss-ad-page.test.js
  */
@@ -15,7 +18,6 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const { execFileSync } = require('node:child_process');
 
 const root = path.join(__dirname, '../..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -36,7 +38,8 @@ const NEW_FILES = [LAYOUT, TEMPLATE, ...MSS_SECTIONS, ...MSS_ASSETS];
 const COPY_FILES = [LAYOUT, TEMPLATE, ...MSS_SECTIONS];
 
 const REPAIR_RE = /repair/i;
-const DASH_RE = /[–—]/;
+const DASH_RE = /[\u2013\u2014]|&[nm]dash;|&#821[12];|&#x201[34];/i;
+const NEW_CLAIM_RE = /\bnew (screen|display|panel)\b/i;
 
 /* Banned ad copy (PLAN copy rules, claims C1, C7, C14, C15, C16, C19). Checked in
    Liquid and JSON only, where the visible copy lives. */
@@ -59,27 +62,6 @@ const BANNED_COPY = [
   /visit us/i,
 ];
 
-const QUOTE_WIZARD_FILES = [
-  'sections/quote-wizard.liquid',
-  'assets/quote-wizard.js',
-  'assets/quote-wizard.css',
-  'assets/quote-wizard-walkin.js',
-  'assets/wizard-prefill.js',
-  'assets/courier-pricing.js',
-  'assets/courier-slots.js',
-  'assets/repair-catalogue.js',
-  'assets/quoted-repair-stamp.js',
-  'assets/repair-journey.js',
-];
-
-function gitHasRef(ref) {
-  try {
-    execFileSync('git', ['rev-parse', '--verify', '--quiet', ref], { cwd: root, stdio: 'ignore' });
-    return true;
-  } catch (e) {
-    return false;
-  }
-}
 
 describe('MacBook screen service ads page: files', () => {
   it('has the layout, template, sections and assets', () => {
@@ -104,7 +86,7 @@ describe('MacBook screen service ads page: files', () => {
       assert.deepEqual(hits, [], `${f} contains repair:\n${hits.join('\n')}`);
     });
 
-    it(`${f}: no em or en dash`, () => {
+    it(`${f}: no em or en dash (characters or entities)`, () => {
       assert.ok(!DASH_RE.test(read(f)), `${f} contains an em or en dash`);
     });
   }
@@ -167,7 +149,7 @@ describe('MacBook screen service ads page: layout', () => {
 
   it('sets the agreed meta title and description', () => {
     assert.ok(layout.includes("'MacBook Screen Replacement London | iCorrect'"));
-    assert.ok(layout.includes("'New screen fitted to your MacBook Air or Pro. Exact price for your model, collected from your office or home across London, 2-year warranty.'"));
+    assert.ok(layout.includes("'Screen replacement for your MacBook Air or Pro. Exact price for your model, collected from your office or home across London, 2-year warranty.'"));
   });
 
   it('short footer links About, Terms, Privacy and contact', () => {
@@ -214,6 +196,16 @@ describe('MacBook screen service ads page: template', () => {
     assert.equal(qw.settings.skip_to_service, false);
   });
 
+  it('turns off the wizard drop-off option (C15 not allowed)', () => {
+    const qw = Object.values(tpl.sections).find((s) => s.type === 'quote-wizard');
+    assert.equal(qw.settings.enable_drop_off, false);
+  });
+
+  it('sets no dead wizard settings (the wizard never renders subheading)', () => {
+    const qw = Object.values(tpl.sections).find((s) => s.type === 'quote-wizard');
+    assert.ok(!('subheading' in qw.settings), 'subheading is ignored by the wizard; remove it');
+  });
+
   it('prints the no fix, no fee line exactly, with a curly apostrophe', () => {
     const nf = Object.values(tpl.sections).find((s) => s.type === 'mss-no-fix');
     assert.equal(nf.settings.lead, 'No fix, no fee.');
@@ -222,7 +214,7 @@ describe('MacBook screen service ads page: template', () => {
 
   it('H1 is the agreed heading', () => {
     const hero = Object.values(tpl.sections).find((s) => s.type === 'mss-hero');
-    assert.equal(hero.settings.heading, 'A new screen for your MacBook');
+    assert.equal(hero.settings.heading, 'Your MacBook screen, replaced');
   });
 
   it('types no review rating or count', () => {
@@ -273,17 +265,17 @@ describe('MacBook screen service ads page: sections and assets', () => {
   });
 });
 
-describe('MacBook screen service ads page: live files untouched', () => {
-  const hasMain = gitHasRef('origin/main');
-
-  it('quote wizard files are byte-identical to origin/main', { skip: !hasMain && 'origin/main not available' }, () => {
-    const out = execFileSync('git', ['diff', '--name-only', 'origin/main', '--', ...QUOTE_WIZARD_FILES], { cwd: root, encoding: 'utf8' }).trim();
-    assert.equal(out, '', `quote wizard files changed:\n${out}`);
-  });
-
-  it('branch only adds files (no existing file changed)', { skip: !hasMain && 'origin/main not available' }, () => {
-    const out = execFileSync('git', ['diff', '--name-status', 'origin/main'], { cwd: root, encoding: 'utf8' }).trim();
-    const changed = out.split('\n').filter(Boolean).filter((l) => !l.startsWith('A\t'));
-    assert.deepEqual(changed, [], `existing files changed:\n${changed.join('\n')}`);
-  });
+describe('MacBook screen service ads page: claims', () => {
+  // C1 (which part is fitted) is unverified. Replacement wording only until
+  // Ricky confirms in writing that the fitted panel is new.
+  for (const f of COPY_FILES) {
+    it(`${f}: no "new screen" claim`, () => {
+      const hits = read(f)
+        .split('\n')
+        .map((l, i) => [i + 1, l])
+        .filter(([, l]) => NEW_CLAIM_RE.test(l))
+        .map(([n, l]) => `${n}: ${l.trim().slice(0, 120)}`);
+      assert.deepEqual(hits, [], `${f} claims a new screen:\n${hits.join('\n')}`);
+    });
+  }
 });
