@@ -340,10 +340,10 @@ describe('MacBook screen service ads page: filtered reviews', () => {
       'cheaper than the Apple Store', 'Apple authorised', 'authorized centre', 'certified techs',
       'I came in with a Macbook Air', 'popped in at lunch', 'walked in off the street', 'stopped by the office',
       'helpful in store', 'met them in person', 'I visited the shop',
-      I dropped it off at their shop, dropped my MacBook off in the morning, dropping it off was easy,
-      I dropped by on Saturday, took my laptop there, took it in on Monday, brought it in and they fixed it,
-      brought my Mac to their shop, visited their London shop, visited iCorrect in Kings Cross,
-      went to their office, walking in was easy, popped into the shop, called in at lunch, came by the shop, in-store,
+      'I dropped it off at their shop', 'dropped my MacBook off in the morning', 'dropping it off was easy',
+      'I dropped by on Saturday', 'took my laptop there', 'took it in on Monday', 'brought it in and they fixed it',
+      'brought my Mac to their shop', 'visited their London shop', 'visited iCorrect in Kings Cross',
+      'went to their office', 'walking in was easy', 'popped into the shop', 'called in at lunch', 'came by the shop', 'in-store',
     ];
     for (const t of flagged) assert.equal(isFlaggedReview(t), true, `should flag: ${t}`);
   });
@@ -355,11 +355,11 @@ describe('MacBook screen service ads page: filtered reviews', () => {
       'Replacement of MacBook screen completed in 48 hours and all working perfectly.',
       'Trustindex verifies that the original source of the review is Google.',
       'They sent it back in a good care package.',
-      Dropped it into the post and it came back fixed.,
-      it took 2 days in total, took the time to explain, took my call and arranged collection, sent it in by courier,
-      came back in a sturdy box, I took it to the post office, dropped it into a DPD shop,
-      Packaging it came in was extremely secure, it came in perfect condition, the courier came by at 10am,
-      I called in the morning and they collected it, I was called by Michael, they went into great detail, will come in handy,
+      'Dropped it into the post and it came back fixed.',
+      'it took 2 days in total', 'took the time to explain', 'took my call and arranged collection', 'sent it in by courier',
+      'came back in a sturdy box', 'I took it to the post office', 'dropped it into a DPD shop',
+      'Packaging it came in was extremely secure', 'it came in perfect condition', 'the courier came by at 10am',
+      'I called in the morning and they collected it', 'I was called by Michael', 'they went into great detail', 'will come in handy',
     ];
     for (const t of clean) assert.equal(isFlaggedReview(t), false, `should keep: ${t}`);
     assert.equal(minCleanReviews, 3);
