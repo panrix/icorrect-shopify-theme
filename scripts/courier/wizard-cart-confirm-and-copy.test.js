@@ -163,6 +163,8 @@ function loadCartHelpers({ fetchImpl, doc }) {
     Number,
     String,
     Boolean,
+    // Default copy mode (copy_mode setting): wording unchanged.
+    fx: (text) => text,
   };
 
   vm.runInNewContext(

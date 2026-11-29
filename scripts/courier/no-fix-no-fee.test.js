@@ -28,7 +28,11 @@ function loadBuilder() {
     partsClaimLabel: () => 'Genuine parts',
     turnaroundClaimLabel: () => 'Same day',
     needsAppleFaceIdModule: () => false,
-    esc: (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    esc: (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
+    // Default copy mode (copy_mode setting): wording unchanged.
+    ADS_FIX: false,
+    fx: (text) => text,
+    S: {}
   };
   vm.createContext(ctx);
   vm.runInContext(src + '\nthis.buildPriceTrustBlock = buildPriceTrustBlock;', ctx);

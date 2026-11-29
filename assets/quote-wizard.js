@@ -10,6 +10,63 @@
   var CONTEXT = window.WIZARD_CONTEXT || {};
   var CUST = window.WIZARD_CUSTOMER || null;
 
+  /* Page-only wording (section setting copy_mode). 'default' changes nothing.
+     'ads_fix' is set only on the MacBook screen ads page
+     (templates/page.macbook-screen-service.json): the wizard's own text says
+     fix / screen replacement instead of repair, and drops the typed review
+     score. Products, prices, cart lines and tracking stay exactly the same. */
+  var ADS_FIX = CFG.copyMode === 'ads_fix';
+  var ADS_FIX_PHRASES = [
+    ['If we can\u2019t repair, we refund your payment', 'If we can\u2019t fix it, we refund your payment'],
+    ['We repair devices from all over the UK by post.', 'We fix devices from all over the UK by post.'],
+    ['We repair and return it', 'We fix it and return it'],
+    ['Typical repair time', 'Typical turnaround'],
+    ['Repair turnaround', 'Turnaround'],
+    ['Loading repairs for ', 'Loading options for '],
+    ['the right repair option', 'the right option'],
+    ['the best repair option', 'the best option'],
+    ['until you approve a repair', 'until you approve the work'],
+    ['Continuing with this repair booking will replace them.', 'Continuing with this booking will replace them.'],
+    ['Should the logic board need repair', 'Should the logic board need work'],
+    ['If you go ahead with the repair, we take the \u00A349 off the repair price.', 'If you go ahead, we take the \u00A349 off the price.'],
+    ['If you go ahead with the repair, we take the \u00A369 off the repair price.', 'If you go ahead, we take the \u00A369 off the price.'],
+    ['The repair prices below are a guide.', 'The prices below are a guide.'],
+    ['After repair', 'After the fix']
+  ];
+  var ADS_FIX_WORDS = [
+    [/\bRepairs\b/g, 'Fixes'], [/\brepairs\b/g, 'fixes'],
+    [/\bRepaired\b/g, 'Fixed'], [/\brepaired\b/g, 'fixed'],
+    [/\bRepairing\b/g, 'Fixing'], [/\brepairing\b/g, 'fixing'],
+    [/\bRepair\b/g, 'Fix'], [/\brepair\b/g, 'fix']
+  ];
+  /* A number or time range written with an en or em dash ("2016\u20132018",
+     "9am \u2013 12pm") reads "2016 to 2018" / "9am to 12pm" on screen. */
+  var ADS_FIX_RANGE_DASH = /(\d(?:am|pm)?)\s*[\u2013\u2014]\s*(\d)/g;
+  function fx(text) {
+    if (!ADS_FIX || typeof text !== 'string') return text;
+    var out = text;
+    ADS_FIX_PHRASES.forEach(function(pair) { out = out.split(pair[0]).join(pair[1]); });
+    ADS_FIX_WORDS.forEach(function(pair) { out = out.replace(pair[0], pair[1]); });
+    return out.replace(ADS_FIX_RANGE_DASH, '$1 to $2');
+  }
+  /* Quote card title only. The product, its title in the cart and checkout,
+     and every line item property stay the real product. */
+  function fxTitle(title) {
+    if (!ADS_FIX || typeof title !== 'string') return title;
+    return fx(title.replace(/\s*Screen Repair\s*\(Genuine Display\)/i, ' Genuine Display Screen Replacement'));
+  }
+  /* "We repair" timeline step: the part on a screen quote, "We fix it" otherwise. */
+  function fxJourney(model) {
+    if (!ADS_FIX || !model) return model;
+    var screen = S.repairType === 'screen';
+    model.steps = (model.steps || []).map(function(step) {
+      var title = step.title === 'We repair' ? (screen ? 'We fit your genuine display' : 'We fix it') : fx(step.title);
+      return { title: title, meta: fx(step.meta) };
+    });
+    if (model.note) model.note = fx(model.note);
+    return model;
+  }
+
   /* [4.5] Currency formatter */
   var gbp = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
@@ -1286,6 +1343,9 @@
   function buildPriceTrustBlock(device, model, opts) {
     opts = opts || {};
     var parts = partsClaimLabel(device, model);
+    if (ADS_FIX) {
+      parts = S.repairType === 'screen' ? 'Genuine Apple display' : (parts === 'Original parts' ? 'Original specification' : parts);
+    }
     var turnaround = turnaroundClaimLabel(device, { diagnostic: opts.diagnostic, model: model });
     var starSvg = '<svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1l1.8 3.8 4.2.6-3 2.9.7 4.1L7 10.5 3.3 12.4l.7-4.1-3-2.9 4.2-.6z" fill="currentColor"/></svg>';
     var stars = starSvg + starSvg + starSvg + starSvg + starSvg;
@@ -1301,7 +1361,7 @@
     var noFixHtml = opts.diagnostic ? '' :
       '<div class="qw-nofix" id="qwNoFix">' +
         '<div class="qw-nofix-title">No fix, no fee.</div>' +
-        '<div class="qw-nofix-sub">If we can’t repair, we refund your payment</div>' +
+        '<div class="qw-nofix-sub">' + fx('If we can’t repair, we refund your payment') + '</div>' +
       '</div>';
     var priceInner = opts.gate
       ? '<div class="qw-price-gate qw-price-gate--inline" id="qwPriceGate">' + esc(gateCopy) + '</div>' +
@@ -1315,13 +1375,14 @@
         noFixHtml;
     return '<div class="qw-price-trust" id="qwPriceTrust">' +
       '<ul class="qw-trust-cross" role="list" aria-label="Trust signals">' +
+        (ADS_FIX ? '' :
         '<li class="qw-trust-cell qw-trust-reviews" aria-label="4.8 from 750+ Google reviews">' +
           '<span class="qw-trust-score">4.8</span>' +
           '<span class="qw-trust-reviews-meta">' +
             '<span class="qw-trust-stars" aria-hidden="true">' + stars + '</span>' +
             '<span class="qw-trust-sub">750+ Google reviews</span>' +
           '</span>' +
-        '</li>' +
+        '</li>') +
         '<li class="qw-trust-cell qw-trust-parts">' +
           '<span class="qw-trust-ico" aria-hidden="true">' + monitorSvg + '</span>' +
           '<span class="qw-trust-copy">' +
@@ -1333,7 +1394,7 @@
           '<span class="qw-trust-ico" aria-hidden="true">' + clockSvg + '</span>' +
           '<span class="qw-trust-copy">' +
             '<span class="qw-trust-title">' + esc(turnaround) + '</span>' +
-            '<span class="qw-trust-sub">' + (opts.diagnostic ? 'Diagnosis emailed to you' : (needsAppleFaceIdModule(device, { model: model }) ? 'Face ID module from Apple' : 'Typical repair time')) + '</span>' +
+            '<span class="qw-trust-sub">' + (opts.diagnostic ? 'Diagnosis emailed to you' : (needsAppleFaceIdModule(device, { model: model }) ? 'Face ID module from Apple' : fx('Typical repair time'))) + '</span>' +
           '</span>' +
         '</li>' +
         '<li class="qw-trust-cell qw-trust-warranty" aria-label="2-year warranty">' +
@@ -1583,6 +1644,7 @@
     var host = document.getElementById('qwJourney');
     if (!host) return;
     var model = kind === 'mailin' ? buildMailinJourneyModel() : (kind === 'workshop' ? buildWorkshopJourneyModel() : buildCourierJourneyModel());
+    model = fxJourney(model);
     var stepsHtml = model.steps.map(function(s, i) {
       return journeyStepHtml(i + 1, s.title, s.meta);
     }).join('');
@@ -1593,7 +1655,7 @@
       eta = '<div class="qw-journey-eta">' +
           '<span class="qw-journey-eta-label">We\'ll tell you what\'s wrong by</span>' +
           journeyEtaDateHtml(quoteDate) +
-          '<span class="qw-journey-eta-note">Device stays with us until you approve a repair</span>' +
+          '<span class="qw-journey-eta-note">' + fx('Device stays with us until you approve a repair') + '</span>' +
         '</div>';
     } else if (diagnostic) {
       eta = '<div class="qw-journey-eta qw-journey-eta--pending"><span class="qw-journey-eta-note">Select a collection window to see when we diagnose and email your quote</span></div>';
@@ -2310,7 +2372,7 @@
       var on = activePart && p.id === activePart.id;
       return '<button type="button" class="qw-window-btn' + (on ? ' active' : '') + '" data-part="' + p.id + '" role="option" aria-selected="' + (on ? 'true' : 'false') + '">' +
         '<span class="qw-window-label">' + p.label + '</span>' +
-        '<span class="qw-window-detail">' + p.detail + '</span></button>';
+        '<span class="qw-window-detail">' + fx(p.detail) + '</span></button>';
     }).join('');
     partsEl.querySelectorAll('.qw-window-btn').forEach(function(btn) {
       btn.addEventListener('click', function() {
@@ -2436,11 +2498,11 @@
     var free = !quote || serviceCharge(quote) === 0;
     return '<div class="qw-courier-confirm qw-mailin-explainer">' +
       '<div class="qw-courier-confirm-title">Post it to us, we do the rest</div>' +
-      '<div class="qw-courier-confirm-detail">' + (free ? 'Free tracked, insured pack' : 'Tracked, insured pack') + ' sent within 24h. We repair devices from all over the UK by post.</div>' +
+      '<div class="qw-courier-confirm-detail">' + (free ? 'Free tracked, insured pack' : 'Tracked, insured pack') + ' sent within 24h. ' + fx('We repair devices from all over the UK by post.') + '</div>' +
       '<ol class="qw-mailin-steps">' +
         '<li><span class="qw-mono">1</span><span><strong>We send your pack</strong>A tracked, insured pack is posted to you within 24h.</span></li>' +
         '<li><span class="qw-mono">2</span><span><strong>You post it back</strong>Pop your device in the pack and post it, prepaid and tracked.</span></li>' +
-        '<li><span class="qw-mono">3</span><span><strong>We repair and return it</strong>Back to you tracked by the date shown below.</span></li>' +
+        '<li><span class="qw-mono">3</span><span><strong>' + fx('We repair and return it') + '</strong>Back to you tracked by the date shown below.</span></li>' +
       '</ol></div>';
   }
 
@@ -2727,7 +2789,7 @@
     var standardMeta = turnaroundClaimLabel(S.device);
     var fastMeta = repairBenchDays(S.device) <= 1 ? 'Priority' : '1 working day';
     return '<div class="qw-opt-section">' +
-      '<div class="qw-opt-label">Repair turnaround</div>' +
+      '<div class="qw-opt-label">' + fx('Repair turnaround') + '</div>' +
       '<div class="qw-opt-row">' +
         '<div class="qw-opt-card sel" data-opt="speed" data-add="0" data-vid="0" tabindex="0">' +
           '<div class="qw-opt-name">Standard</div>' +
@@ -3114,7 +3176,7 @@
     if (el) el.classList.add('sel');
 
     var fGrid = document.querySelector('#qw-s3 .qw-f-grid');
-    if (fGrid) fGrid.innerHTML = '<div class="qw-loading"><div class="qw-spinner"></div><p>Loading repairs for ' + esc(name) + '...</p></div>';
+    if (fGrid) fGrid.innerHTML = '<div class="qw-loading"><div class="qw-spinner"></div><p>' + fx('Loading repairs for ') + esc(name) + '...</p></div>';
 
     await ensureCourierAssets().catch(function(){});
     var cat = window.ICorrectCatalogue;
@@ -3494,7 +3556,7 @@
         go(4);
         showResolution({ label: 'Other', route: 'contact', repairType: null, copy: 'Tell us what\'s happening with your ' + (DN[S.device] || 'device') + ' and we\'ll point you in the right direction.' }, {
           title: 'Tell us what\'s going on',
-          sub: 'Describe the issue and we\'ll get back to you with the right repair option.'
+          sub: fx('Describe the issue and we\'ll get back to you with the right repair option.')
         });
       }, 150);
       return;
@@ -3674,7 +3736,7 @@
     p.innerHTML =
       '<div class="qw-res"><div class="qw-res-top" style="padding-bottom:24px;">' +
         '<h3 class="qw-res-h">Does your screen look like this?</h3>' +
-        '<p class="qw-res-p">On this MacBook Pro the backlight flex cable was too short. The backlight fades or fails, usually from the bottom of the screen. If this is what you see, we repair the flex instead of replacing the whole display.</p>' +
+        '<p class="qw-res-p">' + fx('On this MacBook Pro the backlight flex cable was too short. The backlight fades or fails, usually from the bottom of the screen. If this is what you see, we repair the flex instead of replacing the whole display.') + '</p>' +
         '<div class="qw-dustgate-imgs">' +
           '<img src="https://cdn.shopify.com/s/files/1/0728/7111/7053/files/flexgate_1.webp?v=1773951159" alt="Flexgate example 1">' +
           '<img src="https://cdn.shopify.com/s/files/1/0728/7111/7053/files/flexgate_2.jpg?v=1773951159" alt="Flexgate example 2">' +
@@ -3956,7 +4018,7 @@
       var desc = document.createElement('p');
       desc.className = 'qw-confirm-desc';
       desc.id = 'qwCartConfirmDesc';
-      desc.textContent = 'Your basket already has items in it. Continuing with this repair booking will replace them.';
+      desc.textContent = fx('Your basket already has items in it. Continuing with this repair booking will replace them.');
 
       var actions = document.createElement('div');
       actions.className = 'qw-confirm-actions';
@@ -4218,7 +4280,7 @@
     S.repairType = iss.repairType || null;
     _resolutionSeen = true;
     _resolutionConverted = false;
-    var title = (screenOpts && screenOpts.title) || 'Your repair quote';
+    var title = (screenOpts && screenOpts.title) || (ADS_FIX ? (iss.repairType === 'screen' ? 'Your screen replacement quote' : 'Your quote') : 'Your repair quote');
     var sub = (screenOpts && screenOpts.sub);
     if (sub === undefined) {
       sub = iss.route === 'repair' || iss.route === 'diagnostic'
@@ -4286,8 +4348,8 @@
       '<div class="qw-res" id="qwResCard" data-base="' + basePrice + '" data-vid="' + mainVariantId + '" data-needs-color="' + (deviceColors ? '1' : '0') + '" data-needs-glass="' + (needsGlass ? '1' : '0') + '" data-needs-connect="' + (needsConnect ? '1' : '0') + '">' +
         '<div class="qw-res-top">' +
           '<div class="qw-res-badge qw-badge-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>We can fix this</div>' +
-          '<h3 class="qw-res-h">' + esc(product.title) + '</h3>' +
-          '<p class="qw-res-p">' + esc(iss.copy) + '</p>' +
+          '<h3 class="qw-res-h">' + esc(fxTitle(product.title)) + '</h3>' +
+          '<p class="qw-res-p">' + esc(fx(iss.copy)) + '</p>' +
           (iss.refImages ? '<div class="qw-dustgate-imgs">' + iss.refImages.map(function(src,i){ return '<img src="' + src + '" alt="Reference image ' + (i+1) + '">'; }).join('') + '</div>' : '') +
         '</div>' +
         '<div class="qw-res-service" style="padding:0 24px 8px;">' + serviceHtml + '</div>' +
@@ -4365,7 +4427,7 @@
         var likelyProd = await fetchProduct(_repairsMap[iss.likelyRepair].handle);
         var likelyPrice = likelyProd ? parseFloat(likelyProd.variants[0].price) : 0;
         if (likelyPrice && iss.likelyCopy) {
-          estimateRows += '<div class="qw-estimate-row"><span>' + esc(iss.likelyCopy) + '</span><span>from ' + gbp.format(likelyPrice) + '</span></div>';
+          estimateRows += '<div class="qw-estimate-row"><span>' + esc(fx(iss.likelyCopy)) + '</span><span>from ' + gbp.format(likelyPrice) + '</span></div>';
         }
       } catch(e) {}
     }
@@ -4379,7 +4441,7 @@
     if (S.fault === 'Water Damage' || !iss.likelyRepair) showBoard = true;
     if (showBoard) {
       var boardFloor = (S.device === 'macbook') ? 249 : 199;
-      estimateRows += '<div class="qw-estimate-row"><span>Should the logic board need repair</span><span>from ' + gbp.format(boardFloor) + '</span></div>';
+      estimateRows += '<div class="qw-estimate-row"><span>' + fx('Should the logic board need repair') + '</span><span>from ' + gbp.format(boardFloor) + '</span></div>';
     }
 
     var likelyHtml = estimateRows ? '<div class="qw-estimate">' + estimateRows + '</div>' : '';
@@ -4399,18 +4461,18 @@
 
     var feeOff = '';
     if (S.device === 'macbook') {
-      feeOff = ' Collection and return are included. If you go ahead with the repair, we take the £49 off the repair price.';
+      feeOff = fx(' Collection and return are included. If you go ahead with the repair, we take the £49 off the repair price.');
     } else if (S.device === 'iphone' || S.device === 'ipad') {
-      feeOff = ' Collection and return are included. If you go ahead with the repair, we take the £69 off the repair price.';
+      feeOff = fx(' Collection and return are included. If you go ahead with the repair, we take the £69 off the repair price.');
     }
-    var guideCopy = 'The repair prices below are a guide. We\'ll complete the diagnostic within 1 working day of receiving your device and email you a quote. The device stays with us while you decide whether to proceed.' + feeOff;
+    var guideCopy = fx('The repair prices below are a guide. We\'ll complete the diagnostic within 1 working day of receiving your device and email you a quote. The device stays with us while you decide whether to proceed.') + feeOff;
 
     container.innerHTML = urgentHtml +
       '<div class="qw-res" id="qwResCard" data-base="' + diagPrice + '" data-vid="' + diagVariantId + '">' +
         '<div class="qw-res-top">' +
           '<div class="qw-res-badge qw-badge-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>We need to take a look</div>' +
           '<h3 class="qw-res-h">Book a Diagnostic</h3>' +
-          '<p class="qw-res-p">' + esc(iss.copy) + '</p>' +
+          '<p class="qw-res-p">' + esc(fx(iss.copy)) + '</p>' +
           '<p class="qw-res-p">' + esc(guideCopy) + '</p>' +
           likelyHtml +
         '</div>' +
@@ -4476,7 +4538,7 @@
         '<div class="qw-res-top" style="padding-bottom:24px;">' +
           '<div class="qw-res-badge qw-badge-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v2m0 4h.01M5.07 19h13.86c1.5 0 2.47-1.6 1.73-2.88L13.73 4.13c-.74-1.28-2.72-1.28-3.46 0L3.34 16.12C2.6 17.4 3.57 19 5.07 19z"/></svg>We can\'t help with this one</div>' +
           '<h3 class="qw-res-h">Contact Apple Support</h3>' +
-          '<p class="qw-res-p">' + esc(iss.copy) + '</p>' +
+          '<p class="qw-res-p">' + esc(fx(iss.copy)) + '</p>' +
           '<a href="https://support.apple.com" target="_blank" rel="noopener" class="qw-btn-book" style="max-width:280px;">Visit Apple Support <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/></svg></a>' +
         '</div>' +
       '</div>' +
@@ -4492,7 +4554,7 @@
         '<div class="qw-res-top">' +
           '<div class="qw-res-badge qw-badge-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>Let\'s chat about this</div>' +
           '<h3 class="qw-res-h">Get in Touch</h3>' +
-          '<p class="qw-res-p">' + esc(iss.copy) + '</p>' +
+          '<p class="qw-res-p">' + esc(fx(iss.copy)) + '</p>' +
         '</div>' +
         '<div class="qw-c-inner-open">' +
           buildContactSummary() +

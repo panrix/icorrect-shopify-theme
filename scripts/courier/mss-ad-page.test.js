@@ -75,7 +75,7 @@ describe('MacBook screen service ads page: files', () => {
   it('has the layout, template, sections and assets', () => {
     assert.ok(fs.existsSync(path.join(root, LAYOUT)), 'layout missing');
     assert.ok(fs.existsSync(path.join(root, TEMPLATE)), 'template missing');
-    assert.ok(MSS_SECTIONS.length >= 9, `expected mss- sections, got ${MSS_SECTIONS.length}`);
+    assert.ok(MSS_SECTIONS.length >= 8, `expected mss- sections, got ${MSS_SECTIONS.length}`);
     assert.ok(MSS_ASSETS.includes('assets/mss-ad-page.css'));
     assert.ok(MSS_ASSETS.includes('assets/mss-ad-page.js'));
   });
@@ -180,7 +180,7 @@ describe('MacBook screen service ads page: template', () => {
     }
   });
 
-  it('page order: hero, how it works, faults, quote, no fix line, reviews, warranty, FAQs, closing', () => {
+  it('page order: hero, how it works, faults, quote, reviews, warranty, FAQs, closing', () => {
     const types = tpl.order.map((id) => tpl.sections[id].type);
     assert.deepEqual(types, [
       'mss-hero',
@@ -188,7 +188,6 @@ describe('MacBook screen service ads page: template', () => {
       'mss-faults',
       'mss-quote-intro',
       'quote-wizard',
-      'mss-no-fix',
       'mss-reviews',
       'mss-warranty',
       'mss-faqs',
@@ -214,10 +213,13 @@ describe('MacBook screen service ads page: template', () => {
     assert.ok(!('subheading' in qw.settings), 'subheading is ignored by the wizard; remove it');
   });
 
-  it('prints the no fix, no fee line exactly, with a curly apostrophe', () => {
-    const nf = Object.values(tpl.sections).find((s) => s.type === 'mss-no-fix');
-    assert.equal(nf.settings.lead, 'No fix, no fee.');
-    assert.equal(nf.settings.body, 'If we can’t fix it, we refund your payment.');
+  it('no fix, no fee shows once: the wizard line (copy_mode ads_fix), not a page section (N3)', () => {
+    const qw = Object.values(tpl.sections).find((s) => s.type === 'quote-wizard');
+    assert.equal(qw.settings.copy_mode, 'ads_fix');
+    assert.ok(!Object.values(tpl.sections).some((s) => s.type === 'mss-no-fix'), 'duplicate no-fix section');
+    const faqs = Object.values(tpl.sections).find((s) => s.type === 'mss-faqs');
+    const answers = Object.values(faqs.blocks).map((b) => b.settings.answer);
+    assert.ok(answers.includes('No fix, no fee. If we can’t fix it, we refund your payment.'));
   });
 
   it('H1 and hero lead lead with the genuine Apple display (ICO-11 wording)', () => {
