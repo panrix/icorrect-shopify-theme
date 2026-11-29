@@ -364,4 +364,26 @@ describe('MacBook screen service ads page: filtered reviews', () => {
     assert.match(js, /widget\.isContentChecked = true/);
     assert.ok(!/ti-review-item[^\n]*style\.display\s*=\s*["']none/.test(js), 'hides cards instead of removing them');
   });
+
+  it('shows the live Trustindex rating header (never typed), and checks it like a card', () => {
+    const css = read('assets/mss-ad-page.css');
+    const hidden = [...css.matchAll(/([^{}]+)\{[^}]*display:\s*none/g)].map((m) => m[1]);
+    for (const sel of hidden) {
+      assert.ok(!/\.ti-widget-header\s*(,|$)|\.ti-header\s*(,|$)/.test(sel.trim()), `rating header hidden by: ${sel.trim()}`);
+    }
+    assert.match(js, /querySelector\("\.ti-widget-header"\)/);
+    assert.match(js, /\.ti-review-item, \.ti-widget-header/);
+    assert.ok(!/4\.8|760/.test(section), 'typed rating or count in the section');
+  });
+
+  it('starts the 3 second clock when the slot nears the viewport, not at page load', () => {
+    assert.match(js, /REVIEWS_NEAR_MARGIN = "\d+px 0px"/);
+    assert.match(js, /new IntersectionObserver\([\s\S]*?startClock\(\)[\s\S]*?rootMargin: REVIEWS_NEAR_MARGIN/);
+    const clock = js.indexOf('timer = window.setTimeout');
+    assert.ok(clock > js.indexOf('function startClock()'), 'the timer is not started inside startClock');
+  });
+
+  it('prints a no-JavaScript Google reviews link', () => {
+    assert.match(section, /<noscript>[\s\S]*#trustindex-reviews-slot \{ display: none; \}[\s\S]*class="text-link"[\s\S]*fallback_text[\s\S]*<\/noscript>/);
+  });
 });

@@ -40,9 +40,10 @@
       assets/mss-ad-page.js fetches this widget's live HTML from Trustindex,
       removes every review card that uses a flagged word before anything is
       shown, then lets the Trustindex loader build the slider from the cards
-      that are left. The slot stays visually hidden while that runs (3 seconds
-      at most). Fewer than 3 clean reviews, or no widget in time, shows the
-      plain Google reviews link instead.
+      that are left, with the live rating header. The slot stays visually
+      hidden while that runs (3 seconds at most, counted from when the slot
+      nears the viewport). Fewer than 3 clean reviews, or no widget in time,
+      shows the plain Google reviews link instead.
     {%- endcomment -%}
     <div
       class="trustindex-slot is-filtering"
@@ -59,6 +60,21 @@
         >{{ section.settings.fallback_text | escape }}<span class="visually-hidden"> (opens in a new tab)</span></a>
       </p>
     </div>
+    {%- comment -%}
+      No JavaScript: the filter cannot run, so the slot stays empty. Hide it and
+      show the plain Google reviews link instead.
+    {%- endcomment -%}
+    <noscript>
+      <style>#trustindex-reviews-slot { display: none; }</style>
+      <p class="trustindex-fallback trustindex-fallback-noscript">
+        <a
+          class="text-link"
+          href="{{ google_reviews_url | escape }}"
+          target="_blank"
+          rel="noopener"
+        >{{ section.settings.fallback_text | escape }}<span class="visually-hidden"> (opens in a new tab)</span></a>
+      </p>
+    </noscript>
   </div>
 </section>
 

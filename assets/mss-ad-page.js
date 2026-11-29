@@ -87,14 +87,15 @@
      every flagged review card before anything is in the page, then lets the
      Trustindex loader build the slider from the cards that are left: no gaps,
      no flash, and the rating and count in the header stay live.
-     Fewer than 3 clean reviews, an error, or no widget within 3 seconds shows
-     the plain Google reviews link instead. A MutationObserver keeps checking
+     Fewer than 3 clean reviews, an error, or no widget within 3 seconds of the
+     slot nearing the viewport shows the plain Google reviews link instead. A MutationObserver keeps checking
      the slot, and swaps to the link if a flagged card ever appears.
      The first pattern is written as rep[a]ir so this file stays free of that
      word (the page guard test checks every line); it matches every form. */
   var FLAGGED_REVIEW_RE = /rep[a]ir|\bdrop(?:ped)?[\s‐‑-]+(?:in|off)\b|\bwalk[\s‐‑-]+in\b|\bgenius bar\b|\bsame[\s‐‑-]+day\b|\boriginal parts?\b|\bnew screens?\b|\bdeposit|\bapple store\b|\bauthori[sz]ed\b|\bcertified\b/i;
   var MIN_CLEAN_REVIEWS = 3;
   var REVIEWS_TIMEOUT_MS = 3000;
+  var REVIEWS_NEAR_MARGIN = "600px 0px";
 
   function isFlaggedReview(text) {
     return FLAGGED_REVIEW_RE.test(String(text || "").replace(/\s+/g, " "));
@@ -115,6 +116,8 @@
     var settled = false;
     var observer = null;
     var timer = null;
+    var nearView = false;
+    var filtered = null;
 
     function stop() {
       settled = true;
@@ -134,7 +137,7 @@
     }
 
     function flaggedInMount() {
-      var cards = mount.querySelectorAll(".ti-review-item");
+      var cards = mount.querySelectorAll(".ti-review-item, .ti-widget-header");
       for (var i = 0; i < cards.length; i++) {
         if (isFlaggedReview(cards[i].textContent)) return true;
       }
@@ -151,11 +154,46 @@
       slot.dataset.reviewsState = "shown";
     }
 
+    // Puts the filtered cards in the page and loads the Trustindex loader. Runs
+    // once both are true: the filtered content is ready and the slot is near
+    // the viewport (the 3 second clock starts there, not at page load).
+    function build() {
+      if (settled || !nearView || !filtered) return;
+      var doc = filtered;
+      filtered = null;
+      var widget = doc.querySelector(".ti-widget");
+
+      // Build straight away (the slot is already near the viewport), and skip
+      // the loader's content check: it compares the page copy with the full
+      // live file and would swap the filtered widget back to the full one.
+      widget.setAttribute("data-lazy-load-disabled", "");
+      widget.isContentChecked = true;
+      while (doc.body.firstChild) mount.appendChild(doc.body.firstChild);
+      widget.isContentChecked = true;
+
+      if (!window.Trustindex && !document.querySelector('script[src^="https://cdn.trustindex.io/loader.js"]')) {
+        var loader = document.createElement("script");
+        loader.src = "https://cdn.trustindex.io/loader.js";
+        loader.async = true;
+        loader.onerror = function () {
+          if (!settled) showFallback("loader-error");
+        };
+        document.body.appendChild(loader);
+      }
+    }
+
+    function startClock() {
+      if (nearView || settled) return;
+      nearView = true;
+      slot.dataset.reviewsClock = "started";
+      timer = window.setTimeout(function () {
+        if (!settled) showFallback("timeout");
+      }, REVIEWS_TIMEOUT_MS);
+      build();
+    }
+
     if (!widgetId || !window.fetch || !window.DOMParser) return showFallback("unsupported");
 
-    timer = window.setTimeout(function () {
-      if (!settled) showFallback("timeout");
-    }, REVIEWS_TIMEOUT_MS);
     window.addEventListener("widget-ready", onWidgetReady);
 
     if ("MutationObserver" in window) {
@@ -165,6 +203,25 @@
       observer.observe(mount, { childList: true, subtree: true, characterData: true });
     }
 
+    // The 3 second clock starts when the slot comes within REVIEWS_NEAR_MARGIN
+    // of the viewport. Without IntersectionObserver it starts now.
+    if ("IntersectionObserver" in window) {
+      var near = new IntersectionObserver(function (entries) {
+        for (var i = 0; i < entries.length; i++) {
+          if (entries[i].isIntersecting) {
+            near.disconnect();
+            startClock();
+            return;
+          }
+        }
+      }, { rootMargin: REVIEWS_NEAR_MARGIN });
+      near.observe(slot);
+    } else {
+      startClock();
+    }
+
+    // The fetch and filter run at page load (nothing is shown), so the cards
+    // are usually ready before the visitor reaches the slot.
     window
       .fetch(trustindexContentUrl(widgetId), { credentials: "omit" })
       .then(function (res) {
@@ -176,6 +233,10 @@
         var doc = new DOMParser().parseFromString(html, "text/html");
         var widget = doc.querySelector(".ti-widget");
         if (!widget) return showFallback("no-widget");
+
+        // The live rating header is kept; it is checked like a review card.
+        var header = widget.querySelector(".ti-widget-header");
+        if (header && isFlaggedReview(header.textContent)) header.parentNode.removeChild(header);
 
         var cards = widget.querySelectorAll(".ti-review-item");
         var removedIds = [];
@@ -202,23 +263,8 @@
           }
         });
 
-        // Build straight away (the slot is already near the quote), and skip the
-        // loader's content check: it compares the page copy with the full live
-        // file and would swap the filtered widget back to the full one.
-        widget.setAttribute("data-lazy-load-disabled", "");
-        widget.isContentChecked = true;
-        while (doc.body.firstChild) mount.appendChild(doc.body.firstChild);
-        widget.isContentChecked = true;
-
-        if (!window.Trustindex && !document.querySelector('script[src^="https://cdn.trustindex.io/loader.js"]')) {
-          var loader = document.createElement("script");
-          loader.src = "https://cdn.trustindex.io/loader.js";
-          loader.async = true;
-          loader.onerror = function () {
-            if (!settled) showFallback("loader-error");
-          };
-          document.body.appendChild(loader);
-        }
+        filtered = doc;
+        build();
       })
       ["catch"](function () {
         if (!settled) showFallback("error");
