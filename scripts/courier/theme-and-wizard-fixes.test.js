@@ -617,6 +617,18 @@ describe('Cookie banner CSS compliance in assets/base.css', () => {
       /\.shopify-pc__banner__dialog-2\s*~\s*\.shopify-pc__overlay[\s\S]{0,80}display:\s*none/s,
       'second-dialog backdrop must not cover the page'
     );
+    // Shopify prefs overlay/dialog are 2000001/2000002. Stay at the banner's
+    // own 2000000 so Manage preferences is not covered by the bar.
+    assert.match(
+      baseCss,
+      /#shopify-pc__banner[\s\S]{0,900}z-index:\s*2000000/,
+      'compact bar z-index must stay at Shopify banner level 2000000'
+    );
+    assert.doesNotMatch(
+      baseCss,
+      /z-index:\s*2147483000/,
+      'must not raise the bar above the preferences modal'
+    );
   });
 
   it('enforces 44px touch targets, visible privacy link, and equal Accept/Decline prominence', () => {
