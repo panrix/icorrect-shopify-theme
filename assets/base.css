@@ -3755,34 +3755,61 @@ cart-remove-button .icon-remove path {
   color: rgb(var(--color-foreground)) !important;
 }
 
-
 /* =============================================================
    Shopify Privacy Banner: compact, compliant layout (GRO-3)
-   Scoped strictly to #shopify-pc__banner.shopify-pc__banner__dialog.
+   Covers the first banner and any remounted or second Shopify
+   Customer Privacy dialog (including .shopify-pc__banner__dialog-2,
+   the same second-dialog class the April 2026 CSS targeted).
    Shopify owns the banner markup, so this only restyles it. The short
    wording and the "Manage" label come from assets/cookie-banner-compact.js.
    Keeps: Accept and Decline identical in size, weight and style, 44px
    minimum tap targets, the Privacy Policy link, and a one tap route to
-   Manage. No overlay, no close cross, no timer.
+   Manage. No close cross, no timer, no max-height clamp that would hide
+   the choice. The preferences modal is left alone.
    Target height: about 108px on a phone, about 64px on desktop.
    Tokens come from ic-brand.css (--ic-*) and match the quote wizard.
    ============================================================= */
 
-#shopify-pc__banner.shopify-pc__banner__dialog {
+#shopify-pc__banner,
+#shopify-pc__banner.shopify-pc__banner__dialog,
+.shopify-pc__banner__dialog,
+.shopify-pc__banner__dialog-2 {
+  position: fixed !important;
+  bottom: 0 !important;
+  top: auto !important;
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  transform: none !important;
   background: #ffffff;
   border: 0;
   border-top: 1px solid var(--ic-hairline, rgba(0, 0, 0, 0.08));
+  border-radius: 0 !important;
   box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
   box-sizing: border-box;
-  padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+  padding: 8px 14px calc(8px + env(safe-area-inset-bottom, 0px));
   max-height: none;
   overflow: visible;
   font-family: var(--ic-font-sans, "Geist", Arial, Helvetica, sans-serif);
   -webkit-font-smoothing: antialiased;
+  /* Shopify's own banner value. Prefs overlay/dialog sit at 2000001/2000002.
+     A higher z-index would cover the Manage preferences window. */
+  z-index: 2000000;
+}
+
+/* Dim only the consent bar's backdrop, not the preferences modal. */
+#shopify-pc__banner ~ .shopify-pc__overlay,
+.shopify-pc__banner__dialog ~ .shopify-pc__overlay,
+.shopify-pc__banner__dialog-2 ~ .shopify-pc__overlay {
+  display: none !important;
 }
 
 /* The title stays in the page for screen readers (aria-labelledby) but is not drawn. */
-#shopify-pc__banner.shopify-pc__banner__dialog h2 {
+#shopify-pc__banner h2,
+#shopify-pc__banner.shopify-pc__banner__dialog h2,
+.shopify-pc__banner__dialog h2,
+.shopify-pc__banner__dialog-2 h2 {
   position: absolute !important;
   width: 1px;
   height: 1px;
@@ -3794,9 +3821,12 @@ cart-remove-button .icon-remove path {
   border: 0;
 }
 
-#shopify-pc__banner.shopify-pc__banner__dialog .shopify-pc__banner__wrapper {
-  display: flex;
-  flex-direction: column;
+#shopify-pc__banner .shopify-pc__banner__wrapper,
+#shopify-pc__banner.shopify-pc__banner__dialog .shopify-pc__banner__wrapper,
+.shopify-pc__banner__dialog .shopify-pc__banner__wrapper,
+.shopify-pc__banner__dialog-2 .shopify-pc__banner__wrapper {
+  display: flex !important;
+  flex-direction: column !important;
   align-items: stretch;
   justify-content: flex-start;
   gap: 8px;
@@ -3804,12 +3834,18 @@ cart-remove-button .icon-remove path {
   margin: 0 auto;
 }
 
-#shopify-pc__banner.shopify-pc__banner__dialog .shopify-pc__banner__body {
+#shopify-pc__banner .shopify-pc__banner__body,
+#shopify-pc__banner.shopify-pc__banner__dialog .shopify-pc__banner__body,
+.shopify-pc__banner__dialog .shopify-pc__banner__body,
+.shopify-pc__banner__dialog-2 .shopify-pc__banner__body {
   margin: 0;
   width: 100%;
 }
 
-#shopify-pc__banner.shopify-pc__banner__dialog p {
+#shopify-pc__banner p,
+#shopify-pc__banner.shopify-pc__banner__dialog p,
+.shopify-pc__banner__dialog p,
+.shopify-pc__banner__dialog-2 p {
   font-family: inherit;
   font-size: 13px !important;
   line-height: 1.35 !important;
@@ -3818,7 +3854,11 @@ cart-remove-button .icon-remove path {
   color: var(--ic-body, #4d4d4d);
 }
 
-#shopify-pc__banner.shopify-pc__banner__dialog #shopify-pc__banner__body-policy-link {
+#shopify-pc__banner #shopify-pc__banner__body-policy-link,
+#shopify-pc__banner.shopify-pc__banner__dialog #shopify-pc__banner__body-policy-link,
+.shopify-pc__banner__dialog #shopify-pc__banner__body-policy-link,
+.shopify-pc__banner__dialog-2 #shopify-pc__banner__body-policy-link,
+.shopify-pc__banner__dialog-2 [id$="body-policy-link"] {
   display: inline;
   color: var(--ic-ink, #171717);
   font-weight: 500;
@@ -3826,10 +3866,13 @@ cart-remove-button .icon-remove path {
   text-underline-offset: 2px;
 }
 
-#shopify-pc__banner.shopify-pc__banner__dialog .shopify-pc__banner__btns {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: nowrap;
+#shopify-pc__banner .shopify-pc__banner__btns,
+#shopify-pc__banner.shopify-pc__banner__dialog .shopify-pc__banner__btns,
+.shopify-pc__banner__dialog .shopify-pc__banner__btns,
+.shopify-pc__banner__dialog-2 .shopify-pc__banner__btns {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
   align-items: center;
   justify-content: flex-start;
   gap: 8px;
@@ -3838,10 +3881,13 @@ cart-remove-button .icon-remove path {
   margin: 0;
 }
 
-#shopify-pc__banner.shopify-pc__banner__dialog button {
+#shopify-pc__banner button,
+#shopify-pc__banner.shopify-pc__banner__dialog button,
+.shopify-pc__banner__dialog button,
+.shopify-pc__banner__dialog-2 button {
   box-sizing: border-box;
-  min-height: 44px;
-  height: 44px;
+  min-height: 44px !important;
+  height: 44px !important;
   margin: 0;
   padding: 0 12px;
   font-family: inherit;
@@ -3854,7 +3900,17 @@ cart-remove-button .icon-remove path {
 
 /* Accept and Decline: one shared style, so neither is more prominent. */
 #shopify-pc__banner.shopify-pc__banner__dialog #shopify-pc__banner__btn-accept,
-#shopify-pc__banner.shopify-pc__banner__dialog #shopify-pc__banner__btn-decline {
+#shopify-pc__banner.shopify-pc__banner__dialog #shopify-pc__banner__btn-decline,
+#shopify-pc__banner #shopify-pc__banner__btn-accept,
+#shopify-pc__banner #shopify-pc__banner__btn-decline,
+.shopify-pc__banner__dialog #shopify-pc__banner__btn-accept,
+.shopify-pc__banner__dialog #shopify-pc__banner__btn-decline,
+.shopify-pc__banner__dialog-2 #shopify-pc__banner__btn-accept,
+.shopify-pc__banner__dialog-2 #shopify-pc__banner__btn-decline,
+.shopify-pc__banner__dialog-2 [id$="btn-accept"],
+.shopify-pc__banner__dialog-2 [id$="btn-decline"],
+.shopify-pc__banner__dialog-2 .shopify-pc__banner__btn-accept,
+.shopify-pc__banner__dialog-2 .shopify-pc__banner__btn-decline {
   flex: 1 1 0;
   min-width: 0;
   background: #ffffff;
@@ -3864,16 +3920,36 @@ cart-remove-button .icon-remove path {
   order: 1;
 }
 
-#shopify-pc__banner.shopify-pc__banner__dialog #shopify-pc__banner__btn-decline {
+#shopify-pc__banner.shopify-pc__banner__dialog #shopify-pc__banner__btn-decline,
+#shopify-pc__banner #shopify-pc__banner__btn-decline,
+.shopify-pc__banner__dialog #shopify-pc__banner__btn-decline,
+.shopify-pc__banner__dialog-2 #shopify-pc__banner__btn-decline,
+.shopify-pc__banner__dialog-2 [id$="btn-decline"],
+.shopify-pc__banner__dialog-2 .shopify-pc__banner__btn-decline {
   order: 2;
 }
 
 #shopify-pc__banner.shopify-pc__banner__dialog #shopify-pc__banner__btn-accept:hover,
-#shopify-pc__banner.shopify-pc__banner__dialog #shopify-pc__banner__btn-decline:hover {
+#shopify-pc__banner.shopify-pc__banner__dialog #shopify-pc__banner__btn-decline:hover,
+#shopify-pc__banner #shopify-pc__banner__btn-accept:hover,
+#shopify-pc__banner #shopify-pc__banner__btn-decline:hover,
+.shopify-pc__banner__dialog #shopify-pc__banner__btn-accept:hover,
+.shopify-pc__banner__dialog #shopify-pc__banner__btn-decline:hover,
+.shopify-pc__banner__dialog-2 #shopify-pc__banner__btn-accept:hover,
+.shopify-pc__banner__dialog-2 #shopify-pc__banner__btn-decline:hover,
+.shopify-pc__banner__dialog-2 [id$="btn-accept"]:hover,
+.shopify-pc__banner__dialog-2 [id$="btn-decline"]:hover,
+.shopify-pc__banner__dialog-2 .shopify-pc__banner__btn-accept:hover,
+.shopify-pc__banner__dialog-2 .shopify-pc__banner__btn-decline:hover {
   background: #f5f5f5;
 }
 
-#shopify-pc__banner.shopify-pc__banner__dialog #shopify-pc__banner__btn-manage-prefs {
+#shopify-pc__banner.shopify-pc__banner__dialog #shopify-pc__banner__btn-manage-prefs,
+#shopify-pc__banner #shopify-pc__banner__btn-manage-prefs,
+.shopify-pc__banner__dialog #shopify-pc__banner__btn-manage-prefs,
+.shopify-pc__banner__dialog-2 #shopify-pc__banner__btn-manage-prefs,
+.shopify-pc__banner__dialog-2 [id$="btn-manage-prefs"],
+.shopify-pc__banner__dialog-2 .shopify-pc__banner__btn-manage-prefs {
   flex: 0 0 auto;
   order: 3;
   min-height: 44px;
@@ -3888,43 +3964,71 @@ cart-remove-button .icon-remove path {
   white-space: nowrap;
 }
 
-#shopify-pc__banner.shopify-pc__banner__dialog button:focus {
+#shopify-pc__banner button:focus,
+#shopify-pc__banner.shopify-pc__banner__dialog button:focus,
+.shopify-pc__banner__dialog button:focus,
+.shopify-pc__banner__dialog-2 button:focus {
   box-shadow: none;
 }
 
+#shopify-pc__banner button:focus-visible,
 #shopify-pc__banner.shopify-pc__banner__dialog button:focus-visible,
-#shopify-pc__banner.shopify-pc__banner__dialog #shopify-pc__banner__body-policy-link:focus-visible {
+.shopify-pc__banner__dialog button:focus-visible,
+.shopify-pc__banner__dialog-2 button:focus-visible,
+#shopify-pc__banner.shopify-pc__banner__dialog #shopify-pc__banner__body-policy-link:focus-visible,
+#shopify-pc__banner #shopify-pc__banner__body-policy-link:focus-visible,
+.shopify-pc__banner__dialog #shopify-pc__banner__body-policy-link:focus-visible,
+.shopify-pc__banner__dialog-2 #shopify-pc__banner__body-policy-link:focus-visible,
+.shopify-pc__banner__dialog-2 [id$="body-policy-link"]:focus-visible {
   outline: 2px solid var(--ic-ink, #171717);
   outline-offset: 2px;
   box-shadow: none;
 }
 
-#shopify-pc__banner.shopify-pc__banner__dialog #shopify-pc__banner__btn-manage-prefs:focus-visible span {
+#shopify-pc__banner.shopify-pc__banner__dialog #shopify-pc__banner__btn-manage-prefs:focus-visible span,
+#shopify-pc__banner #shopify-pc__banner__btn-manage-prefs:focus-visible span,
+.shopify-pc__banner__dialog-2 [id$="btn-manage-prefs"]:focus-visible span,
+.shopify-pc__banner__dialog-2 .shopify-pc__banner__btn-manage-prefs:focus-visible span {
   outline: 0;
 }
 
 @media screen and (min-width: 750px) {
-  #shopify-pc__banner.shopify-pc__banner__dialog {
+  #shopify-pc__banner,
+  #shopify-pc__banner.shopify-pc__banner__dialog,
+  .shopify-pc__banner__dialog,
+  .shopify-pc__banner__dialog-2 {
     padding: 10px 24px;
   }
 
-  #shopify-pc__banner.shopify-pc__banner__dialog .shopify-pc__banner__wrapper {
-    flex-direction: row;
+  #shopify-pc__banner .shopify-pc__banner__wrapper,
+  #shopify-pc__banner.shopify-pc__banner__dialog .shopify-pc__banner__wrapper,
+  .shopify-pc__banner__dialog .shopify-pc__banner__wrapper,
+  .shopify-pc__banner__dialog-2 .shopify-pc__banner__wrapper {
+    flex-direction: row !important;
     align-items: center;
     justify-content: space-between;
     gap: 24px;
   }
 
-  #shopify-pc__banner.shopify-pc__banner__dialog .shopify-pc__banner__body {
+  #shopify-pc__banner .shopify-pc__banner__body,
+  #shopify-pc__banner.shopify-pc__banner__dialog .shopify-pc__banner__body,
+  .shopify-pc__banner__dialog .shopify-pc__banner__body,
+  .shopify-pc__banner__dialog-2 .shopify-pc__banner__body {
     flex: 1 1 auto;
     width: auto;
   }
 
-  #shopify-pc__banner.shopify-pc__banner__dialog p {
+  #shopify-pc__banner p,
+  #shopify-pc__banner.shopify-pc__banner__dialog p,
+  .shopify-pc__banner__dialog p,
+  .shopify-pc__banner__dialog-2 p {
     font-size: 14px !important;
   }
 
-  #shopify-pc__banner.shopify-pc__banner__dialog .shopify-pc__banner__btns {
+  #shopify-pc__banner .shopify-pc__banner__btns,
+  #shopify-pc__banner.shopify-pc__banner__dialog .shopify-pc__banner__btns,
+  .shopify-pc__banner__dialog .shopify-pc__banner__btns,
+  .shopify-pc__banner__dialog-2 .shopify-pc__banner__btns {
     flex: 0 0 auto;
     width: auto;
     justify-content: flex-end;
@@ -3932,13 +4036,28 @@ cart-remove-button .icon-remove path {
   }
 
   #shopify-pc__banner.shopify-pc__banner__dialog #shopify-pc__banner__btn-accept,
-  #shopify-pc__banner.shopify-pc__banner__dialog #shopify-pc__banner__btn-decline {
+  #shopify-pc__banner.shopify-pc__banner__dialog #shopify-pc__banner__btn-decline,
+  #shopify-pc__banner #shopify-pc__banner__btn-accept,
+  #shopify-pc__banner #shopify-pc__banner__btn-decline,
+  .shopify-pc__banner__dialog #shopify-pc__banner__btn-accept,
+  .shopify-pc__banner__dialog #shopify-pc__banner__btn-decline,
+  .shopify-pc__banner__dialog-2 #shopify-pc__banner__btn-accept,
+  .shopify-pc__banner__dialog-2 #shopify-pc__banner__btn-decline,
+  .shopify-pc__banner__dialog-2 [id$="btn-accept"],
+  .shopify-pc__banner__dialog-2 [id$="btn-decline"],
+  .shopify-pc__banner__dialog-2 .shopify-pc__banner__btn-accept,
+  .shopify-pc__banner__dialog-2 .shopify-pc__banner__btn-decline {
     flex: 0 0 auto;
     min-width: 112px;
   }
 
   /* On desktop the order is Manage, Accept, Decline. */
-  #shopify-pc__banner.shopify-pc__banner__dialog #shopify-pc__banner__btn-manage-prefs {
+  #shopify-pc__banner.shopify-pc__banner__dialog #shopify-pc__banner__btn-manage-prefs,
+  #shopify-pc__banner #shopify-pc__banner__btn-manage-prefs,
+  .shopify-pc__banner__dialog #shopify-pc__banner__btn-manage-prefs,
+  .shopify-pc__banner__dialog-2 #shopify-pc__banner__btn-manage-prefs,
+  .shopify-pc__banner__dialog-2 [id$="btn-manage-prefs"],
+  .shopify-pc__banner__dialog-2 .shopify-pc__banner__btn-manage-prefs {
     order: 0;
     font-size: 14px !important;
     padding: 0 10px;

@@ -3,7 +3,9 @@
   Shopify draws the cookie banner and its preferences dialog. The theme cannot
   change their wording in Liquid, so this file does two small jobs:
 
-  1. Shortens the visible banner sentence and the "Manage preferences" label.
+  1. Shortens the visible banner sentence and the "Manage preferences" label
+     on every Shopify Customer Privacy banner, including a remounted banner
+     or a second dialog (.shopify-pc__banner__dialog-2).
      The meaning is kept (analytics, ads and personalisation only if accepted),
      the Privacy Policy link is kept, and the full label stays on the button
      for screen readers.
@@ -13,12 +15,13 @@
      the banner has gone, so a saved choice is never overwritten.
 
   It does not read, set or change any consent value, and it does not decide
-  which tags load. Analytics gating is a separate decision (see the PR notes).
+  which tags load. It never calls any Customer
+  Privacy write API. Analytics gating is a separate decision (see the PR notes).
 */
 (function () {
   'use strict';
 
-  var BANNER_ID = 'shopify-pc__banner';
+  var BANNER_SEL = '#shopify-pc__banner, .shopify-pc__banner__dialog, .shopify-pc__banner__dialog-2';
   var SHORT_TEXT = 'We use cookies for analytics, ads and personalisation, only if you accept. ';
   var MANAGE_SHORT = 'Manage';
   var MANAGE_FULL = 'Manage cookie preferences';
@@ -28,13 +31,50 @@
     'shopify-pc__prefs__analytics-input'
   ];
 
-  function shortenBanner() {
-    var banner = document.getElementById(BANNER_ID);
+  function isPrefsNode(el) {
+    if (!el) return false;
+    var id = el.id || '';
+    var cls = typeof el.className === 'string' ? el.className : String(el.className || '');
+    return id.indexOf('prefs') !== -1 || cls.indexOf('prefs') !== -1;
+  }
+
+  function bannerRoots() {
+    var list = document.querySelectorAll(BANNER_SEL);
+    var out = [];
+    var seen = [];
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      if (!el || isPrefsNode(el)) continue;
+      if (seen.indexOf(el) !== -1) continue;
+      seen.push(el);
+      out.push(el);
+    }
+    return out;
+  }
+
+  function firstIn(banner, selectors) {
+    for (var i = 0; i < selectors.length; i++) {
+      var found = banner.querySelector(selectors[i]);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  function shortenOne(banner) {
     if (!banner || banner.getAttribute('data-ic-compact') === '1') return;
 
-    var p = banner.querySelector('.shopify-pc__banner__body p');
-    var link = document.getElementById('shopify-pc__banner__body-policy-link');
-    var manage = document.getElementById('shopify-pc__banner__btn-manage-prefs');
+    var p = firstIn(banner, ['.shopify-pc__banner__body p', '.shopify-pc__banner__body-text p', 'p']);
+    var link = firstIn(banner, [
+      '#shopify-pc__banner__body-policy-link',
+      '[id$="body-policy-link"]',
+      'a[href*="privacy"]',
+      'a[href*="Privacy"]'
+    ]);
+    var manage = firstIn(banner, [
+      '#shopify-pc__banner__btn-manage-prefs',
+      '[id$="btn-manage-prefs"]',
+      '.shopify-pc__banner__btn-manage-prefs'
+    ]);
     // Wait until Shopify has drawn all the parts, so a half drawn banner is never marked done.
     if (!p || !link || !manage) return;
 
@@ -49,13 +89,21 @@
     banner.setAttribute('data-ic-compact', '1');
   }
 
+  function shortenBanner() {
+    var roots = bannerRoots();
+    for (var i = 0; i < roots.length; i++) shortenOne(roots[i]);
+  }
+
   // The banner is only on screen while the visitor has not chosen. Once they choose,
   // Shopify removes it, so a visible banner means "no choice yet".
   function consentNotAnswered() {
-    var banner = document.getElementById(BANNER_ID);
-    if (!banner) return false;
-    var cs = window.getComputedStyle ? window.getComputedStyle(banner) : null;
-    return !!cs && cs.display !== 'none' && cs.visibility !== 'hidden';
+    var roots = bannerRoots();
+    for (var i = 0; i < roots.length; i++) {
+      var banner = roots[i];
+      var cs = window.getComputedStyle ? window.getComputedStyle(banner) : null;
+      if (cs && cs.display !== 'none' && cs.visibility !== 'hidden') return true;
+    }
+    return false;
   }
 
   function untickOptionalBoxes() {
