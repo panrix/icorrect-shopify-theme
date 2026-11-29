@@ -344,6 +344,8 @@ describe('MacBook screen service ads page: filtered reviews', () => {
       'I dropped by on Saturday', 'took my laptop there', 'took it in on Monday', 'brought it in and they fixed it',
       'brought my Mac to their shop', 'visited their London shop', 'visited iCorrect in Kings Cross',
       'went to their office', 'walking in was easy', 'popped into the shop', 'called in at lunch', 'came by the shop', 'in-store',
+      'Dropped the laptop at their office and it was ready', 'I came in on Saturday', 'I went into the shop', 'I called into the shop',
+      'I took my MacBook to iCorrect', 'went to iCorrect', 'left the laptop at their office', 'handed it in at the counter',
     ];
     for (const t of flagged) assert.equal(isFlaggedReview(t), true, `should flag: ${t}`);
   });
@@ -360,6 +362,7 @@ describe('MacBook screen service ads page: filtered reviews', () => {
       'came back in a sturdy box', 'I took it to the post office', 'dropped it into a DPD shop',
       'Packaging it came in was extremely secure', 'it came in perfect condition', 'the courier came by at 10am',
       'I called in the morning and they collected it', 'I was called by Michael', 'they went into great detail', 'will come in handy',
+      'sent it to iCorrect by courier', 'dropped it at the post office', 'the box came in the post', 'I called in sick', 'I went with iCorrect',
     ];
     for (const t of clean) assert.equal(isFlaggedReview(t), false, `should keep: ${t}`);
     assert.equal(minCleanReviews, 3);
