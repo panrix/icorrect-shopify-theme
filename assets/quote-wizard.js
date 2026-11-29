@@ -3202,7 +3202,7 @@
     var VK = { 1: 'cams', 2: 'edges', 3: 'screen', 4: 'size' };
     var CDN = 'https://cdn.shopify.com/s/files/1/0728/7111/7053/files/';
 
-    function vgOpt(val, img, lbl) { return '<div class="qw-vg-opt" data-v="' + val + '"><img src="' + img + '" class="qw-vg-img"><div class="qw-vg-lbl">' + lbl + '</div></div>'; }
+    function vgOpt(val, img, lbl) { return '<div class="qw-vg-opt" data-v="' + val + '"><img src="' + img + '" class="qw-vg-img" alt=""><div class="qw-vg-lbl">' + lbl + '</div></div>'; }
     var VG_PHONE_HEIGHTS = { max: 64, pro: 54, std: 46, mini: 38 };
     function vgSize(val, lbl, det) {
       var h = VG_PHONE_HEIGHTS[val] || 50;
