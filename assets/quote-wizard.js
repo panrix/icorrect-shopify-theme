@@ -1293,14 +1293,26 @@
     var clockSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
     var shieldSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3l8 3v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg>';
     var gateCopy = opts.gateCopy || 'Enter your postcode above';
+    /* "No fix, no fee." reassurance under the All-in total (Ricky, 29 Nov 2026).
+       Repair quotes only: the diagnostic fee still applies if a repair cannot be done,
+       so diagnostic quotes never show it. Sits inside qwPriceBigWrap, so it is hidden
+       with the price while the postcode gate is up. Divs, not spans: the theme custom-font
+       section forces Axiforma on every span, and these lines should be Geist like the price. */
+    var noFixHtml = opts.diagnostic ? '' :
+      '<div class="qw-nofix" id="qwNoFix">' +
+        '<div class="qw-nofix-title">No fix, no fee.</div>' +
+        '<div class="qw-nofix-sub">If we can’t repair, we refund your payment</div>' +
+      '</div>';
     var priceInner = opts.gate
       ? '<div class="qw-price-gate qw-price-gate--inline" id="qwPriceGate">' + esc(gateCopy) + '</div>' +
         '<div class="qw-price-big-wrap" id="qwPriceBigWrap" hidden>' +
           '<div class="qw-price-from">All-in total</div>' +
           '<div class="qw-price-big" id="qwPriceBig">' + (opts.priceHtml || '') + '</div>' +
+          noFixHtml +
         '</div>'
       : '<div class="qw-price-from">All-in total</div>' +
-        '<div class="qw-price-big" id="qwPriceBig">' + (opts.priceHtml || '') + '</div>';
+        '<div class="qw-price-big" id="qwPriceBig">' + (opts.priceHtml || '') + '</div>' +
+        noFixHtml;
     return '<div class="qw-price-trust" id="qwPriceTrust">' +
       '<ul class="qw-trust-cross" role="list" aria-label="Trust signals">' +
         '<li class="qw-trust-cell qw-trust-reviews" aria-label="4.8 from 750+ Google reviews">' +
