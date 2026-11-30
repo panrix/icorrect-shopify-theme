@@ -3816,9 +3816,11 @@
       if (slotProps) {
         items[0].properties['Collection Date'] = slotProps['Collection Date'];
         items[0].properties['Collection Window'] = slotProps['Collection Window'];
+        items[0].properties['Collection'] = customerSlotLabel(slotProps['Collection Date'], _collectionSlot.part && _collectionSlot.part.detail);
       } else {
         var win = collectionWindowCopy(_courierQuote.band);
         items[0].properties['Collection Window'] = win.headline;
+        items[0].properties['Collection'] = win.headline;
       }
     } else if (svcKind === 'workshop') {
       if (!_collectionSlot.date || !_collectionSlot.part) {
@@ -3832,6 +3834,7 @@
       if (wsProps) items[0].properties['Drop-off Date'] = wsProps['Collection Date'];
       items[0].properties['Drop-off Window'] = window.ICorrectWalkin
         ? window.ICorrectWalkin.windowLabel(_collectionSlot.part.id, _collectionSlot.date.date) : _collectionSlot.part.label;
+      items[0].properties['Drop-off'] = customerSlotLabel(wsProps && wsProps['Collection Date'], items[0].properties['Drop-off Window']);
       var postcodeWs = currentPostcodeValue();
       if (postcodeWs) items[0].properties['Postcode'] = postcodeWs.toUpperCase();
     } else {
@@ -3849,15 +3852,16 @@
       if (_courierQuote.variantMode === 'fallback-free-mail-in') {
         items[0].properties['Service Type'] = 'Mail-in';
         delete items[0].properties['Collection Window'];
+        delete items[0].properties['Collection'];
       } else if (_courierQuote.variantId) {
         items.push({
           id: parseInt(_courierQuote.variantId, 10),
           quantity: 1,
-          properties: {
+          properties: privateCartProperties({
             'Service Type': items[0].properties['Service Type'] || '',
             'Postcode': items[0].properties['Postcode'] || '',
             'Band': items[0].properties['Band'] || ''
-          }
+          }, 'none')
         });
       } else {
         console.warn('[quote-wizard] quoted adjustment £' + _courierQuote.adjustment + ' without variantId — not adding a £0 line');
@@ -3869,9 +3873,9 @@
       items.push({
         id: homeVid,
         quantity: 1,
-        properties: {
+        properties: privateCartProperties({
           'Address type': 'Home / collection / mail-in pack'
-        }
+        }, 'none')
       });
     }
 
@@ -3883,7 +3887,42 @@
     }
 
     items[0].properties['Order summary'] = orderSummaryText(items[0].properties);
+    items[0].properties = privateCartProperties(items[0].properties, 'customer');
     return items;
+  }
+
+  /* Clean cart (Ricky, 30 Nov 2026): the customer sees only the service and
+     the date and window they picked. Shopify hides any property whose key
+     starts with "_" in the cart, checkout, order status page and emails, so
+     every other field keeps its old name with a leading underscore
+     ("_Order summary", "_Postcode", "_Band", ...). workshop-os reads both the
+     plain and the underscored name. Values are unchanged. */
+  function privateCartProperties(props, mode) {
+    var visible = mode === 'none' ? {} : { 'Service Type': true, 'Collection': true, 'Drop-off': true };
+    var out = {};
+    Object.keys(props || {}).forEach(function (key) {
+      var k = (key.charAt(0) === '_' || visible[key]) ? key : '_' + key;
+      out[k] = props[key];
+    });
+    return out;
+  }
+
+  /* "2026-12-01" + "9am – 12pm" -> "Tue 1 Dec, 9am – 12pm". No "Today" or
+     "Tomorrow": the same text is read later on the order page and emails. */
+  function friendlyCartDay(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+    if (!m) return '';
+    var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    var days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return days[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + months[d.getUTCMonth()];
+  }
+
+  function customerSlotLabel(iso, windowText) {
+    var day = friendlyCartDay(iso);
+    var win = String(windowText || '').trim();
+    if (day && win) return day + ', ' + win;
+    return day || win;
   }
 
   function orderSummaryText(props) {
@@ -4190,7 +4229,7 @@
         item_count: items.length
       });
       var isWalkin = !!(items[0] && items[0].properties && items[0].properties['Service Type'] === 'Walk-in');
-      var homePostcode = isWalkin ? '' : ((items[0] && items[0].properties && items[0].properties.Postcode) || '');
+      var homePostcode = isWalkin ? '' : ((items[0] && items[0].properties && items[0].properties._Postcode) || '');
       var postEl = document.getElementById('qwPostcode');
       if (!isWalkin && !homePostcode && postEl) homePostcode = String(postEl.value || '').trim();
       trackCartEvent('checkout_redirected', items, { service_type: isWalkin ? 'walk-in' : 'courier-or-mail-in' });
