@@ -196,7 +196,7 @@
         steps: [
           { title: 'We collect', meta: 'Pick a collection window' },
           { title: 'We diagnose & email your quote', meta: '1 working day after collection' },
-          { title: 'You decide next', meta: 'Device stays with us until you approve' }
+          { title: 'You decide next', meta: 'You approve before any work starts' }
         ],
         returnDate: null,
         quoteDate: null
@@ -208,7 +208,7 @@
       steps: [
         { title: 'We collect', meta: collectDate },
         { title: 'We diagnose & email your quote', meta: quoteDate },
-        { title: 'You decide next', meta: 'Device stays with us until you approve' }
+        { title: 'You decide next', meta: 'You approve before any work starts' }
       ],
       returnDate: null,
       quoteDate: quoteDate
@@ -246,7 +246,7 @@
         { title: 'We send packaging', meta: ship },
         { title: 'You post the device', meta: weReceive },
         { title: 'We diagnose & email your quote', meta: quoteDate },
-        { title: 'You decide next', meta: 'Device stays with us until you approve' }
+        { title: 'You decide next', meta: 'You approve before any work starts' }
       ],
       returnDate: null,
       quoteDate: quoteDate

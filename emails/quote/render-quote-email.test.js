@@ -94,7 +94,7 @@ test("diagnostic email names the model once and prices the diagnostic", function
   assert.match(html, /from £249/);
   assert.match(html, /We diagnose &amp; email your quote/);
   assert.match(html, /1 working day after it arrives/);
-  assert.match(html, /Device stays with us until you approve/);
+  assert.match(html, /You approve before any work starts/);
   assert.match(html, /750\+ Google reviews/);
   assert.match(html, />Diagnostic</);
   assert.match(html, /£49/);
