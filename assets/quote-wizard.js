@@ -1391,7 +1391,9 @@
 
   function isWorkingDay(d) {
     var day = d.getDay();
-    return day !== 0 && day !== 6;
+    if (day === 0 || day === 6) return false;
+    var closed = window.ICorrectClosedDates;
+    return !(closed && typeof closed.isClosedDate === 'function' && closed.isClosedDate(d));
   }
 
   function addWorkingDays(fromDate, n) {
@@ -2156,6 +2158,7 @@
               '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
             '</button>' +
           '</div>' +
+          '<p class="qw-closure-note" id="qwClosureNote" hidden></p>' +
           '<div class="qw-window-strip" id="qwSlotParts" role="listbox" aria-label="Collection times"></div>' +
         '</div>' +
         '<div class="qw-cal-modal" id="qwCalModal" hidden>' +
@@ -2165,6 +2168,7 @@
               '<div class="qw-cal-title" id="qwCalTitle">Choose a date</div>' +
               '<button type="button" class="qw-cal-close" data-cal-close="1" aria-label="Close calendar">×</button>' +
             '</div>' +
+            '<p class="qw-closure-note" id="qwCalClosureNote" hidden></p>' +
             '<div class="qw-cal-grid" id="qwCalGrid"></div>' +
           '</div>' +
         '</div>' +
@@ -2276,6 +2280,39 @@
     trackSlotSelected();
   }
 
+  /* Closure sits in the bookable window (or between today and the first open day). */
+  function closureNoteText(dates) {
+    var api = window.ICorrectClosedDates;
+    if (!api || typeof api.noteForSpan !== 'function' || !dates || !dates.length) return '';
+    var from = dates[0].iso;
+    var to = dates[0].iso;
+    for (var i = 1; i < dates.length; i++) {
+      if (dates[i].iso < from) from = dates[i].iso;
+      if (dates[i].iso > to) to = dates[i].iso;
+    }
+    var today = isoJourneyDate(londonWall().date);
+    if (today && today < from) from = today;
+    return api.noteForSpan(from, to) || '';
+  }
+
+  function updateClosureNote(dates) {
+    var text = closureNoteText(dates);
+    var datesEl = document.getElementById('qwSlotDates');
+    if (datesEl) {
+      if (text) datesEl.setAttribute('aria-describedby', 'qwClosureNote');
+      else datesEl.removeAttribute('aria-describedby');
+    }
+    var grid = document.getElementById('qwCalGrid');
+    if (grid) {
+      if (text) grid.setAttribute('aria-describedby', 'qwCalClosureNote');
+      else grid.removeAttribute('aria-describedby');
+    }
+    document.querySelectorAll('.qw-closure-note').forEach(function (el) {
+      el.textContent = text;
+      el.hidden = !text;
+    });
+  }
+
   function renderCollectionSlots(band) {
     var panel = document.getElementById('qwSlotPanel');
     var datesEl = document.getElementById('qwSlotDates');
@@ -2292,6 +2329,7 @@
     });
     _collectionSlotDates = listed.dates || [];
     if (selectedServiceKind() === 'workshop') _collectionSlotDates = workshopDates(_collectionSlotDates);
+    updateClosureNote(_collectionSlotDates);
     if (!_collectionSlotDates.length) {
       panel.hidden = true;
       return;
