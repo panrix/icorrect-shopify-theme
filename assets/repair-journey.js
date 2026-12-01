@@ -28,6 +28,16 @@
   var PACK_CUTOFF_HOUR = 15;
   var LONDON_TZ = 'Europe/London';
 
+  function loadClosedDates() {
+    if (typeof module === 'object' && module.exports && typeof require === 'function') {
+      return require('./closed-dates.js');
+    }
+    var g = typeof globalThis !== 'undefined' ? globalThis : null;
+    return (g && g.ICorrectClosedDates) || null;
+  }
+
+  var ClosedDates = loadClosedDates();
+
   function londonWall(now) {
     var n = now || new Date();
     var parts = new Intl.DateTimeFormat('en-GB', {
@@ -118,7 +128,8 @@
 
   function isWorkingDay(d) {
     var day = d.getDay();
-    return day !== 0 && day !== 6;
+    if (day === 0 || day === 6) return false;
+    return !(ClosedDates && ClosedDates.isClosedDate(d));
   }
 
   function addWorkingDays(fromDate, n) {

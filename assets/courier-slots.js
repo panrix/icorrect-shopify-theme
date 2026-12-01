@@ -45,6 +45,20 @@
     return day === 0 || day === 6;
   }
 
+  function loadClosedDates() {
+    if (typeof module === 'object' && module.exports && typeof require === 'function') {
+      return require('./closed-dates.js');
+    }
+    var g = typeof globalThis !== 'undefined' ? globalThis : null;
+    return (g && g.ICorrectClosedDates) || null;
+  }
+
+  var ClosedDates = loadClosedDates();
+
+  function isClosedDate(d) {
+    return !!(ClosedDates && ClosedDates.isClosedDate(d));
+  }
+
   /**
    * @param {string|null} band B1–B4
    * @param {Date} [now]
@@ -111,7 +125,8 @@
   }
 
   /**
-   * Build upcoming selectable dates (skip weekends by default).
+   * Build upcoming selectable dates (skip weekends and workshop closures).
+   * Closed days are left out, and the list is still `count` long.
    * @param {string|null} band
    * @param {{ now?: Date, count?: number, includeWeekends?: boolean }} [opts]
    */
@@ -131,6 +146,10 @@
     while (out.length < count && guard < maxGuard) {
       guard += 1;
       if (!includeWeekends && isWeekend(cursor)) {
+        cursor = addDays(cursor, 1);
+        continue;
+      }
+      if (isClosedDate(cursor)) {
         cursor = addDays(cursor, 1);
         continue;
       }

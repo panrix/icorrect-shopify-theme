@@ -16,6 +16,11 @@
     return isAfternoon(partId) ? PARTS.afternoon : PARTS.morning;
   }
 
+  function isClosedDay(iso) {
+    var api = typeof window !== 'undefined' ? window.ICorrectClosedDates : null;
+    return !!(api && typeof api.isClosedDate === 'function' && api.isClosedDate(iso));
+  }
+
   /* Courier dates start tomorrow; a walk-in can be today while enabled and before 3pm London time. */
   function dates(list, wall, isoOf, opts) {
     if (opts && opts.allowSameDay === false) return list;
@@ -23,6 +28,7 @@
     var dow = d.getDay();
     if (dow < 1 || dow > 5 || wall.hour >= LAST_HOUR) return list;
     var iso = isoOf(d);
+    if (isClosedDay(iso)) return list;
     if (list.length && list[0].iso === iso) return list;
     return [{
       iso: iso,
