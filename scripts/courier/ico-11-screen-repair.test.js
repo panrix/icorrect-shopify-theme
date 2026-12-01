@@ -476,3 +476,55 @@ describe('ICO-11 visual, copy, and SEO parity with 5033f06', () => {
     }
   });
 });
+
+describe('ICO-11 prices-by-model rows link to per-model product pages', () => {
+  const pricesDir = read('sections/ico-11-prices-by-model.liquid');
+  const rows = pricesDir.match(/<li class="model-row[^"]*">[\s\S]*?<\/li>/g) || [];
+
+  it('has 28 model rows, each a single anchor to its product via the ico-11-model-url snippet', () => {
+    assert.equal(rows.length, 28);
+    const handles = new Set();
+    for (const row of rows) {
+      const m = row.match(/<a href="\{% render 'ico-11-model-url', handle: '([a-z0-9-]+-screen-repair)', collection: collection %\}">/);
+      assert.ok(m, `row missing product link: ${row.slice(0, 160)}`);
+      assert.equal((row.match(/<a\b/g) || []).length, 1, 'row should wrap the whole row in one anchor');
+      assert.ok(!handles.has(m[1]), `duplicate handle ${m[1]}`);
+      handles.add(m[1]);
+      const code = (row.match(/Model (A\d{4})/) || [])[1];
+      assert.ok(code && m[1].includes(code.toLowerCase()), `handle ${m[1]} does not match row code ${code}`);
+    }
+    assert.doesNotMatch(rows.join('\n'), /href="#quote-section"/);
+  });
+
+  it('snippet resolves the live product URL and falls back to the quote tool', () => {
+    const snip = read('snippets/ico-11-model-url.liquid');
+    assert.match(snip, /collection\.products \| where: 'handle', handle \| first/);
+    assert.match(snip, /all_products\[handle\]/);
+    assert.match(snip, /echo ico11_product\.url/);
+    assert.match(snip, /echo '#quote-section'/);
+  });
+});
+
+describe('ICO-11 starting price cards preselect the quote wizard series', () => {
+  const tpl = JSON.parse(read('templates/collection.macbook-screen-repair.json'));
+  const chips = tpl.sections.ico_11_starting_prices.blocks;
+  const wizardJs = read('assets/quote-wizard.js');
+  const pageJs = read('assets/ico-11-screen-repair.js');
+  const section = read('sections/ico-11-starting-prices.liquid');
+
+  it('each of the 5 cards names the wizard series that matches its label', () => {
+    for (const key of ['air_13', 'air_15', 'pro_13', 'pro_14', 'pro_16']) {
+      assert.equal(chips[key].settings.wizard_series, chips[key].settings.model_label, key);
+      assert.equal(chips[key].settings.link, '#quote-section', key);
+    }
+    assert.match(section, /data-ico11-wizard-series="\{\{ block\.settings\.wizard_series \| escape \}\}"/);
+  });
+
+  it('wizard exposes an opt-in openSeries hook that waits for boot', () => {
+    assert.match(wizardJs, /window\.ICorrectQuoteWizard\.openSeries = function\(device, groupLabel, repairType\)/);
+    assert.match(wizardJs, /function initPrefillThenPending\(\)/);
+    assert.match(wizardJs, /pickModelGroup\(device, group\);\n\s*go\(2\);/);
+    assert.match(pageJs, /qw\.openSeries\(/);
+    assert.doesNotThrow(() => new vm.Script(wizardJs, { filename: 'assets/quote-wizard.js' }));
+  });
+});

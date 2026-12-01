@@ -1,0 +1,27 @@
+{%- comment -%}
+  Product URL for one row of the ICO-11 MacBook screen prices-by-model list.
+  Looks the handle up in the current collection first, then the store
+  catalogue, so the link always follows the live product URL. Falls back to
+  the quote tool anchor if the product is missing or unpublished.
+
+  Accepts:
+  - handle: {String} product handle
+  - collection: {Object} collection
+
+  Usage:
+  {% render 'ico-11-model-url', handle: 'macbook-air-13-m4-2025-a3240-screen-repair', collection: collection %}
+{%- endcomment -%}
+{%- liquid
+  assign ico11_product = nil
+  if collection and collection.products_count > 0
+    assign ico11_product = collection.products | where: 'handle', handle | first
+  endif
+  if ico11_product == blank
+    assign ico11_product = all_products[handle]
+  endif
+  if ico11_product != blank and ico11_product.url != blank
+    echo ico11_product.url
+  else
+    echo '#quote-section'
+  endif
+-%}

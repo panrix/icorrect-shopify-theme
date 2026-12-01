@@ -5516,6 +5516,50 @@ var errHide = document.getElementById('qwEqErr'); if (errHide) { errHide.hidden 
   });
 
   /* =============================================
+     OPT-IN SERIES PRESELECT (ICO-11 starting price cards)
+     A page section can call
+     window.ICorrectQuoteWizard.openSeries('macbook', 'MacBook Air 13"', 'screen')
+     to open the model step on one series with a repair type preselected.
+     Nothing calls it by default, so every other page keeps its flow.
+     ============================================= */
+  var _qwBooted = false, _pendingSeries = null;
+  function openSeriesNow(device, group, repairType) {
+    S.model = null; S.collectionHandle = null; S.modelGroup = null;
+    S.fault = null; S.issue = null; S.route = null; S.repairType = null;
+    _repairsMap = {};
+    S.device = device;
+    S.preFault = repairType ? faultForRepairType(device, repairType) : null;
+    S.preRepairType = S.preFault ? repairType : null;
+    syncIcorrectQuote();
+    clearTrackedStepsAfter(1);
+    renderDevices();
+    pickModelGroup(device, group);
+    go(2);
+    trackWizardEvent('wizard_series_preselect', { device: device, modelGroup: group.group, repairType: S.preRepairType });
+  }
+  window.ICorrectQuoteWizard = window.ICorrectQuoteWizard || {};
+  window.ICorrectQuoteWizard.openSeries = function(device, groupLabel, repairType) {
+    var want = String(groupLabel || '').trim().toLowerCase();
+    var groups = MODELS[device] || [];
+    var group = null;
+    for (var i = 0; i < groups.length; i++) {
+      if (String(groups[i].group || '').trim().toLowerCase() === want) { group = groups[i]; break; }
+    }
+    if (!want || !group) return false;
+    if (!_qwBooted) { _pendingSeries = [device, group, repairType || null]; return true; }
+    openSeriesNow(device, group, repairType || null);
+    return true;
+  };
+  function initPrefillThenPending() {
+    initPrefill();
+    _qwBooted = true;
+    if (_pendingSeries) {
+      var p = _pendingSeries; _pendingSeries = null;
+      openSeriesNow(p[0], p[1], p[2]);
+    }
+  }
+
+  /* =============================================
      INIT
      ============================================= */
   wireProgDots();
@@ -5524,14 +5568,14 @@ var errHide = document.getElementById('qwEqErr'); if (errHide) { errHide.hidden 
     var needsCatalogue = !!(ctx.productHandle || ctx.collectionHandle || ctx.device);
     if (needsCatalogue) {
       ensureCourierAssets().then(function() {
-        initPrefill();
+        initPrefillThenPending();
       }).catch(function() {
-        initPrefill();
+        initPrefillThenPending();
       });
       return;
     }
     /* Homepage / no context: paint step 1 immediately; fetch bands+map in the background. */
-    initPrefill();
+    initPrefillThenPending();
     ensureCourierAssets().catch(function(){});
   }
   if (document.readyState === 'loading') {
