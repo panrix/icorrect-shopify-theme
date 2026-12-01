@@ -476,3 +476,31 @@ describe('ICO-11 visual, copy, and SEO parity with 5033f06', () => {
     }
   });
 });
+
+describe('ICO-11 prices-by-model rows link to per-model product pages', () => {
+  const pricesDir = read('sections/ico-11-prices-by-model.liquid');
+  const rows = pricesDir.match(/<li class="model-row[^"]*">[\s\S]*?<\/li>/g) || [];
+
+  it('has 28 model rows, each a single anchor to its product via the ico-11-model-url snippet', () => {
+    assert.equal(rows.length, 28);
+    const handles = new Set();
+    for (const row of rows) {
+      const m = row.match(/<a href="\{% render 'ico-11-model-url', handle: '([a-z0-9-]+-screen-repair)', collection: collection %\}">/);
+      assert.ok(m, `row missing product link: ${row.slice(0, 160)}`);
+      assert.equal((row.match(/<a\b/g) || []).length, 1, 'row should wrap the whole row in one anchor');
+      assert.ok(!handles.has(m[1]), `duplicate handle ${m[1]}`);
+      handles.add(m[1]);
+      const code = (row.match(/Model (A\d{4})/) || [])[1];
+      assert.ok(code && m[1].includes(code.toLowerCase()), `handle ${m[1]} does not match row code ${code}`);
+    }
+    assert.doesNotMatch(rows.join('\n'), /href="#quote-section"/);
+  });
+
+  it('snippet resolves the live product URL and falls back to the quote tool', () => {
+    const snip = read('snippets/ico-11-model-url.liquid');
+    assert.match(snip, /collection\.products \| where: 'handle', handle \| first/);
+    assert.match(snip, /all_products\[handle\]/);
+    assert.match(snip, /echo ico11_product\.url/);
+    assert.match(snip, /echo '#quote-section'/);
+  });
+});
