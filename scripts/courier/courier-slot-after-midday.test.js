@@ -167,6 +167,15 @@ describe('quote-wizard.js wiring', () => {
   it('Book re-checks the slot is still open', () => {
     assert.match(src, /isSlotAvailable\(_courierQuote\.band, _collectionSlot\.date, _collectionSlot\.part, new Date\(\)\)/);
   });
+  it('a choice moved by the gate (page open across noon) stops Book once', () => {
+    assert.match(src, /if \(curId\) _slotAutoMoved = true;/);
+    assert.match(src, /if \(keepPart && gatedPart !== keepPart\) _slotAutoMoved = true;/);
+    assert.match(src, /if \(_slotAutoMoved\) \{[\s\S]*?_slotAutoMoved = false;[\s\S]*?return null;/);
+  });
+  it('picking a window or date clears the moved flag', () => {
+    assert.match(src, /_collectionSlot\.part = parts\.filter\(function\(p\) \{ return p\.id === id; \}\)\[0\] \|\| null;\s*_slotAutoMoved = false;/);
+    assert.match(src, /_collectionSlot\.date = found;\s*_slotAutoMoved = false;/);
+  });
   it('no em dashes added in new copy', () => {
     const added = src.slice(src.indexOf('function applyCourierPartGate'), src.indexOf('function applySlotMode'));
     assert.equal(added.includes('\u2014'), false);
