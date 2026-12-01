@@ -5600,7 +5600,18 @@ var errHide = document.getElementById('qwEqErr'); if (errHide) { errHide.hidden 
      INIT
      ============================================= */
   wireProgDots();
+  function paintHolidayLine() {
+    var el = document.getElementById('qwHolidayLine');
+    if (!el) return;
+    var api = window.ICorrectClosedDates;
+    var today = londonWall().date;
+    var text = (api && typeof api.holidayLine === 'function') ? (api.holidayLine(today) || '') : '';
+    el.textContent = text;
+    el.hidden = !text;
+  }
+
   function bootPrefill() {
+    paintHolidayLine();
     var ctx = CONTEXT || {};
     var needsCatalogue = !!(ctx.productHandle || ctx.collectionHandle || ctx.device);
     if (needsCatalogue) {
