@@ -327,7 +327,7 @@ describe('repair-first triage', () => {
       'iPad Air 4th Gen (2020)',
       'iPad Air 11” 7th Gen ‘M3’ (2025)',
       'iPad Mini 6th Gen (2021)',
-      'iPad Pro 11” 1st Gen (2019)',
+      'iPad Pro 11” 1st Gen (2018)',
       'iPad Pro 12.9” 5th Gen ‘M1’ (2021)',
     ]) {
       assert.equal(modelHasIpadHomeButton(name), false, name);

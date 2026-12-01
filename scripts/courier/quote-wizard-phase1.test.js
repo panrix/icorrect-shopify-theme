@@ -62,7 +62,7 @@ describe('partsClaimLabel reads parts quality from the Shopify product title', (
 
   it('does not falsely claim Genuine Apple displays when the Shopify title has no qualifier', () => {
     assert.equal(partsClaimLabel('watch', 'Apple Watch Series 10 42MM', 'Apple Watch Series 10 42MM Display Screen Repair'), 'Original specification');
-    assert.equal(partsClaimLabel('ipad', 'iPad Pro 11 1st Gen (2019)', 'iPad Pro 11 1st Gen (2019) Display Repair'), 'Original specification');
+    assert.equal(partsClaimLabel('ipad', 'iPad Pro 11 1st Gen (2018)', 'iPad Pro 11 1st Gen (2018) Display Repair'), 'Original specification');
     assert.equal(partsClaimLabel('macbook', 'MacBook Pro 13-inch A1708 (2016-2017)', ''), 'Original specification');
     assert.equal(partsClaimLabel('macbook', "MacBook Pro 14-inch 'M3'", ''), 'Original parts');
   });

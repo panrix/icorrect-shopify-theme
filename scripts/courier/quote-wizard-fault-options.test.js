@@ -224,12 +224,14 @@ describe('sample catalogue routes', () => {
     assert.equal(map.diagnostic.handle, 'iphone-15-pro-diagnostic');
   });
 
-  it('iPad Pro 11 2019 short name books the same products as 1st Gen', () => {
+  it('iPad Pro 11 2018 short name books the same products as 1st Gen', () => {
     const names = [
-      'iPad Pro 11" 1st Gen (2019)',
-      'iPad Pro 11-inch 1st Gen (2019)',
-      'iPad Pro 11-inch (2019)',
-      'iPad Pro 11 (2019)',
+      'iPad Pro 11" 1st Gen (2018)',
+      'iPad Pro 11-inch 1st Gen (2018)',
+      'iPad Pro 11 1st Gen (2018)',
+      'iPad Pro 11-inch (2018)',
+      'iPad Pro 11 (2018)',
+      'iPad Pro 11 (2018) Display Repair (Genuine LCD)',
     ];
     const full = catalogue.models['ipad::ipad-pro-11-inch-1st-gen-2019'].repairs;
     const short = catalogue.models['ipad::ipad-pro-11-inch-2019'].repairs;
@@ -245,7 +247,19 @@ describe('sample catalogue routes', () => {
       }
     }
     assert.equal(full.screen.handle, 'ipad-pro-11-1st-gen-2019-lcd-display-repair');
+    assert.equal(full.screen.title, 'iPad Pro 11 1st Gen (2018) Display Repair');
     assert.equal(short.screen.unavailable, full.screen.unavailable);
+    const fourth = repairsMapForModel(catalogue, 'ipad', 'iPad Pro 12.9" 4th Gen (2020)');
+    assert.equal(fourth.screen.handle, 'ipad-pro-12-9-2020-m1-screen-repair');
+    assert.equal(fourth.screen.title, 'iPad Pro 12.9 4th Gen (2020) Display Repair (Genuine LCD)');
+    const fourthFromTitle = repairsMapForModel(
+      catalogue,
+      'ipad',
+      'iPad Pro 12.9 4th Gen (2020) Display Repair (Genuine LCD)'
+    );
+    assert.equal(fourthFromTitle.screen.handle, 'ipad-pro-12-9-2020-m1-screen-repair');
+    const fifth = repairsMapForModel(catalogue, 'ipad', 'iPad Pro 12.9" 5th Gen \'M1\' (2021)');
+    assert.equal(fifth.battery.handle, 'ipad-pro-12-9-2021-m1-battery-repair');
     assert.deepEqual(
       Object.keys(short).sort().map((key) => short[key].handle),
       Object.keys(full).sort().map((key) => full[key].handle)
