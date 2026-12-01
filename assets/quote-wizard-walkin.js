@@ -84,7 +84,6 @@
       return {
         kind: 'diagnostic',
         etaLabel: 'We\'ll tell you what\'s wrong by',
-        note: 'No repair starts until you approve the quote',
         steps: diagSteps,
         returnDate: null,
         quoteDate: quoteDate

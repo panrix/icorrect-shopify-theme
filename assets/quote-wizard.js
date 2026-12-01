@@ -1593,7 +1593,6 @@
       eta = '<div class="qw-journey-eta">' +
           '<span class="qw-journey-eta-label">We\'ll tell you what\'s wrong by</span>' +
           journeyEtaDateHtml(quoteDate) +
-          '<span class="qw-journey-eta-note">No repair starts until you approve the quote</span>' +
         '</div>';
     } else if (diagnostic) {
       eta = '<div class="qw-journey-eta qw-journey-eta--pending"><span class="qw-journey-eta-note">Select a collection window to see when we diagnose and email your quote</span></div>';
@@ -4403,7 +4402,7 @@
     } else if (S.device === 'iphone' || S.device === 'ipad') {
       feeOff = ' Collection and return are included. If you go ahead with the repair, we take the £69 off the repair price.';
     }
-    var guideCopy = 'The repair prices below are a guide. We\'ll complete the diagnostic within 1 working day of receiving your device and email you a quote. The device stays with us while you decide whether to proceed.' + feeOff;
+    var guideCopy = 'The repair prices below are a guide. We\'ll complete the diagnostic within 1 working day of receiving your device and email you a quote.' + feeOff;
 
     container.innerHTML = urgentHtml +
       '<div class="qw-res" id="qwResCard" data-base="' + diagPrice + '" data-vid="' + diagVariantId + '">' +
