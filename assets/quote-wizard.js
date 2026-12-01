@@ -2248,9 +2248,40 @@
     return window.ICorrectWalkin ? window.ICorrectWalkin.dates(list, londonWall(), isoJourneyDate, { allowSameDay: CFG.sameDayDropOff !== false }) : list;
   }
 
+  /* Courier only: grey out a window that has already closed for Today
+     (Morning after 12:00 London time) and move the selection to the first
+     window still open, so we never pre-select a slot in the past. */
+  function applyCourierPartGate(panel) {
+    var slots = window.ICorrectCourierSlots;
+    if (!panel || !slots || typeof slots.isPartAvailable !== 'function') return;
+    if (selectedServiceKind() === 'workshop') return;
+    var date = _collectionSlot.date;
+    var now = new Date();
+    var btns = panel.querySelectorAll('.qw-window-btn');
+    btns.forEach(function (btn) {
+      var open = slots.isPartAvailable(date, btn.getAttribute('data-part'), now);
+      btn.classList.toggle('qw-window-off', !open);
+      if (open) btn.removeAttribute('aria-disabled'); else btn.setAttribute('aria-disabled', 'true');
+      btn.disabled = !open;
+    });
+    var curId = _collectionSlot.part && _collectionSlot.part.id;
+    var nextId = slots.defaultPartId(date, now, curId);
+    if (nextId === curId) return;
+    var parts = slots.dayParts();
+    _collectionSlot.part = parts.filter(function (p) { return p.id === nextId; })[0] || null;
+    btns.forEach(function (btn) {
+      var on = btn.getAttribute('data-part') === nextId;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    syncIcorrectQuote();
+    refreshServiceJourney();
+  }
+
   function applySlotMode() {
     var panel = document.getElementById('qwSlotPanel');
-    if (!panel || !window.ICorrectWalkin) return;
+    if (!panel) return;
+    if (!window.ICorrectWalkin) { applyCourierPartGate(panel); return; }
     var wall = londonWall();
     window.ICorrectWalkin.applyMode(panel, {
       workshop: selectedServiceKind() === 'workshop',
@@ -2264,6 +2295,7 @@
         refreshServiceJourney();
       }
     });
+    applyCourierPartGate(panel);
   }
 
   function selectCollectionDate(iso) {
@@ -2304,6 +2336,9 @@
 
     var parts = window.ICorrectCourierSlots.dayParts();
     var keepPart = _collectionSlot.part && _collectionSlot.part.id;
+    if (selectedServiceKind() !== 'workshop' && typeof window.ICorrectCourierSlots.defaultPartId === 'function') {
+      keepPart = window.ICorrectCourierSlots.defaultPartId(_collectionSlot.date, new Date(), keepPart) || keepPart;
+    }
     var activePart = parts.filter(function(p) { return p.id === keepPart; })[0] || parts[0] || null;
     _collectionSlot.part = activePart;
     partsEl.innerHTML = parts.map(function(p) {
@@ -3805,6 +3840,13 @@
       }
       if (!_collectionSlot.date || !_collectionSlot.part) {
         if (errBox) errBox.textContent = 'Pick a collection date and window.';
+        return null;
+      }
+      if (window.ICorrectCourierSlots && typeof window.ICorrectCourierSlots.isSlotAvailable === 'function' &&
+          !window.ICorrectCourierSlots.isSlotAvailable(_courierQuote.band, _collectionSlot.date, _collectionSlot.part, new Date())) {
+        /* Page left open past a cutoff: refresh to the next open window and ask them to check it. */
+        renderCollectionSlots(_courierQuote.band);
+        if (errBox) errBox.textContent = 'That collection window has now passed. We have moved you to the next one, please check it and book again.';
         return null;
       }
       var slotProps = window.ICorrectCourierSlots
