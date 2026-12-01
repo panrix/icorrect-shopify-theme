@@ -263,12 +263,34 @@
     });
   }
 
+  /* Starting price cards: preselect the card's series and the screen repair in
+     the quote wizard, then let the #quote-section anchor scroll as before.
+     Without the wizard hook the link still just jumps to the quote tool. */
+  function initWizardCards(root) {
+    (root || document).querySelectorAll("[data-ico11-wizard-series]").forEach(function (card) {
+      if (card.dataset.ico11Bound === "true") return;
+      card.dataset.ico11Bound = "true";
+      card.addEventListener("click", function () {
+        var qw = window.ICorrectQuoteWizard;
+        if (!qw || typeof qw.openSeries !== "function") return;
+        try {
+          qw.openSeries(
+            card.getAttribute("data-ico11-wizard-device") || "macbook",
+            card.getAttribute("data-ico11-wizard-series"),
+            card.getAttribute("data-ico11-wizard-repair") || "screen"
+          );
+        } catch (err) {}
+      });
+    });
+  }
+
   function initAll(root) {
     initMobileStickyBar();
     initTrustindexFallback();
     initModelGroups(root);
     initModelFinder(root);
     initFaqs(root);
+    initWizardCards(root);
   }
 
   if (document.readyState === "loading") {

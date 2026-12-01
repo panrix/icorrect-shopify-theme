@@ -7,7 +7,7 @@
     <ul class="price-strip" role="list" aria-labelledby="price-strip-label">
       {%- for block in section.blocks -%}
         <li {{ block.shopify_attributes }}>
-          <a class="price-chip" href="{{ block.settings.link | default: '#quote-section' }}">
+          <a class="price-chip" href="{{ block.settings.link | default: '#quote-section' }}"{% if block.settings.wizard_series != blank %} data-ico11-wizard-device="{{ section.settings.wizard_device | default: 'macbook' | escape }}" data-ico11-wizard-series="{{ block.settings.wizard_series | escape }}" data-ico11-wizard-repair="{{ section.settings.wizard_repair | default: 'screen' | escape }}"{% endif %}>
             <span class="price-chip-top">
               <span class="price-chip-model">{{ block.settings.model_label | escape }}</span>
               <span class="chev-right" aria-hidden="true"></span>
@@ -69,6 +69,18 @@
       "id": "secondary_cta_url",
       "label": "Secondary CTA link",
       "default": "#compare"
+    },
+    {
+      "type": "text",
+      "id": "wizard_device",
+      "label": "Quote wizard device for model cards",
+      "default": "macbook"
+    },
+    {
+      "type": "text",
+      "id": "wizard_repair",
+      "label": "Quote wizard repair type for model cards",
+      "default": "screen"
     }
   ],
   "blocks": [
@@ -93,6 +105,12 @@
           "id": "link",
           "label": "Link",
           "default": "#quote-section"
+        },
+        {
+          "type": "text",
+          "id": "wizard_series",
+          "label": "Quote wizard series to preselect",
+          "info": "Must match a wizard series name exactly, for example MacBook Air 13\". Leave blank to just jump to the quote tool."
         }
       ]
     }

@@ -504,3 +504,27 @@ describe('ICO-11 prices-by-model rows link to per-model product pages', () => {
     assert.match(snip, /echo '#quote-section'/);
   });
 });
+
+describe('ICO-11 starting price cards preselect the quote wizard series', () => {
+  const tpl = JSON.parse(read('templates/collection.macbook-screen-repair.json'));
+  const chips = tpl.sections.ico_11_starting_prices.blocks;
+  const wizardJs = read('assets/quote-wizard.js');
+  const pageJs = read('assets/ico-11-screen-repair.js');
+  const section = read('sections/ico-11-starting-prices.liquid');
+
+  it('each of the 5 cards names the wizard series that matches its label', () => {
+    for (const key of ['air_13', 'air_15', 'pro_13', 'pro_14', 'pro_16']) {
+      assert.equal(chips[key].settings.wizard_series, chips[key].settings.model_label, key);
+      assert.equal(chips[key].settings.link, '#quote-section', key);
+    }
+    assert.match(section, /data-ico11-wizard-series="\{\{ block\.settings\.wizard_series \| escape \}\}"/);
+  });
+
+  it('wizard exposes an opt-in openSeries hook that waits for boot', () => {
+    assert.match(wizardJs, /window\.ICorrectQuoteWizard\.openSeries = function\(device, groupLabel, repairType\)/);
+    assert.match(wizardJs, /function initPrefillThenPending\(\)/);
+    assert.match(wizardJs, /pickModelGroup\(device, group\);\n\s*go\(2\);/);
+    assert.match(pageJs, /qw\.openSeries\(/);
+    assert.doesNotThrow(() => new vm.Script(wizardJs, { filename: 'assets/quote-wizard.js' }));
+  });
+});
