@@ -1,6 +1,6 @@
 /**
  * Opening hours consistency tests.
- * Verifies Monday to Friday, 9am to 6pm (Saturday and Sunday closed) across
+ * Verifies Monday to Friday, 9:30am to 5:30pm (Saturday and Sunday closed) across
  * LocalBusiness JSON-LD, contact sections, legacy walk-in slot picker,
  * AI discovery templates, collection JSON templates, and static HTML copy.
  *
@@ -27,7 +27,7 @@ describe('LocalBusiness JSON-LD opening hours', () => {
   const src = read('snippets/icorrect-localbusiness-schema.liquid');
   const jsonMatch = src.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
 
-  it('contains valid JSON-LD with Monday through Friday 09:00 to 18:00', () => {
+  it('contains valid JSON-LD with Monday through Friday 09:30 to 17:30', () => {
     assert.ok(jsonMatch, 'missing JSON-LD script block');
     const ld = JSON.parse(jsonMatch[1]);
     assert.equal(ld['@type'], 'LocalBusiness');
@@ -43,8 +43,8 @@ describe('LocalBusiness JSON-LD opening hours', () => {
       'Thursday',
       'Friday',
     ]);
-    assert.equal(spec.opens, '09:00');
-    assert.equal(spec.closes, '18:00');
+    assert.equal(spec.opens, '09:30');
+    assert.equal(spec.closes, '17:30');
   });
 
   it('contains no stale Friday 10:00 reference and no em or en dashes', () => {
@@ -55,9 +55,9 @@ describe('LocalBusiness JSON-LD opening hours', () => {
 
 describe('Contact sections opening hours', () => {
   for (const relPath of ['sections/contact-form.liquid', 'sections/contact-with-map.liquid']) {
-    it(`${relPath} shows Friday 9am - 6pm and no 10am`, () => {
+    it(`${relPath} shows Friday 9:30am - 5:30pm and no 10am`, () => {
       const src = read(relPath);
-      assert.match(src, /<span class="hours-day">Friday:<\/span>\s*<span class="hours-time">9am - 6pm<\/span>/);
+      assert.match(src, /<span class="hours-day">Friday:<\/span>\s*<span class="hours-time">9:30am - 5:30pm<\/span>/);
       assert.doesNotMatch(src, /Friday:[\s\S]{0,60}10am/i);
       assert.match(src, /<span class="hours-day">Saturday:<\/span>\s*<span class="hours-time">Closed<\/span>/);
       assert.match(src, /<span class="hours-day">Sunday:<\/span>\s*<span class="hours-time">Closed<\/span>/);
@@ -77,11 +77,11 @@ describe('Legacy walk-in appointment slot picker', () => {
 
 describe('AI discovery templates (llms-txt and agents.md)', () => {
   for (const relPath of ['templates/page.llms-txt.liquid', 'templates/agents.md.liquid']) {
-    it(`${relPath} lists Monday to Friday, 9am to 6pm (Saturday and Sunday closed)`, () => {
+    it(`${relPath} lists Monday to Friday, 9:30am to 5:30pm (Saturday and Sunday closed)`, () => {
       const src = read(relPath);
       assert.match(
         src,
-        /Opening Hours:\*\*\s*Monday to Friday, 9am to 6pm \(Saturday and Sunday closed\)/
+        /Opening Hours:\*\*\s*Monday to Friday, 9:30am to 5:30pm \(Saturday and Sunday closed\)/
       );
       assert.doesNotMatch(src, /Friday\s+10/i);
       assert.doesNotMatch(src, /Monday to Thursday/i);
@@ -107,14 +107,14 @@ describe('Collection JSON templates and standalone wizard HTML', () => {
     }
   });
 
-  it('templates/collection.iphone-12-series.json sets hours_fri to 9am - 6pm', () => {
+  it('templates/collection.iphone-12-series.json sets hours_fri to 9:30am - 5:30pm', () => {
     const src = read('templates/collection.iphone-12-series.json');
-    assert.match(src, /"hours_fri":\s*"9am - 6pm"/);
+    assert.match(src, /"hours_fri":\s*"9:30am - 5:30pm"/);
   });
 
-  it('icorrect-quote-wizard-final.html shows Fri 9am - 6pm', () => {
+  it('icorrect-quote-wizard-final.html shows Fri 9:30am - 5:30pm', () => {
     const src = read('icorrect-quote-wizard-final.html');
-    assert.match(src, /<span class="hrs-d">Fri<\/span><span class="hrs-t">9am - 6pm<\/span>/);
+    assert.match(src, /<span class="hrs-d">Fri<\/span><span class="hrs-t">9:30am - 5:30pm<\/span>/);
     assert.doesNotMatch(src, /<span class="hrs-d">Fri<\/span><span class="hrs-t">10am - 6pm<\/span>/);
   });
 });

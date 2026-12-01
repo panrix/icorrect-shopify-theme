@@ -1,7 +1,7 @@
 /**
  * Regression tests for GRO-1 follow-up fixes:
  * 1. In-page cart replacement dialog in ensureCleanWizardCart (no window.confirm)
- * 2. sections/quote-wizard.liquid drop-off conditional copy and Friday 9am - 6pm default
+ * 2. sections/quote-wizard.liquid drop-off conditional copy and Friday 9:30am - 5:30pm default
  *
  * Run: node --test scripts/courier/wizard-cart-confirm-and-copy.test.js
  */
@@ -439,10 +439,10 @@ describe('sections/quote-wizard.liquid copy fixes', () => {
     assert.equal(body.includes('\u2014'), false, 'drop-off copy must not contain em dashes');
   });
 
-  it('defaults Friday opening hours to 9am - 6pm in both Liquid and schema', () => {
+  it('defaults Friday opening hours to 9:30am - 5:30pm in both Liquid and schema', () => {
     assert.match(
       wizardLiquid,
-      /<span class="qw-hrs-d">Fri<\/span><span class="qw-hrs-t">\{\{\s*section\.settings\.hours_fri\s*\|\s*default:\s*'9am - 6pm'\s*\}\}<\/span>/
+      /<span class="qw-hrs-d">Fri<\/span><span class="qw-hrs-t">\{\{\s*section\.settings\.hours_fri\s*\|\s*default:\s*'9:30am - 5:30pm'\s*\}\}<\/span>/
     );
     assert.equal(
       /hours_fri\s*\|\s*default:\s*'10am - 6pm'/.test(wizardLiquid),
@@ -455,6 +455,6 @@ describe('sections/quote-wizard.liquid copy fixes', () => {
     const schema = JSON.parse(schemaMatch[1]);
     const fri = schema.settings.find((s) => s.id === 'hours_fri');
     assert.ok(fri, 'missing hours_fri schema setting');
-    assert.equal(fri.default, '9am - 6pm');
+    assert.equal(fri.default, '9:30am - 5:30pm');
   });
 });
