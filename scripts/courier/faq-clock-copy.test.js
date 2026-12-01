@@ -44,7 +44,7 @@ function homepageDiagnosticAnswerHtml() {
 const STALE = /two to three working days|one to two working days|2-3 working days|2 to 3 working days|1 to 2 working days/i;
 const ONE_DAY = /diagnose within 1 working day/;
 const SERVICE_NEUTRAL = /by courier or mail-in/;
-const DEVICE_STAYS = /device stays with us/;
+const APPROVAL = /Nothing is repaired until you approve the quote\./;
 
 const HOMEPAGE_SOURCES = [
   'templates/index.json',
@@ -78,7 +78,7 @@ describe('FAQ diagnostic clock copy', () => {
       const src = read(rel);
       assert.match(src, ONE_DAY, `${rel} missing 1 working day diagnose claim`);
       assert.match(src, SERVICE_NEUTRAL, `${rel} missing courier-or-mail-in wording`);
-      assert.match(src, DEVICE_STAYS, `${rel} missing device-stays wording`);
+      assert.match(src, APPROVAL, `${rel} missing approval wording`);
     }
   });
 

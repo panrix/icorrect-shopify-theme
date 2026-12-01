@@ -1488,7 +1488,7 @@
         steps: [
           { title: 'We collect', meta: collect ? formatJourneyDate(collect) : 'Pick a collection window' },
           { title: 'We diagnose & email your quote', meta: collect ? formatJourneyDate(addWorkingDays(collect, 1)) : '1 working day after collection' },
-          { title: 'You decide next', meta: 'Device stays with us until you approve' }
+          { title: 'You decide next', meta: 'You approve before any work starts' }
         ],
         returnDate: null,
         quoteDate: collect ? addWorkingDays(collect, 1) : null
@@ -1557,7 +1557,7 @@
           { title: 'We send packaging', meta: formatJourneyDate(ship) },
           { title: 'You post the device', meta: formatJourneyDate(youPostBy) },
           { title: 'We diagnose & email your quote', meta: formatJourneyDate(quoteDate) },
-          { title: 'You decide next', meta: 'Device stays with us until you approve' }
+          { title: 'You decide next', meta: 'You approve before any work starts' }
         ],
         returnDate: null,
         quoteDate: quoteDate
@@ -1593,7 +1593,6 @@
       eta = '<div class="qw-journey-eta">' +
           '<span class="qw-journey-eta-label">We\'ll tell you what\'s wrong by</span>' +
           journeyEtaDateHtml(quoteDate) +
-          '<span class="qw-journey-eta-note">Device stays with us until you approve a repair</span>' +
         '</div>';
     } else if (diagnostic) {
       eta = '<div class="qw-journey-eta qw-journey-eta--pending"><span class="qw-journey-eta-note">Select a collection window to see when we diagnose and email your quote</span></div>';
@@ -4403,7 +4402,7 @@
     } else if (S.device === 'iphone' || S.device === 'ipad') {
       feeOff = ' Collection and return are included. If you go ahead with the repair, we take the £69 off the repair price.';
     }
-    var guideCopy = 'The repair prices below are a guide. We\'ll complete the diagnostic within 1 working day of receiving your device and email you a quote. The device stays with us while you decide whether to proceed.' + feeOff;
+    var guideCopy = 'The repair prices below are a guide. We\'ll complete the diagnostic within 1 working day of receiving your device and email you a quote.' + feeOff;
 
     container.innerHTML = urgentHtml +
       '<div class="qw-res" id="qwResCard" data-base="' + diagPrice + '" data-vid="' + diagVariantId + '">' +

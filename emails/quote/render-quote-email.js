@@ -88,7 +88,7 @@ function emailJourney(data) {
           { title: "We send packaging", meta: "Same working day" },
           { title: "You receive the pack", meta: "The following working day" },
           { title: "We diagnose & email your quote", meta: "1 working day after it arrives" },
-          { title: "You decide next", meta: "Device stays with us until you approve" }
+          { title: "You decide next", meta: "You approve before any work starts" }
         ],
         etaLabel: "Typical time to your quote",
         etaValue: "3 working days",
@@ -112,7 +112,7 @@ function emailJourney(data) {
       steps: [
         { title: "We collect", meta: "From your door" },
         { title: "We diagnose & email your quote", meta: "1 working day after collection" },
-        { title: "You decide next", meta: "Device stays with us until you approve" }
+        { title: "You decide next", meta: "You approve before any work starts" }
       ],
       etaLabel: "Typical time to your quote",
       etaValue: "1 working day",

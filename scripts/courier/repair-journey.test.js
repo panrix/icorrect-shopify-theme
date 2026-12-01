@@ -45,7 +45,7 @@ describe('courier clocks from Monday collection', () => {
     assert.equal(j.steps[1].title, 'We diagnose & email your quote');
     assert.equal(iso(j.steps[1].meta), '2026-09-15');
     assert.equal(j.steps[2].title, 'You decide next');
-    assert.match(j.steps[2].meta, /stays with us/i);
+    assert.match(j.steps[2].meta, /You approve before any work starts/);
     assert.equal(J.turnaroundClaimLabel('macbook', { diagnostic: true }), 'Quote in 1 working day');
   });
 
@@ -104,7 +104,7 @@ describe('mail-in pack clock (UK, UPost +1 working day)', () => {
     assert.equal(j.steps[2].title, 'We diagnose & email your quote');
     assert.equal(iso(j.steps[2].meta), iso(j.quoteDate));
     assert.equal(j.steps[3].title, 'You decide next');
-    assert.match(j.steps[3].meta, /stays with us/i);
+    assert.match(j.steps[3].meta, /You approve before any work starts/);
   });
 
   it('Wednesday morning ships Wednesday; quote Friday', () => {

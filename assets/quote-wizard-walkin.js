@@ -79,12 +79,11 @@
       var diagSteps = [
         { title: 'You drop it off', meta: h.drop ? h.fmt(h.drop) : 'Pick a drop-off time' },
         { title: 'We diagnose & email your quote', meta: quoteDate ? h.fmt(quoteDate) : '1 working day after drop-off' },
-        { title: 'You decide next', meta: 'Device stays with us until you approve' }
+        { title: 'You decide next', meta: 'You approve before any work starts' }
       ];
       return {
         kind: 'diagnostic',
         etaLabel: 'We\'ll tell you what\'s wrong by',
-        note: 'Device stays with us until you approve a repair',
         steps: diagSteps,
         returnDate: null,
         quoteDate: quoteDate
