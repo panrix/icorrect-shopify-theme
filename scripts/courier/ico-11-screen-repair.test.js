@@ -35,13 +35,13 @@ const EXPECTED_ORDER = [
   'ico_11_hero',
   'ico_11_reviews',
   'ico_11_starting_prices',
+  'ico_11_quote_intro',
+  'quote_wizard_top',
   'ico_11_process_timeline',
   'ico_11_compare',
   'ico_11_workshop_warranty',
   'ico_11_faults',
   'ico_11_model_finder',
-  'ico_11_quote_intro',
-  'quote_wizard_top',
   'ico_11_faqs',
   'ico_11_prices_by_model',
   'ico_11_closing_cta',
@@ -85,13 +85,20 @@ describe('ICO-11 collection.macbook-screen-repair.json template', () => {
     assert.equal(tpl.sections.ico_11_reviews.settings.heading, '4.8 from 750+ Google reviews');
   });
 
-  it('places FAQs on white directly below quote-wizard, then prices-by-model on soft, then dark closing CTA', () => {
+  it('places quote-wizard at Section 4 directly below starting prices, followed by process timeline cue, and closes with FAQs, prices-by-model, and dark CTA', () => {
     const qIdx = tpl.order.indexOf('quote_wizard_top');
+    assert.equal(qIdx, 4);
+    assert.equal(tpl.order[qIdx - 2], 'ico_11_starting_prices');
     assert.equal(tpl.order[qIdx - 1], 'ico_11_quote_intro');
-    assert.equal(tpl.order[qIdx + 1], 'ico_11_faqs');
-    assert.equal(tpl.order[qIdx + 2], 'ico_11_prices_by_model');
-    assert.equal(tpl.order[qIdx + 3], 'ico_11_closing_cta');
+    assert.equal(tpl.order[qIdx + 1], 'ico_11_process_timeline');
 
+    const fIdx = tpl.order.indexOf('ico_11_faqs');
+    assert.equal(tpl.order[fIdx - 1], 'ico_11_model_finder');
+    assert.equal(tpl.order[fIdx + 1], 'ico_11_prices_by_model');
+    assert.equal(tpl.order[fIdx + 2], 'ico_11_closing_cta');
+
+    assert.match(read('sections/ico-11-quote-intro.liquid'), /wizard-intro-help/);
+    assert.match(read('sections/ico-11-process-timeline.liquid'), /wizard-continue-cue/);
     assert.match(read('sections/ico-11-faqs.liquid'), /<section class="section section-faq-below-wizard" id="faqs">/);
     assert.match(read('sections/ico-11-prices-by-model.liquid'), /<section class="section section-soft" id="prices-by-model">/);
     assert.match(read('sections/ico-11-closing-cta.liquid'), /<section class="section section-compact section-dark" id="closing-cta"/);

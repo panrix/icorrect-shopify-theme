@@ -118,6 +118,7 @@ engine.registerFilter('stylesheet_tag', (v) => `<link rel="stylesheet" href="${v
 engine.registerFilter('json', (v) => JSON.stringify(v === undefined ? null : v));
 engine.registerFilter('money_without_currency', (v) => v);
 engine.registerFilter('payment_type_svg_tag', () => read('scripts/preview/klarna.svg'));
+engine.registerFilter('image_url', (v) => (v ? String(v) : ''));
 const stripSchema = (s) => s.replace(/\{%-?\s*schema\s*-?%\}[\s\S]*?\{%-?\s*endschema\s*-?%\}/, '');
 const source = stripSchema(read('sections/quote-wizard.liquid'));
 const pillarSource = stripSchema(read('sections/macbook-pillar-page.liquid'));
@@ -315,6 +316,71 @@ return '<div class="pv-card">'+rows+'</div>'}).join('')}
 write('checkout/index.html', checkout);
 write('cart/index.html', checkout);
 
+/* Full ICO-11 MacBook Screen Repair page (all 13 sections in live template order, Quote Wizard at Section 4) */
+{
+  const tpl = JSON.parse(read('templates/collection.macbook-screen-repair.json'));
+  const allProductsMap = {};
+  for (const handle of products.keys()) {
+    allProductsMap[handle] = { handle, url: `/products/${handle}` };
+  }
+  const collectionCtx = {
+    handle: 'macbook-screen-repair-prices',
+    title: 'MacBook Screen Repair Prices',
+    products_count: 0,
+    products: [],
+    metafields: { custom: { wizard_device: 'macbook', wizard_fault: '' } },
+  };
+  const routesCtx = { root_url: '/', collections_url: '/collections' };
+  const parts = [];
+  for (const id of tpl.order || []) {
+    const sec = tpl.sections[id];
+    if (!sec || sec.disabled) continue;
+    const blocks = (sec.block_order || []).map((bid) => ({
+      id: bid,
+      type: sec.blocks[bid].type,
+      settings: sec.blocks[bid].settings || {},
+      shopify_attributes: '',
+    }));
+    if (sec.type === 'quote-wizard') {
+      const wizardHtml = await engine.parseAndRender(source, {
+        ...baseContext,
+        template: { name: 'collection' },
+        request: { page_type: 'collection' },
+        collection: collectionCtx,
+        routes: routesCtx,
+        all_products: allProductsMap,
+        section: { id, settings: { ...baseContext.section.settings, ...(sec.settings || {}) }, blocks },
+      });
+      parts.push(`<div class="shopify-section">${wizardHtml}</div>`);
+    } else {
+      const secSrc = stripSchema(read(`sections/${sec.type}.liquid`));
+      const secHtml = await engine.parseAndRender(secSrc, {
+        ...baseContext,
+        template: { name: 'collection' },
+        request: { page_type: 'collection' },
+        collection: collectionCtx,
+        routes: routesCtx,
+        all_products: allProductsMap,
+        section: { id, settings: sec.settings || {}, blocks },
+      });
+      parts.push(`<div class="shopify-section ico11-shopify">${secHtml}</div>`);
+    }
+  }
+
+  write('macbook-screen-full/index.html', `<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>MacBook Screen Repair Prices (Section 4 Quote Wizard Preview) | iCorrect</title>
+<link rel="stylesheet" href="/assets/ic-brand.css">
+${pageCss}
+<style>
+body{margin:0;background:#ffffff;color:#111827;font-family:"Geist",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+main.ico11-preview-main{max-width:none;margin:0;padding:0}
+</style>
+${cartShim}
+</head><body>${banner('MacBook Screen Repair - Full Page (Quote Wizard at Section 4)')}<main class="ico11-preview-main">${parts.join('\n')}</main></body></html>`);
+}
+
 /* Preview: All 5 Redesigned 3-Video Panels rendered directly from Liquid sections */
 const videoDemos = [
   {
@@ -441,8 +507,9 @@ write('index.html', `<!doctype html><html lang="en-GB"><head><meta charset="utf-
 <div class="pv-links">
   <a href="/macbook-liquid-damage/">MacBook Liquid Damage Repair</a>
   <a href="/macbook-logic-board-repair/">MacBook Logic Board &amp; No Power Repair</a>
+  <a href="/macbook-screen-full/">MacBook Screen Repair - Full Page (Quote Wizard moved to Section 4)</a>
   <a href="/video-panels/">All 5 Redesigned 3-Video Panels (Homepage, MacBook, iPhone, iPad, Watch)</a>
-  <a href="/macbook-screen/">MacBook screen repair page</a>
+  <a href="/macbook-screen/">MacBook screen repair quote wizard only</a>
   <a href="/quote/">All devices quote wizard</a>
 </div></div></body></html>`);
 
