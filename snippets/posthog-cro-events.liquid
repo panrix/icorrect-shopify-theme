@@ -244,6 +244,17 @@
     }
   }
 
+  function sanitiseLabel(rawLabel, ctaType) {
+    if (ctaType === 'phone') return 'phone_link';
+    var text = String(rawLabel || '').replace(/\s+/g, ' ').trim();
+    if (!text) return 'unlabelled';
+    text = text
+      .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted]')
+      .replace(/\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/gi, '[redacted]')
+      .replace(/(?:\+44\s?|0)\d[\d\s\-]{7,13}\d/g, '[redacted]');
+    return text.slice(0, 120) || 'unlabelled';
+  }
+
   function bindCtaClicks() {
     document.addEventListener('click', function (event) {
       try {
@@ -254,16 +265,13 @@
 
         var rawHref = el.getAttribute('href') || '';
         var ctaType = classifyCtaType(el, rawHref);
-        var rawLabel = (el.textContent || el.getAttribute('aria-label') || el.getAttribute('title') || '')
-          .replace(/\s+/g, ' ')
-          .trim()
-          .slice(0, 120);
-        if (ctaType === 'phone') rawLabel = 'phone_link';
+        var rawLabel = el.getAttribute('data-cro-label') || el.textContent || el.getAttribute('aria-label') || el.getAttribute('title') || '';
+        var label = sanitiseLabel(rawLabel, ctaType);
         var href = sanitiseHref(rawHref);
         var variant = detectTemplateVariant();
 
         safeCapture('cro_cta_clicked', {
-          label: rawLabel || 'unlabelled',
+          label: label,
           href: href,
           section_id: findSectionId(el),
           page_path: window.location.pathname,

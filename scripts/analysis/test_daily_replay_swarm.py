@@ -150,6 +150,17 @@ class TestPiiRedactionAndPlainEnglish(unittest.TestCase):
         self.assertNotIn("\u2013", clean)
         self.assertNotIn("test@example.com", clean)
 
+    def test_redact_payload_recursively_scrubs_nested_strings(self):
+        nested = {
+            "summary": {"note": "Contact user@example.com at SW1A 1AA"},
+            "sessions": [{"reason": "Called 07700 900123", "count": 2}],
+        }
+        cleaned = drs.redact_payload(nested)
+        self.assertNotIn("user@example.com", cleaned["summary"]["note"])
+        self.assertNotIn("SW1A 1AA", cleaned["summary"]["note"])
+        self.assertNotIn("07700 900123", cleaned["sessions"][0]["reason"])
+        self.assertEqual(cleaned["sessions"][0]["count"], 2)
+
 
 class TestSlackFormattingAndPrioritisation(unittest.TestCase):
     def test_slack_payload_caps_patterns_at_4_and_enforces_plain_english(self):

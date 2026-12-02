@@ -120,6 +120,17 @@ def redact_pii(text):
     return cleaned
 
 
+def redact_payload(obj):
+    """Recursively redact PII from every string in a JSON-serialisable report payload."""
+    if isinstance(obj, str):
+        return redact_pii(obj)
+    if isinstance(obj, list):
+        return [redact_payload(item) for item in obj]
+    if isinstance(obj, dict):
+        return {k: redact_payload(v) for k, v in obj.items()}
+    return obj
+
+
 def sanitise_plain_english(text):
     """Guarantee plain-English copy: no PII, no ASCII arrows, no em/en dashes."""
     cleaned = redact_pii(text)
@@ -1267,19 +1278,29 @@ def main(argv=None):
     if args.save_report:
         out = pathlib.Path(args.save_report)
         out.parent.mkdir(parents=True, exist_ok=True)
-        # Strip full session IDs from saved report and keep redacted short IDs
+        # Strip full session IDs and local replay artifact paths, then recursively redact all strings
         safe_sessions = [
             {k: v for k, v in s.items() if k != "session_id"}
             for s in sessions
         ]
-        report_payload = {
+        safe_rendered = [
+            {
+                "short_id": r.get("short_id", ""),
+                "focus_path": r.get("focus_path", ""),
+                "device_type": r.get("device_type", ""),
+                "drop_off_step": r.get("drop_off_step", ""),
+                "keyframe_count": r.get("keyframe_count", 0),
+            }
+            for r in rendered
+        ]
+        report_payload = redact_payload({
             "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
             "days": args.days,
             "project_id": project_id,
             "summary": summary,
             "sessions": safe_sessions,
-            "rendered": rendered,
-        }
+            "rendered": safe_rendered,
+        })
         out.write_text(json.dumps(report_payload, indent=2), encoding="utf-8")
         print(f"\nSaved report to {out}")
 
