@@ -212,7 +212,9 @@ async function renderPillarPage(outFile, title, pageHandle, templateFile) {
   const tpl = JSON.parse(read(templateFile));
   const parts = [];
   const topSettings = (tpl.sections.pillar_top && tpl.sections.pillar_top.settings) || {};
+  const bottomSettings = (tpl.sections.pillar_bottom && tpl.sections.pillar_bottom.settings) || {};
   const wizardIntro = topSettings.wizard_intro || '';
+  const wizardScrollCue = bottomSettings.wizard_scroll_cue || 'Want to see real Fitzrovia bench photos, our 4-step process, or how we compare?';
   const ctaLabel = topSettings.cta_primary_label || 'Book your £49 diagnostic';
 
   for (const key of tpl.order || []) {
@@ -240,6 +242,7 @@ async function renderPillarPage(outFile, title, pageHandle, templateFile) {
         `<section class="icp-wizard-band" id="quote-section">` +
         (wizardIntro ? `<div class="icp-container"><p class="icp-wizard-intro-line">${wizardIntro}</p></div>` : '') +
         wizardHtml +
+        `<div class="icp-container"><p class="icp-wizard-scroll-cue"><span>${wizardScrollCue}</span> <a href="#bench-cases">Scroll down</a></p></div>` +
         `</section>`
       );
     }
@@ -278,15 +281,15 @@ await renderPage('macbook-screen/index.html', 'MacBook screen repair page', {
 await renderPage('quote/index.html', 'All devices', { template: { name: 'page' }, request: { page_type: 'page' } });
 await renderPillarPage(
   'macbook-liquid-damage/index.html',
-  'MacBook Liquid Damage Repair',
+  'MacBook Liquid Damage Repair London | Board-Level Recovery',
   'macbook-liquid-damage-repair',
   'templates/page.macbook-liquid-damage-repair.json'
 );
 await renderPillarPage(
-  'macbook-no-power/index.html',
-  'Dead & No Power MacBook Repair',
-  'macbook-no-power-repair',
-  'templates/page.macbook-no-power-repair.json'
+  'macbook-logic-board-repair/index.html',
+  'MacBook Logic Board Repair London | Dead & No Power Fixes',
+  'macbook-logic-board-repair',
+  'templates/page.macbook-logic-board-repair.json'
 );
 
 /* Checkout stand-in: shows the cart the wizard built. */
@@ -437,7 +440,7 @@ write('index.html', `<!doctype html><html lang="en-GB"><head><meta charset="utf-
 <p>Branch <b>${branch}</b>${sha ? ' at ' + sha : ''}.</p>
 <div class="pv-links">
   <a href="/macbook-liquid-damage/">MacBook Liquid Damage Repair</a>
-  <a href="/macbook-no-power/">Dead &amp; No Power MacBook Repair</a>
+  <a href="/macbook-logic-board-repair/">MacBook Logic Board &amp; No Power Repair</a>
   <a href="/video-panels/">All 5 Redesigned 3-Video Panels (Homepage, MacBook, iPhone, iPad, Watch)</a>
   <a href="/macbook-screen/">MacBook screen repair page</a>
   <a href="/quote/">All devices quote wizard</a>

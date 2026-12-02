@@ -1,10 +1,11 @@
 {% comment %}
-  MacBook Board Repair Pillar Page (Liquid Damage / Dead & No Power)
+  MacBook Board Repair Pillar Page (Liquid Damage / Logic Board & No Power)
   Split section (render_part: 'top' | 'bottom' | 'all') aligned to the signed-off /ico-11/ 5033f06 system.
-  Band order: 1 Hero (#fff), 2 Reviews (#fafafa), 3 Bench proof (#fff), 4 Process rail (#fafafa),
-  5 Comparison (#fff), 6 Workshop & Warranty (#fafafa), 7 Symptoms (#fff), 8 Identify (#fafafa),
-  9 Quote wizard (#f4f4f5, full bleed), 10 FAQs (#fff), 11 Prices & Related (#fafafa),
-  12 Closing CTA (#111827), 13 Footer (#0b101b).
+  Band order: 1 Hero (#fff), 2 Reviews (#fafafa), 3 Price Anchor Plate (#fff),
+  4 Quote wizard (#f4f4f5, full bleed + subtle scroll cue), 5 Bench proof (#fff),
+  6 Process rail (#fafafa), 7 Comparison (#fff), 8 Workshop & Warranty (#fafafa),
+  9 Symptoms (#fff), 10 Identify (#fafafa), 11 FAQs (#fff),
+  12 Related MacBook repairs (#fafafa), 13 Closing CTA (#111827), 14 Footer (#0b101b).
 {% endcomment %}
 
 {%- assign render_part = section.settings.render_part | default: 'all' -%}
@@ -171,7 +172,8 @@
   }
 
   /* Shared 2px stroke UI icons */
-  .icp-chev {
+  .icp-chev,
+  .icp-chev:empty {
     display: inline-block;
     width: 16px;
     height: 16px;
@@ -184,7 +186,8 @@
   }
   [aria-expanded="true"] .icp-chev { transform: rotate(180deg); }
 
-  .icp-chev-right {
+  .icp-chev-right,
+  .icp-chev-right:empty {
     display: inline-block;
     width: 16px;
     height: 16px;
@@ -196,7 +199,8 @@
     transition: transform 150ms ease-out;
   }
 
-  .icp-check-mark {
+  .icp-check-mark,
+  .icp-check-mark:empty {
     display: inline-block;
     width: 16px;
     height: 16px;
@@ -208,7 +212,8 @@
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 16px no-repeat;
   }
 
-  .icp-cross-mark {
+  .icp-cross-mark,
+  .icp-cross-mark:empty {
     display: inline-block;
     width: 16px;
     height: 16px;
@@ -320,8 +325,8 @@
 
   .icp-hero-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    column-gap: var(--icp-space-12);
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    column-gap: var(--icp-space-10);
     row-gap: 0;
     align-items: center;
   }
@@ -426,7 +431,9 @@
     font-weight: 600;
     color: var(--icp-accent);
   }
-  .icp-diagram-pill-dot {
+  .icp-diagram-pill-dot,
+  .icp-diagram-pill-dot:empty {
+    display: inline-block;
     width: 6px;
     height: 6px;
     border-radius: 50%;
@@ -434,7 +441,7 @@
   }
   .icp-diagram-body {
     display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
     gap: var(--icp-space-4);
     align-items: stretch;
   }
@@ -445,9 +452,9 @@
     min-width: 0;
   }
   .icp-diagram-frame img {
-    width: 100%;
+    width: auto;
     max-width: 100%;
-    height: 276px;
+    height: 328px;
     object-fit: contain;
     margin: 0 auto;
   }
@@ -523,7 +530,9 @@
     gap: var(--icp-space-2);
     line-height: 1.4;
   }
-  .icp-caption-swatch {
+  .icp-caption-swatch,
+  .icp-caption-swatch:empty {
+    display: inline-block;
     width: 10px;
     height: 10px;
     margin-top: 5px;
@@ -895,7 +904,9 @@
     font-size: var(--icp-text-xs);
     color: var(--icp-accent);
   }
-  .icp-timeline-bracket-bar {
+  .icp-timeline-bracket-bar,
+  .icp-timeline-bracket-bar:empty {
+    display: block;
     width: 100%;
     height: 10px;
     border-top: 2px solid var(--icp-accent);
@@ -937,7 +948,9 @@
     gap: var(--icp-space-2);
     min-width: 0;
   }
-  .icp-timeline-node {
+  .icp-timeline-node,
+  .icp-timeline-node:empty {
+    display: block;
     width: 12px;
     height: 12px;
     border-radius: 50%;
@@ -1321,15 +1334,20 @@
     flex-wrap: wrap;
   }
 
-  /* 9. FULL-BLEED #f4f4f5 WIZARD BAND (zero edits to quote-wizard.* files) */
+  /* 4. FULL-BLEED #f4f4f5 WIZARD BAND (zero edits to quote-wizard.* files) */
   .icp-wizard-band {
-    padding: var(--icp-space-12) 0;
+    padding: var(--icp-space-10) 0 var(--icp-space-8);
     background: var(--icp-bg-3);
     border-bottom: 1px solid var(--icp-line);
   }
   .icp-wizard-intro-strip {
-    padding: var(--icp-space-12) 0 var(--icp-space-4);
+    padding: var(--icp-space-10) 0 var(--icp-space-4);
     background: var(--icp-bg-3);
+  }
+  .icp-wizard-outro-strip {
+    padding: var(--icp-space-4) 0 var(--icp-space-8);
+    background: var(--icp-bg-3);
+    border-bottom: 1px solid var(--icp-line);
   }
   .icp-wizard-intro-line {
     margin: 0 0 var(--icp-space-5);
@@ -1340,10 +1358,35 @@
   .icp-wizard-intro-strip .icp-wizard-intro-line {
     margin: 0;
   }
+  .icp-wizard-scroll-cue {
+    margin: var(--icp-space-5) 0 0;
+    padding-top: var(--icp-space-4);
+    border-top: 1px solid var(--icp-line);
+    font-size: var(--icp-text-sm);
+    color: var(--icp-fg-3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--icp-space-2);
+    text-align: center;
+    flex-wrap: wrap;
+  }
+  .icp-wizard-outro-strip .icp-wizard-scroll-cue {
+    margin: 0;
+  }
+  .icp-wizard-scroll-cue a {
+    color: var(--icp-accent);
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .icp-wizard-scroll-cue a:hover {
+    color: var(--icp-accent-hover);
+  }
   .shopify-section:has(.qw-section) {
     background: var(--icp-bg-3);
-    border-bottom: 1px solid var(--icp-line);
-    padding-bottom: var(--icp-space-12);
+    border-bottom: 0;
+    padding-bottom: 0;
   }
 
   /* 10. WHITE FAQ ACCORDION */
@@ -1402,7 +1445,7 @@
     padding: var(--icp-space-4) var(--icp-space-5);
     border-radius: var(--icp-r-md);
     border: 1px solid var(--icp-line-strong);
-    background: #ffffff;
+    background: var(--icp-bg-2);
     box-shadow: inset 0 1px 0 #ffffff;
     display: flex;
     flex-direction: column;
@@ -1429,9 +1472,9 @@
   }
 
   .icp-related-strip {
-    margin-top: var(--icp-space-10);
-    padding-top: var(--icp-space-8);
-    border-top: 1px solid var(--icp-line);
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
   }
   .icp-related-strip-head {
     display: flex;
@@ -1618,8 +1661,9 @@
       gap: var(--icp-space-4);
     }
     .icp-diagram-frame img {
+      width: 100%;
       height: auto;
-      max-height: 260px;
+      max-height: 320px;
     }
     .icp-diagram-groups {
       padding: 0;
@@ -1767,7 +1811,7 @@
     .icp-faq-btn { min-height: 52px; padding: var(--icp-space-3) 0; }
     .icp-faq-answer { padding: 0 0 var(--icp-space-4); }
     .icp-price-chip { min-height: 76px; padding: var(--icp-space-3) var(--icp-space-4); }
-    .icp-related-strip { margin-top: var(--icp-space-6); padding-top: var(--icp-space-5); }
+    .icp-related-strip { margin-top: 0; padding-top: 0; }
     .icp-closing-cta-band { gap: var(--icp-space-4); }
 
     .icp-reviews-head { margin-bottom: var(--icp-space-4); align-items: flex-start; }
@@ -1847,8 +1891,9 @@
     .icp-identify-form { flex-direction: column; }
     .icp-identify-form .icp-btn-dark { width: 100%; min-height: 48px; }
 
-    .icp-wizard-band { padding: var(--icp-space-8) 0; }
+    .icp-wizard-band { padding: var(--icp-space-8) 0 var(--icp-space-6); }
     .icp-wizard-intro-strip { padding: var(--icp-space-8) 0 var(--icp-space-3); }
+    .icp-wizard-outro-strip { padding: var(--icp-space-3) 0 var(--icp-space-6); }
     .icp-price-strip { grid-template-columns: minmax(0, 1fr); gap: var(--icp-space-3); }
     .icp-related-links-row { grid-template-columns: minmax(0, 1fr); }
   }
@@ -1975,13 +2020,13 @@
             </a>
           </li>
           <li class="icp-stamp-cell">
-            <a class="icp-stamp-link" href="#process-strip">
+            <a class="icp-stamp-link" href="#prices">
               <span class="icp-stamp-figure">{{ section.settings.stamp2_figure | default: '£49 diagnostic' }}</span>
               <span class="icp-stamp-label">{{ section.settings.stamp2_label | default: 'credited, repairs from £249' }}</span>
             </a>
           </li>
           <li class="icp-stamp-cell">
-            <span class="icp-stamp-figure">{{ section.settings.stamp3_figure | default: '1 working day' }}</span>
+            <span class="icp-stamp-figure">{{ section.settings.stamp3_figure | default: '2 working days' }}</span>
             <span class="icp-stamp-label">{{ section.settings.stamp3_label | default: 'to your written fixed quote' }}</span>
           </li>
           <li class="icp-stamp-cell">
@@ -2022,7 +2067,68 @@
     </div>
   </section>
 
-  <!-- BAND 3: BENCH PROOF PHOTO STRIP (#ffffff) -->
+  <!-- BAND 3: PRICE ANCHOR PLATE (#ffffff, compact) -->
+  <section class="icp-section icp-section-compact" id="prices">
+    <div class="icp-container">
+      <div class="icp-section-head">
+        <h2 class="icp-section-title">{{ section.settings.prices_heading | default: 'Clear diagnostic and repair pricing' }}</h2>
+        {%- if section.settings.prices_lead != blank -%}
+          <p class="icp-section-lead">{{ section.settings.prices_lead }}</p>
+        {%- endif -%}
+      </div>
+
+      <ul class="icp-price-strip" aria-label="Diagnostic and repair prices">
+        <li>
+          <div class="icp-price-chip">
+            <span class="icp-price-chip-model">Diagnostic</span>
+            <span class="icp-price-chip-val">£49</span>
+            <span class="icp-price-chip-sub">Credited in full if you go ahead</span>
+          </div>
+        </li>
+        <li>
+          <div class="icp-price-chip">
+            <span class="icp-price-chip-model">Board repair</span>
+            <span class="icp-price-chip-val">from £249</span>
+            <span class="icp-price-chip-sub">Fixed written quote before any repair</span>
+          </div>
+        </li>
+        <li>
+          <div class="icp-price-chip">
+            <span class="icp-price-chip-model">Collection and return</span>
+            <span class="icp-price-chip-val">Included</span>
+            <span class="icp-price-chip-sub">Insured UK courier, even if you decline</span>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  {%- if in_preview_wrapper != true and section.settings.wizard_intro != blank -%}
+  <!-- Shopify OS 2.0 seamless top strip for Band 4 (#f4f4f5) -->
+  <div class="icp-wizard-intro-strip" id="quote-section">
+    <div class="icp-container">
+      <p class="icp-wizard-intro-line">{{ section.settings.wizard_intro }}</p>
+    </div>
+  </div>
+  {%- endif -%}
+
+  {%- endif -%}
+
+  {%- if render_part == 'all' or render_part == 'bottom' -%}
+
+  {%- if in_preview_wrapper != true -%}
+  <!-- Shopify OS 2.0 seamless bottom scroll-cue strip for Band 4 (#f4f4f5) -->
+  <div class="icp-wizard-outro-strip">
+    <div class="icp-container">
+      <p class="icp-wizard-scroll-cue">
+        <span>{{ section.settings.wizard_scroll_cue | default: 'Want to see real Fitzrovia bench photos, our 4-step process, or how we compare?' }}</span>
+        <a href="#bench-cases">Scroll down</a>
+      </p>
+    </div>
+  </div>
+  {%- endif -%}
+
+  <!-- BAND 5: BENCH PROOF PHOTO STRIP (#ffffff) -->
   {%- assign proof_blocks = section.blocks | where: 'type', 'proof_photo' -%}
   {%- if proof_blocks.size > 0 -%}
   <section class="icp-section" id="bench-cases">
@@ -2040,8 +2146,8 @@
             <img
               src="{{ block.settings.image_asset | asset_url }}"
               alt="{{ block.settings.alt | escape }}"
-              width="800"
-              height="600"
+              width="960"
+              height="720"
               loading="lazy"
               decoding="async"
             >
@@ -2054,20 +2160,20 @@
   </section>
   {%- endif -%}
 
-  <!-- BAND 4: TIMELINE RAIL (#fafafa, compact) -->
+  <!-- BAND 6: 4-STEP DIAGNOSTIC TIMELINE RAIL (#fafafa, compact) -->
   {%- assign rail_blocks = section.blocks | where: 'type', 'rail_step' -%}
   {%- if rail_blocks.size > 0 -%}
   <section class="icp-section icp-section-soft icp-section-compact" id="process-strip">
     <div class="icp-container">
       <div class="icp-timeline-head">
-        <h2>{{ section.settings.rail_heading | default: 'Diagnosed in 1 working day. Repaired in 2 working days once you approve.' }}</h2>
+        <h2>{{ section.settings.rail_heading | default: 'Diagnosed in 2 working days. Repaired in 2 working days once you approve.' }}</h2>
       </div>
       <div class="icp-timeline-rail-wrap">
         <div class="icp-timeline-bracket-grid" aria-hidden="true">
           <div class="icp-timeline-bracket">
             <div class="icp-timeline-bracket-label">
               <span class="icp-timeline-bracket-val">£49 diagnostic</span>
-              <span class="icp-timeline-bracket-sub">1 working day</span>
+              <span class="icp-timeline-bracket-sub">2 working days</span>
             </div>
             <div class="icp-timeline-bracket-bar"></div>
           </div>
@@ -2089,7 +2195,7 @@
             <li class="icp-timeline-step{% if is_diag_step %} is-workshop{% endif %}" {{ block.shopify_attributes }}>
               <span class="icp-timeline-node" aria-hidden="true"></span>
               {%- if step_index == 2 -%}
-                <span class="icp-timeline-mobile-badge">£49 diagnostic, 1 working day</span>
+                <span class="icp-timeline-mobile-badge">£49 diagnostic, 2 working days</span>
               {%- elsif step_index == 4 -%}
                 <span class="icp-timeline-mobile-badge is-repair">from £249, 2 working days once approved</span>
               {%- endif -%}
@@ -2103,7 +2209,7 @@
   </section>
   {%- endif -%}
 
-  <!-- BAND 5: PARALLEL 3-COLUMN COMPARISON TABLE (#ffffff) -->
+  <!-- BAND 7: PARALLEL 3-COLUMN COMPARISON TABLE (#ffffff) -->
   {%- assign compare_blocks = section.blocks | where: 'type', 'compare_row' -%}
   {%- if compare_blocks.size > 0 -%}
   <section class="icp-section" id="compare">
@@ -2186,7 +2292,7 @@
   </section>
   {%- endif -%}
 
-  <!-- BAND 6: FITZROVIA WORKSHOP + ALWAYS-OPEN 2-YEAR WARRANTY PLATE (#fafafa, compact) -->
+  <!-- BAND 8: FITZROVIA WORKSHOP + ALWAYS-OPEN 2-YEAR WARRANTY PLATE (#fafafa, compact) -->
   <section class="icp-section icp-section-soft icp-section-compact" id="workshop">
     <div class="icp-container">
       <div class="icp-workshop-grid">
@@ -2247,7 +2353,7 @@
     </div>
   </section>
 
-  <!-- BAND 7: SYMPTOM TILES (#ffffff) -->
+  <!-- BAND 9: SYMPTOM TILES (#ffffff) -->
   {%- assign symptom_blocks = section.blocks | where: 'type', 'symptom_tile' -%}
   {%- if symptom_blocks.size > 0 -%}
   <section class="icp-section" id="common-faults">
@@ -2278,7 +2384,7 @@
   </section>
   {%- endif -%}
 
-  <!-- BAND 8: COMPACT FIND YOUR MODEL (#fafafa) -->
+  <!-- BAND 10: COMPACT FIND YOUR MODEL (#fafafa) -->
   <section class="icp-identify" id="identify">
     <div class="icp-container">
       <div class="icp-identify-grid">
@@ -2315,20 +2421,7 @@
     </div>
   </section>
 
-  {%- if in_preview_wrapper != true and section.settings.wizard_intro != blank -%}
-  <!-- Shopify OS 2.0 seamless top strip for Band 9 (#f4f4f5) -->
-  <div class="icp-wizard-intro-strip" id="quote-section">
-    <div class="icp-container">
-      <p class="icp-wizard-intro-line">{{ section.settings.wizard_intro }}</p>
-    </div>
-  </div>
-  {%- endif -%}
-
-  {%- endif -%}
-
-  {%- if render_part == 'all' or render_part == 'bottom' -%}
-
-  <!-- BAND 10: WHITE FAQ ACCORDION (#ffffff) -->
+  <!-- BAND 11: WHITE FAQ ACCORDION (#ffffff) -->
   {%- assign faq_blocks = section.blocks | where: 'type', 'faq' -%}
   {%- if faq_blocks.size > 0 -%}
   <section class="icp-section" id="faqs">
@@ -2366,42 +2459,11 @@
   </section>
   {%- endif -%}
 
-  <!-- BAND 11: PRICING PLATES + RELATED STRIP (#fafafa) -->
-  <section class="icp-section icp-section-soft" id="prices">
+  <!-- BAND 12: RELATED MACBOOK REPAIRS (#fafafa, compact) -->
+  {%- assign related_blocks = section.blocks | where: 'type', 'related_link' -%}
+  {%- if related_blocks.size > 0 -%}
+  <section class="icp-section icp-section-soft icp-section-compact" id="related-repairs">
     <div class="icp-container">
-      <div class="icp-section-head">
-        <h2 class="icp-section-title">{{ section.settings.prices_heading | default: 'Clear diagnostic and repair pricing' }}</h2>
-        {%- if section.settings.prices_lead != blank -%}
-          <p class="icp-section-lead">{{ section.settings.prices_lead }}</p>
-        {%- endif -%}
-      </div>
-
-      <ul class="icp-price-strip" aria-label="Diagnostic and repair prices">
-        <li>
-          <div class="icp-price-chip">
-            <span class="icp-price-chip-model">Diagnostic</span>
-            <span class="icp-price-chip-val">£49</span>
-            <span class="icp-price-chip-sub">Credited in full if you go ahead</span>
-          </div>
-        </li>
-        <li>
-          <div class="icp-price-chip">
-            <span class="icp-price-chip-model">Board repair</span>
-            <span class="icp-price-chip-val">from £249</span>
-            <span class="icp-price-chip-sub">Fixed written quote before any repair</span>
-          </div>
-        </li>
-        <li>
-          <div class="icp-price-chip">
-            <span class="icp-price-chip-model">Collection and return</span>
-            <span class="icp-price-chip-val">Included</span>
-            <span class="icp-price-chip-sub">Insured UK courier, even if you decline</span>
-          </div>
-        </li>
-      </ul>
-
-      {%- assign related_blocks = section.blocks | where: 'type', 'related_link' -%}
-      {%- if related_blocks.size > 0 -%}
       <div class="icp-related-strip">
         <div class="icp-related-strip-head">
           <h3>Related MacBook repairs</h3>
@@ -2417,11 +2479,11 @@
           {%- endfor -%}
         </ul>
       </div>
-      {%- endif -%}
     </div>
   </section>
+  {%- endif -%}
 
-  <!-- BAND 12: DARK CLOSING CTA (#111827, compact) -->
+  <!-- BAND 13: DARK CLOSING CTA (#111827, compact) -->
   <section class="icp-section icp-section-dark icp-section-compact" id="closing-cta">
     <div class="icp-container">
       <div class="icp-closing-cta-band">
@@ -2435,7 +2497,7 @@
             <span class="icp-closing-stamp-sub">Credited to repair, collection and return included</span>
           </li>
           <li class="icp-closing-stamp">
-            <span class="icp-closing-stamp-val">1 working day</span>
+            <span class="icp-closing-stamp-val">2 working days</span>
             <span class="icp-closing-stamp-sub">Written fault report and fixed repair quote</span>
           </li>
           <li class="icp-closing-stamp">
@@ -2448,7 +2510,7 @@
   </section>
 
   {%- if in_preview_wrapper == true or section.settings.show_footer_bar -%}
-  <!-- BAND 13: COMPACT DARK FOOTER (#0b101b) -->
+  <!-- BAND 14: COMPACT DARK FOOTER (#0b101b) -->
   <footer class="icp-site-footer">
     <div class="icp-container icp-site-footer-inner">
       <span>iCorrect &middot; 12 Margaret Street, Fitzrovia, London W1W 8JQ &middot; Mon to Fri 9am to 6pm. Sat &amp; Sun Closed.</span>
@@ -2608,7 +2670,7 @@
           var name = MODELS[raw];
           if (!name) {
             input.setAttribute("aria-invalid", "true");
-            err.textContent = "We did not recognise " + raw + ". Choose your MacBook directly in the quote tool below or call 020 7099 8517.";
+            err.textContent = "We did not recognise " + raw + ". Choose your MacBook directly in the quote tool above or call 020 7099 8517.";
             err.hidden = false;
             res.classList.remove("is-visible");
             res.innerHTML = "";
@@ -2700,20 +2762,21 @@
     { "type": "text", "id": "hero_diagram_caption", "label": "Hero diagram caption" },
     { "type": "text", "id": "stamp2_figure", "label": "Stamp 2 figure", "default": "£49 diagnostic" },
     { "type": "text", "id": "stamp2_label", "label": "Stamp 2 label", "default": "credited, repairs from £249" },
-    { "type": "text", "id": "stamp3_figure", "label": "Stamp 3 figure", "default": "1 working day" },
+    { "type": "text", "id": "stamp3_figure", "label": "Stamp 3 figure", "default": "2 working days" },
     { "type": "text", "id": "stamp3_label", "label": "Stamp 3 label", "default": "to your written fixed quote" },
     { "type": "text", "id": "stamp4_figure", "label": "Stamp 4 figure", "default": "2-year warranty" },
     { "type": "text", "id": "stamp4_label", "label": "Stamp 4 label", "default": "on the circuits we repair" },
     { "type": "text", "id": "trustindex_widget_id", "label": "Trustindex widget ID", "default": "47cc7ef8590e8871fa062160cf7" },
     { "type": "text", "id": "bench_heading", "label": "Bench photo strip heading", "default": "From our Fitzrovia bench" },
     { "type": "textarea", "id": "bench_lead", "label": "Bench photo strip lead" },
-    { "type": "text", "id": "rail_heading", "label": "Process rail heading", "default": "Diagnosed in 1 working day. Repaired in 2 working days once you approve." },
+    { "type": "text", "id": "rail_heading", "label": "Process rail heading", "default": "Diagnosed in 2 working days. Repaired in 2 working days once you approve." },
     { "type": "text", "id": "compare_heading", "label": "Comparison heading" },
     { "type": "textarea", "id": "compare_lead", "label": "Comparison lead" },
     { "type": "text", "id": "warranty_exclusion_2", "label": "Second warranty exclusion" },
     { "type": "text", "id": "symptoms_heading", "label": "Symptom tiles heading" },
     { "type": "textarea", "id": "symptoms_lead", "label": "Symptom tiles lead" },
     { "type": "text", "id": "wizard_intro", "label": "Wizard intro line" },
+    { "type": "text", "id": "wizard_scroll_cue", "label": "Wizard bottom scroll cue", "default": "Want to see real Fitzrovia bench photos, our 4-step process, or how we compare?" },
     { "type": "text", "id": "faq_heading", "label": "FAQ heading", "default": "Questions before you book" },
     { "type": "text", "id": "prices_heading", "label": "Pricing band heading" },
     { "type": "textarea", "id": "prices_lead", "label": "Pricing band lead" },
