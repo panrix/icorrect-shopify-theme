@@ -1,5 +1,8 @@
 <section class="section section-compact section-soft timeline-band" id="process-strip">
   <div class="ic-container">
+    {%- if section.settings.continue_cue != blank -%}
+      <p class="wizard-continue-cue">{{ section.settings.continue_cue | escape }}</p>
+    {%- endif -%}
     <div class="timeline-head">
       <h2>{{ section.settings.heading | escape }}</h2>
     </div>
@@ -52,6 +55,12 @@
   "tag": "div",
   "class": "ico11-shopify",
   "settings": [
+    {
+      "type": "text",
+      "id": "continue_cue",
+      "label": "Scroll cue below quote wizard",
+      "default": "Want more detail before booking? Keep scrolling for our 2-working-day process, Apple comparison, 2-year warranty, common faults, and full model prices."
+    },
     {
       "type": "text",
       "id": "heading",
