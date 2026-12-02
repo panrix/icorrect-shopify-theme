@@ -370,9 +370,55 @@
   var SHOPIFY_TEMPLATE_NAME = TEMPLATE_META.name;
 
   var pendingEvents = [];
-  var pendingRegisters = [];
   var flushTimer = null;
   var flushAttempts = 0;
+  var CRO_FIRST_TOUCH_STORAGE_KEY = '__icorrect_cro_first_touch';
+  var cachedFirstTouch = null;
+
+  function readOrStoreCroFirstTouch(utms, aiReferrer, templateVariant) {
+    if (cachedFirstTouch) return cachedFirstTouch;
+    var ft = {};
+    try {
+      var raw = window.sessionStorage ? window.sessionStorage.getItem(CRO_FIRST_TOUCH_STORAGE_KEY) : null;
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          if (parsed.cro_first_utm_source) {
+            var s = sanitiseUtmValue('utm_source', parsed.cro_first_utm_source);
+            if (s) ft.cro_first_utm_source = s;
+          }
+          if (parsed.cro_first_utm_medium) {
+            var m = sanitiseUtmValue('utm_medium', parsed.cro_first_utm_medium);
+            if (m) ft.cro_first_utm_medium = m;
+          }
+          if (parsed.cro_first_utm_campaign) {
+            var c = sanitiseUtmValue('utm_campaign', parsed.cro_first_utm_campaign);
+            if (c) ft.cro_first_utm_campaign = c;
+          }
+          if (parsed.cro_first_ai_referrer && hasOwn(ALLOWED_AI_REFERRERS, parsed.cro_first_ai_referrer)) {
+            ft.cro_first_ai_referrer = parsed.cro_first_ai_referrer;
+          }
+          if (parsed.cro_first_template_variant && hasOwn(ALLOWED_TEMPLATE_VARIANTS, parsed.cro_first_template_variant)) {
+            ft.cro_first_template_variant = parsed.cro_first_template_variant;
+          }
+        }
+      }
+    } catch (e) {}
+
+    if (!ft.cro_first_utm_source && utms.utm_source) ft.cro_first_utm_source = utms.utm_source;
+    if (!ft.cro_first_utm_medium && utms.utm_medium) ft.cro_first_utm_medium = utms.utm_medium;
+    if (!ft.cro_first_utm_campaign && utms.utm_campaign) ft.cro_first_utm_campaign = utms.utm_campaign;
+    if (!ft.cro_first_ai_referrer && aiReferrer) ft.cro_first_ai_referrer = aiReferrer;
+    if (!ft.cro_first_template_variant && templateVariant) ft.cro_first_template_variant = templateVariant;
+
+    try {
+      if (window.sessionStorage) {
+        window.sessionStorage.setItem(CRO_FIRST_TOUCH_STORAGE_KEY, JSON.stringify(ft));
+      }
+    } catch (e) {}
+    cachedFirstTouch = ft;
+    return ft;
+  }
 
   function isPostHogReady() {
     try {
@@ -399,15 +445,6 @@
       }
       flushTimer = null;
 
-      while (pendingRegisters.length > 0) {
-        var reg = pendingRegisters.shift();
-        if (reg.once && typeof window.posthog.register_once === 'function') {
-          window.posthog.register_once(reg.props);
-        } else if (!reg.once && typeof window.posthog.register === 'function') {
-          window.posthog.register(reg.props);
-        }
-      }
-
       while (pendingEvents.length > 0) {
         var ev = pendingEvents.shift();
         window.posthog.capture(ev.name, ev.props);
@@ -420,36 +457,11 @@
     flushTimer = setTimeout(flushQueue, 200);
   }
 
-  function safeRegister(props, once) {
-    try {
-      if (!props || typeof props !== 'object') return;
-      var keys = Object.keys(props);
-      if (keys.length === 0) return;
-      if (isPostHogReady()) {
-        if (pendingRegisters.length > 0 || pendingEvents.length > 0) {
-          flushQueue();
-        }
-        if (once && typeof window.posthog.register_once === 'function') {
-          window.posthog.register_once(props);
-          return;
-        }
-        if (!once && typeof window.posthog.register === 'function') {
-          window.posthog.register(props);
-          return;
-        }
-      }
-      if (pendingRegisters.length < 20) {
-        pendingRegisters.push({ props: props, once: !!once });
-      }
-      scheduleFlush();
-    } catch (e) {}
-  }
-
   function safeCapture(eventName, props) {
     try {
       if (!eventName) return;
       if (isPostHogReady()) {
-        if (pendingRegisters.length > 0 || pendingEvents.length > 0) {
+        if (pendingEvents.length > 0) {
           flushQueue();
         }
         window.posthog.capture(eventName, props || {});
@@ -1088,19 +1100,12 @@
       var utms = readUtmParams();
       var aiReferrer = detectAiReferrer();
 
-      var registerOnceProps = {};
-      if (utms.utm_source) registerOnceProps.cro_first_utm_source = utms.utm_source;
-      if (utms.utm_medium) registerOnceProps.cro_first_utm_medium = utms.utm_medium;
-      if (utms.utm_campaign) registerOnceProps.cro_first_utm_campaign = utms.utm_campaign;
-      if (aiReferrer) registerOnceProps.cro_first_ai_referrer = aiReferrer;
-      registerOnceProps.cro_first_template_variant = templateVariant;
-
-      safeRegister(registerOnceProps, true);
-      safeRegister({ cro_template_variant: templateVariant }, false);
+      var firstTouch = readOrStoreCroFirstTouch(utms, aiReferrer, templateVariant);
 
       var pageContextProps = {
         page_path: sanitisePath(window.location.pathname),
         template_variant: templateVariant,
+        cro_template_variant: templateVariant,
         shopify_template: SHOPIFY_TEMPLATE,
         device_viewport: vp.viewport,
         viewport_bucket: vp.bucket
@@ -1109,6 +1114,11 @@
       if (utms.utm_medium) pageContextProps.utm_medium = utms.utm_medium;
       if (utms.utm_campaign) pageContextProps.utm_campaign = utms.utm_campaign;
       if (aiReferrer) pageContextProps.ai_referrer = aiReferrer;
+      if (firstTouch.cro_first_utm_source) pageContextProps.cro_first_utm_source = firstTouch.cro_first_utm_source;
+      if (firstTouch.cro_first_utm_medium) pageContextProps.cro_first_utm_medium = firstTouch.cro_first_utm_medium;
+      if (firstTouch.cro_first_utm_campaign) pageContextProps.cro_first_utm_campaign = firstTouch.cro_first_utm_campaign;
+      if (firstTouch.cro_first_ai_referrer) pageContextProps.cro_first_ai_referrer = firstTouch.cro_first_ai_referrer;
+      if (firstTouch.cro_first_template_variant) pageContextProps.cro_first_template_variant = firstTouch.cro_first_template_variant;
 
       safeCapture('cro_page_context', pageContextProps);
       initSectionObserver(templateVariant);

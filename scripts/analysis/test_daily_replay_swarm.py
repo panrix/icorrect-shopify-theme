@@ -9,6 +9,7 @@ import pathlib
 import subprocess
 import unittest
 import urllib.error
+import urllib.request
 from unittest import mock
 
 import daily_replay_swarm as drs
@@ -234,6 +235,17 @@ class TestFunnelClassification(unittest.TestCase):
             res = drs.classify_funnel_progress([{"event": ev}])
             self.assertTrue(res["converted"], f"{ev} should count as book")
             self.assertEqual(res["max_step"], "book")
+
+    def test_failed_booking_validation_not_counted_as_conversion(self):
+        res = drs.classify_funnel_progress([
+            {"event": "wizard_courier_quoted"},
+            {"event": "book_now_clicked"},
+            {"event": "wizard_conversion", "properties": {"action": "book_repair"}},
+            {"event": "book_now_validation_failed"},
+        ])
+        self.assertFalse(res["converted"])
+        self.assertEqual(res["max_step"], "price")
+        self.assertEqual(res["drop_off_step"], "price")
 
     def test_query_recent_sessions_uses_full_session_countif_without_60_event_cap(self):
         captured_sql = []
@@ -471,7 +483,7 @@ class TestPiiRedactionAndPlainEnglish(unittest.TestCase):
                                 "type": 2,
                                 "id": 7,
                                 "tagName": "style",
-                                "childNodes": [{"type": 3, "id": 8, "textContent": '.btn { color: #000; content: "Jane Smith"; background: url(\'https://evil.example/bg?token=STYLE_TOKEN\'); }', "isStyle": True}],
+                                "childNodes": [{"type": 3, "id": 8, "textContent": '.customer-alice-example { color: red; } .btn-dark { color: #000; content: "Jane Smith"; background: url(\'https://evil.example/bg?token=STYLE_TOKEN\'); }', "isStyle": True}],
                             },
                         ],
                     },
@@ -551,7 +563,8 @@ class TestPiiRedactionAndPlainEnglish(unittest.TestCase):
             "https://cdn.shopify.com/[asset]",
         )
         self.assertEqual(scrubbed[1]["data"]["node"]["childNodes"][6]["attributes"]["href"], "https://[external-origin]")
-        self.assertIn(".btn { color: #000;", scrubbed[1]["data"]["node"]["childNodes"][7]["childNodes"][0]["textContent"])
+        self.assertIn(".btn-dark { color: #000;", scrubbed[1]["data"]["node"]["childNodes"][7]["childNodes"][0]["textContent"])
+        self.assertNotIn("customer-alice-example", scrubbed[1]["data"]["node"]["childNodes"][7]["childNodes"][0]["textContent"])
         self.assertEqual(scrubbed[2]["data"]["source"], 5)
         self.assertFalse(scrubbed[2]["data"]["isChecked"])
 
@@ -581,11 +594,20 @@ class TestSafeErrorHandlingAndTransportFailures(unittest.TestCase):
                 client.hogql("SELECT 1")
         self.assertEqual(str(ctx2.exception), "PostHog HogQL query failed (transport_error)")
 
-        # Malformed host rejects without echoing embedded secrets
+        # Plain HTTP host and malformed host both reject without echoing secrets
+        with self.assertRaises(ValueError):
+            drs.PostHogClient(api_key="phx_client_secret", host="http://us.posthog.com")
         with self.assertRaises(ValueError) as ctx3:
             drs.PostHogClient(api_key="phx_client_secret", host="example.invalid/?token=SYNTHETIC_SECRET_MARKER")
         self.assertEqual(str(ctx3.exception), "Invalid PostHog host configuration")
         self.assertNotIn("SYNTHETIC_SECRET_MARKER", str(ctx3.exception))
+
+        # Redirect handler rejects 302 redirects so Authorization headers never cross origins
+        handler = drs._NoRedirectHandler()
+        dummy_req = urllib.request.Request("https://us.posthog.com/api/projects/296651/query/")
+        with self.assertRaises(urllib.error.HTTPError) as ctx_red:
+            handler.redirect_request(dummy_req, io.BytesIO(b""), 302, "Found", {}, "https://evil.example/steal")
+        self.assertEqual(ctx_red.exception.code, 302)
 
         # Embedded newline in API key rejects cleanly without echoing key
         with self.assertRaises(ValueError) as ctx4:
@@ -757,6 +779,13 @@ class TestSafeErrorHandlingAndTransportFailures(unittest.TestCase):
                 with mock.patch.object(drs.PostHogClient, "fetch_session_rrweb_events", side_effect=RuntimeError("PostHog replay request failed (HTTP 502)")):
                     exit_code = drs.main(["--days", "1", "--render-top", "1", "--dry-run"])
         self.assertEqual(exit_code, 1)
+
+        # Corrupt blob_v2 returning 0 events + parse_errors > 0 also fails the render run (not silently skipped)
+        with mock.patch.dict("os.environ", {"POSTHOG_API_KEY": "phx_valid_key"}):
+            with mock.patch.object(drs, "query_recent_sessions", return_value=fake_session):
+                with mock.patch.object(drs.PostHogClient, "fetch_session_rrweb_events", return_value=([], {"parse_errors": 1})):
+                    exit_code_corrupt = drs.main(["--days", "1", "--render-top", "1", "--dry-run"])
+        self.assertEqual(exit_code_corrupt, 1)
 
 
 class TestSlackFormattingAndPrioritisation(unittest.TestCase):
@@ -1218,19 +1247,18 @@ console.log(JSON.stringify({ captured, regOnce, reg, after1Pct, unobs1Pct, after
         self.assertEqual(out["cleanedWhatsappCta"]["properties"]["label"], "whatsapp_link")
         self.assertIsNone(out["failedClosed"])
 
-        # Closed UTM allowlist registers CRO-specific cro_first_utm_* (never bare utm_* on existing events)
-        self.assertEqual(out["regOnce"][0].get("cro_first_utm_medium"), "cpc")
-        self.assertNotIn("utm_source", out["regOnce"][0])
-        self.assertNotIn("utm_medium", out["regOnce"][0])
-        self.assertNotIn("utm_campaign", out["regOnce"][0])
-        self.assertNotIn("cro_first_utm_source", out["regOnce"][0])
-        self.assertNotIn("cro_first_utm_campaign", out["regOnce"][0])
+        # CRO keeps attribution isolated from shared posthog.register / register_once (zero wizard side effects)
+        self.assertEqual(out["regOnce"], [])
+        self.assertEqual(out["reg"], [])
 
         ctx_ev = next(e for e in out["captured"] if e["name"] == "cro_page_context")
         self.assertEqual(ctx_ev["props"]["page_path"], "/pages/[other]")
         self.assertEqual(ctx_ev["props"].get("utm_medium"), "cpc")
+        self.assertEqual(ctx_ev["props"].get("cro_first_utm_medium"), "cpc")
         self.assertNotIn("utm_source", ctx_ev["props"])
         self.assertNotIn("utm_campaign", ctx_ev["props"])
+        self.assertNotIn("cro_first_utm_source", ctx_ev["props"])
+        self.assertNotIn("cro_first_utm_campaign", ctx_ev["props"])
 
         # Heatmap keeps distinct known public pages separate, drops unknown routes, and rebuilds points strictly
         hm_props = out["cleanedHeatmap"]["properties"]

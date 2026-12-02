@@ -60,15 +60,20 @@ STAGE_LABELS = {
     "book": "Booking and checkout",
 }
 
-BOOK_EVENTS = frozenset({
-    "book_now_clicked",
-    "proceed_to_checkout_clicked",
-    "wizard_proceed",
+CHECKOUT_CONFIRMED_EVENTS = frozenset({
     "checkout_redirected",
     "Checkout Started",
     "Order Completed",
     "purchase_completed",
 })
+
+BOOK_ATTEMPT_EVENTS = frozenset({
+    "book_now_clicked",
+    "proceed_to_checkout_clicked",
+    "wizard_proceed",
+})
+
+BOOK_EVENTS = CHECKOUT_CONFIRMED_EVENTS | BOOK_ATTEMPT_EVENTS
 
 BOOK_CONVERSION_ACTIONS = frozenset({
     "book_repair",
@@ -420,15 +425,35 @@ def normalise_device_type(raw_device):
 # PostHog API & blob_v2 unpacking
 # ---------------------------------------------------------------------------
 
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Reject HTTP 3xx redirects on authenticated API requests so Authorization headers never cross origins."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(req.full_url, code, "Redirect rejected", headers, fp)
+
+
+_AUTH_OPENER = urllib.request.build_opener(_NoRedirectHandler())
+
+
+def _urlopen_auth(req, timeout):
+    """Execute authenticated request without following redirects; preserves monkeypatching of urllib.request.urlopen."""
+    if urllib.request.urlopen is _ORIG_URLOPEN:
+        return _AUTH_OPENER.open(req, timeout=timeout)
+    return urllib.request.urlopen(req, timeout=timeout)
+
+
+_ORIG_URLOPEN = urllib.request.urlopen
+
+
 def _validate_posthog_host(raw_host):
-    """Validate PostHog API host strictly without echoing bad host strings or embedded secrets."""
+    """Validate PostHog API host strictly (HTTPS only, no credentials/query/path) without echoing bad strings."""
     val = str(raw_host or "").strip().rstrip("/")
     try:
         parts = urllib.parse.urlsplit(val)
     except Exception:
         raise ValueError("Invalid PostHog host configuration") from None
     if (
-        parts.scheme not in ("http", "https")
+        parts.scheme != "https"
         or not parts.hostname
         or parts.username is not None
         or parts.password is not None
@@ -445,7 +470,7 @@ def _validate_posthog_host(raw_host):
     if ":" in host and not host.startswith("["):
         host = f"[{host}]"
     netloc = f"{host}:{port}" if port is not None else host
-    return f"{parts.scheme}://{netloc}"
+    return f"https://{netloc}"
 
 
 HEADER_TOKEN_RE = re.compile(r"^[\x21-\x7e]{1,256}$")
@@ -478,7 +503,7 @@ class PostHogClient:
             headers=self._headers("application/json"),
         )
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
+            with _urlopen_auth(req, timeout=timeout) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
             raise RuntimeError(f"PostHog HogQL HTTP {exc.code}") from None
@@ -495,7 +520,7 @@ class PostHogClient:
         if params:
             url += "?" + urllib.parse.urlencode(params)
         req = urllib.request.Request(url, headers=self._headers())
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with _urlopen_auth(req, timeout=timeout) as resp:
             return resp.read()
 
     def fetch_session_blob_keys(self, session_id):
@@ -887,20 +912,66 @@ def _scrub_rrweb_inline_style(style_text):
     return "; ".join(safe_decls) + (";" if safe_decls else "")
 
 
+RRWEB_ALLOWED_CSS_TAGS = frozenset({
+    "*", "html", "body", "main", "header", "footer", "nav", "section", "article",
+    "aside", "div", "span", "p", "a", "h1", "h2", "h3", "h4", "h5", "h6",
+    "ul", "ol", "li", "button", "input", "textarea", "select", "option", "form",
+    "label", "img", "svg", "path", "table", "thead", "tbody", "tr", "th", "td",
+    "iframe", "canvas",
+})
+RRWEB_ALLOWED_CSS_PSEUDOS = frozenset({
+    "hover", "focus", "active", "disabled", "checked", "first-child", "last-child",
+    "before", "after", "root",
+})
+RRWEB_CSS_SELECTOR_PART_RE = re.compile(r"([.#]?[a-zA-Z0-9_-]+|\*|::?[a-zA-Z-]+|[>+~,])")
+
+
+def _is_safe_css_selector(selector):
+    sel = str(selector or "").strip()
+    if not sel or len(sel) > 160:
+        return False
+    if "[" in sel or "]" in sel or '"' in sel or "'" in sel or "@" in sel:
+        return False
+    parts = RRWEB_CSS_SELECTOR_PART_RE.findall(sel)
+    reconstructed = "".join(parts)
+    if re.sub(r"\s+", "", sel) != reconstructed:
+        return False
+    for tok in parts:
+        if tok in (">", "+", "~", ",", "*"):
+            continue
+        if tok.startswith(":"):
+            if tok.lstrip(":").lower() not in RRWEB_ALLOWED_CSS_PSEUDOS:
+                return False
+        elif tok.startswith("."):
+            if tok[1:] not in RRWEB_ALLOWED_CLASSES:
+                return False
+        elif tok.startswith("#"):
+            if tok[1:].lower() not in RRWEB_ALLOWED_DOM_IDS:
+                return False
+        else:
+            if tok.lower() not in RRWEB_ALLOWED_CSS_TAGS:
+                return False
+    return True
+
+
 def _scrub_rrweb_css(css_text):
-    """Sanitize <style> blocks by rebuilding every rule body from allowlisted visual CSS declarations."""
+    """Sanitize <style> blocks: allowlist ONLY safe selectors and safe visual declarations."""
     if not css_text:
         return ""
     cleaned = RRWEB_CSS_COMMENT_RE.sub("", str(css_text))
     cleaned = RRWEB_CSS_IMPORT_RE.sub("", cleaned)
     cleaned = RRWEB_CSS_URL_RE.sub("", cleaned)
     cleaned = RRWEB_CSS_QUOTED_STR_RE.sub("", cleaned)
-    # Scrub declarations inside `{ ... }` rule bodies via the strict declaration allowlist
-    def _scrub_block(match):
-        body = _scrub_rrweb_inline_style(match.group(1))
-        return "{ " + body + " }" if body else "{}"
-
-    return re.sub(r"\{([^{}]*)\}", _scrub_block, cleaned)
+    safe_rules = []
+    for match in re.finditer(r"([^{}@]+)\{([^{}]*)\}", cleaned):
+        raw_sel = match.group(1).strip()
+        raw_body = match.group(2)
+        if not _is_safe_css_selector(raw_sel):
+            continue
+        body = _scrub_rrweb_inline_style(raw_body)
+        if body:
+            safe_rules.append(f"{raw_sel} {{ {body} }}")
+    return " ".join(safe_rules)
 
 
 def _scrub_rrweb_attributes(attrs):
@@ -1188,7 +1259,9 @@ def classify_funnel_progress(events_list):
     reached_model = 0
     reached_fault = 0
     reached_price = 0
-    reached_book = 0
+    checkout_confirmed = 0
+    book_attempts = 0
+    validation_failures = 0
     lead_actions = 0
 
     for item in events_list:
@@ -1198,17 +1271,24 @@ def classify_funnel_progress(events_list):
         raw_action = item.get("action") if item.get("action") is not None else props.get("action")
         action = str(raw_action or "").strip().lower()
 
-        if ev_name in BOOK_EVENTS:
-            reached_book += 1
+        if ev_name in CHECKOUT_CONFIRMED_EVENTS:
+            checkout_confirmed += 1
+        elif ev_name in BOOK_ATTEMPT_EVENTS:
+            book_attempts += 1
+            reached_price += 1
         elif ev_name == "wizard_conversion":
             if action in BOOK_CONVERSION_ACTIONS:
-                reached_book += 1
+                book_attempts += 1
+                reached_price += 1
             elif action == "email_quote":
                 reached_price += 1
                 lead_actions += 1
             elif action in LEAD_CONVERSION_ACTIONS:
                 reached_device += 1
                 lead_actions += 1
+        elif ev_name == "book_now_validation_failed":
+            validation_failures += 1
+            reached_price += 1
         elif ev_name in ("wizard_resolution", "wizard_resolution_abandoned", "wizard_postcode_entered", "email_quote_clicked"):
             reached_fault += 1
         elif ev_name in PRICE_EVENTS:
@@ -1228,6 +1308,7 @@ def classify_funnel_progress(events_list):
         elif ev_name == "wizard_abandoned":
             reached_device += 1
 
+    reached_book = checkout_confirmed if checkout_confirmed > 0 else (book_attempts if validation_failures == 0 else 0)
     return classify_funnel_from_counts(
         reached_device=reached_device,
         reached_model=reached_model,
@@ -1359,15 +1440,19 @@ def query_recent_sessions(ph, days=1, max_sessions=25):
           AND lower(coalesce(toString(properties.action), '')) = 'email_quote'
         )
       ) AS reached_price,
-      countIf(
-        event IN (
-          'book_now_clicked', 'proceed_to_checkout_clicked',
-          'wizard_proceed', 'checkout_redirected',
-          'Checkout Started', 'Order Completed', 'purchase_completed'
-        )
-        OR (
-          event = 'wizard_conversion'
-          AND lower(coalesce(toString(properties.action), '')) IN ('book_repair', 'book_diagnostic')
+      if(
+        countIf(event IN ('checkout_redirected', 'Checkout Started', 'Order Completed', 'purchase_completed')) > 0,
+        countIf(event IN ('checkout_redirected', 'Checkout Started', 'Order Completed', 'purchase_completed')),
+        if(
+          countIf(event = 'book_now_validation_failed') = 0,
+          countIf(
+            event IN ('book_now_clicked', 'proceed_to_checkout_clicked', 'wizard_proceed')
+            OR (
+              event = 'wizard_conversion'
+              AND lower(coalesce(toString(properties.action), '')) IN ('book_repair', 'book_diagnostic')
+            )
+          ),
+          0
         )
       ) AS reached_book,
       countIf(
@@ -1906,7 +1991,7 @@ def post_to_slack(text, blocks, channel, file_creds):
             },
         )
         try:
-            with urllib.request.urlopen(req, timeout=20) as resp:
+            with _urlopen_auth(req, timeout=20) as resp:
                 res = json.load(resp)
         except urllib.error.HTTPError as exc:
             errors.append(f"{name}: http_{exc.code}")
@@ -2182,6 +2267,8 @@ def render_top_sessions(ph, sessions, render_top, output_dir, failed_out=None):
         try:
             events, stats = ph.fetch_session_rrweb_events(sid)
             if not events:
+                if isinstance(stats, dict) and int(stats.get("parse_errors", 0)) > 0:
+                    raise RuntimeError("PostHog replay response parse failed")
                 continue
             artifact = render_rrweb_session(events, output_dir, short_id)
             rendered.append({
