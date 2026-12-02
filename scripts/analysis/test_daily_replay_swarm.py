@@ -241,7 +241,7 @@ class TestFunnelClassification(unittest.TestCase):
                 captured_sql.append(sql)
                 return [
                     (
-                        "sess-12345678",
+                        "0194b1d2-0001-7000-8000-000000000001",
                         "2026-12-01T10:00:00Z",
                         120,
                         "/pages/alice%40example.com",
@@ -252,7 +252,6 @@ class TestFunnelClassification(unittest.TestCase):
                         75,
                         1,
                         1,
-                        3,
                         1,  # reached_device
                         1,  # reached_model
                         1,  # reached_fault
@@ -263,13 +262,37 @@ class TestFunnelClassification(unittest.TestCase):
                         1,  # has_rage_click
                         1,  # has_validation_fail
                         ["", "Customer John Smith entered invalid postcode W1W 7BE"],
-                    )
+                    ),
+                    (
+                        "0194b1d2-0001-7000-8000-000000000002",
+                        "2026-12-01T10:00:05Z",
+                        60,
+                        "/pages/prices",
+                        ["/pages/prices"],
+                        "desktop",
+                        0,
+                        0,
+                        50,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        [],
+                    ),
                 ]
 
         sessions = drs.query_recent_sessions(FakePH(), days=1, max_sessions=10)
         self.assertEqual(len(captured_sql), 1)
         sql = captured_sql[0]
         self.assertNotIn("groupArray(60)", sql)
+        self.assertNotIn("cro_cta_clicked", sql)
         for col in (
             "reached_device",
             "reached_model",
@@ -289,7 +312,9 @@ class TestFunnelClassification(unittest.TestCase):
         self.assertIn("_ab=0", having_part)
         self.assertIn("wizard_series_preselect", sql.split("AS reached_model", 1)[0].split("AS reached_device", 1)[1])
 
-        self.assertEqual(len(sessions), 1)
+        self.assertEqual(len(sessions), 2)
+        # Two UUIDv7 sessions sharing the same 8-char prefix must produce distinct collision-resistant short_ids
+        self.assertNotEqual(sessions[0]["short_id"], sessions[1]["short_id"])
         s = sessions[0]
         self.assertEqual(s["landing_path"], "/pages/[redacted]")
         self.assertEqual(s["focus_path"], "/collections/macbook-screen-repair-prices")
@@ -448,17 +473,23 @@ class TestPiiRedactionAndPlainEnglish(unittest.TestCase):
                     "texts": [{"id": 5, "value": "Jane Example 12 Baker Street"}],
                 },
             },
+            {
+                "type": 5,
+                "timestamp": 1300,
+                "data": {"tag": "custom", "payload": {"customer": "Dr Evelyn Vance"}},
+            },
         ]
         scrubbed = drs.scrub_rrweb_events(raw_events)
         blob = json.dumps(scrubbed)
         for leak in (
             "secretpass", "user:", "Jane Example", "jane-example", "Jane Smith", "qw-jane-smith",
-            "Alistair", "Vance", "Jos", "Garc", "Østergaard", "Åsa",
+            "Alistair", "Evelyn", "Vance", "Jos", "Garc", "Østergaard", "Åsa",
             "CSS_SECRET_TOKEN", "STYLE_TOKEN", "data-customer", "aria-description", "evil.example", "07700900123",
             "12 Baker Street", "42 High Road",
             "alice", "bob@example.com", "carol@example.com", "07700 900123", "7946", "W1W 7BE", "%40",
         ):
             self.assertNotIn(leak, blob)
+        self.assertTrue(all(e["type"] <= 4 for e in scrubbed))
         # Verify structural keys, approved id/class, scrubbed inline style, CDN CSS path, and <style> block
         self.assertEqual(scrubbed[0]["type"], 4)
         self.assertEqual(scrubbed[0]["data"]["width"], 390)
@@ -552,6 +583,14 @@ class TestSafeErrorHandlingAndTransportFailures(unittest.TestCase):
                 events, stats = client.fetch_session_rrweb_events("abc", max_blobs=24)
         self.assertEqual(len(events), 1)
         self.assertTrue(stats["partial"])
+
+        # Capped 25-blob recording (max_blobs=24) flags partial=True
+        keys_25 = [str(i) for i in range(25)]
+        with mock.patch.object(client, "fetch_session_blob_keys", return_value=keys_25):
+            with mock.patch.object(client, "get_bytes", side_effect=[ev_line, ev_line]):
+                events2, stats2 = client.fetch_session_rrweb_events("abc", max_blobs=24)
+        self.assertEqual(len(events2), 2)
+        self.assertTrue(stats2["partial"])
 
     def test_slack_transport_error_falls_through_to_next_token_without_leaking_secrets(self):
         creds = {
@@ -824,16 +863,18 @@ class TestSlackFormattingAndPrioritisation(unittest.TestCase):
 
 
 class TestCroEventsAssetAndSnippet(unittest.TestCase):
-    def test_snippet_uses_async_static_asset_without_inline_js_or_defer(self):
+    def test_snippet_idle_loads_static_asset_after_window_load(self):
         snippet = (REPO_ROOT / "snippets" / "posthog-cro-events.liquid").read_text(encoding="utf-8")
         self.assertIn("posthog-cro-events.js", snippet)
-        self.assertIn("async", snippet)
+        self.assertIn("window.addEventListener('load'", snippet)
+        self.assertIn("requestIdleCallback", snippet)
+        self.assertIn("s.async=true", snippet)
         self.assertNotIn("defer", snippet)
         self.assertIn("data-template-name", snippet)
         self.assertIn("data-template-suffix", snippet)
         self.assertNotIn("\u2014", snippet)
         self.assertNotIn("\u2013", snippet)
-        self.assertLess(len(snippet), 400)
+        self.assertLess(len(snippet), 900)
 
     def test_cro_js_threshold_and_pii_allowlists_in_node(self):
         asset_path = REPO_ROOT / "assets" / "posthog-cro-events.js"
@@ -1094,6 +1135,73 @@ console.log(JSON.stringify({ captured, regOnce, reg, after1Pct, unobs1Pct, after
         self.assertEqual(ctas[1]["href"], "tel:[redacted]")
         self.assertEqual(ctas[2]["label"], "whatsapp_link")
         self.assertEqual(ctas[2]["href"], "whatsapp:[redacted]")
+
+    def test_late_posthog_readiness_drains_queued_events_after_poll_exhaustion(self):
+        asset_path = REPO_ROOT / "assets" / "posthog-cro-events.js"
+        harness = r"""
+const fs = require('fs');
+const vm = require('vm');
+const code = fs.readFileSync(process.argv[1], 'utf8');
+
+const captured = [];
+let clickHandler = null;
+const timers = [];
+
+const fakePhone = {
+  tagName: 'A',
+  nodeType: 1,
+  classList: { contains: () => false },
+  getAttribute: (k) => (k === 'href' ? 'tel:+442079460958' : null),
+  childNodes: [{ nodeType: 3, nodeValue: 'Call us' }],
+  parentElement: null,
+  closest: function () { return this; },
+};
+
+const sandbox = {
+  URL,
+  URLSearchParams,
+  setTimeout: (fn) => { timers.push(fn); return timers.length; },
+  requestIdleCallback: (fn) => fn(),
+  document: {
+    readyState: 'complete',
+    referrer: '',
+    currentScript: { getAttribute: () => '' },
+    body: {},
+    documentElement: { clientWidth: 390, clientHeight: 844 },
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    addEventListener: (ev, fn) => { if (ev === 'click') clickHandler = fn; },
+  },
+  window: {
+    innerWidth: 390,
+    innerHeight: 844,
+    location: { origin: 'https://icorrect.co.uk', pathname: '/pages/prices', search: '' },
+    posthog: { __loaded: false, capture: (name, props) => captured.push({ name, props }), register_once: () => {}, register: () => {} },
+  },
+};
+sandbox.window.requestIdleCallback = sandbox.requestIdleCallback;
+vm.runInNewContext(code, sandbox);
+
+// Exhaust all 50 flush attempts while PostHog is not yet loaded
+while (timers.length > 0) {
+  const fn = timers.shift();
+  fn();
+}
+
+// Now PostHog finishes loading late, and a user clicks a CTA
+sandbox.window.posthog.__loaded = true;
+clickHandler({ target: fakePhone });
+
+console.log(JSON.stringify(captured.map((e) => e.name)));
+"""
+        proc = subprocess.run(
+            ["node", "-e", harness, str(asset_path)],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        names = json.loads(proc.stdout)
+        self.assertEqual(names, ["cro_page_context", "cro_cta_clicked"])
 
 
 if __name__ == "__main__":

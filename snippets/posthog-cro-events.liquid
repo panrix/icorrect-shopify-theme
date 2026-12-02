@@ -1,4 +1,4 @@
 {%- comment -%}
-  PostHog CRO instrumentation (ICO-212): async static asset so it never blocks parsing, LCP, or DOMContentLoaded.
+  PostHog CRO instrumentation (ICO-212): idle-loaded after window.load so it never competes with LCP, DOMContentLoaded, or existing analytics.
 {%- endcomment -%}
-<script src="{{ 'posthog-cro-events.js' | asset_url }}" async data-template-name="{{ template.name | escape }}" data-template-suffix="{{ template.suffix | escape }}"></script>
+<script>(function(){try{function l(){var s=document.createElement('script');s.src={{ 'posthog-cro-events.js' | asset_url | json }};s.async=true;s.setAttribute('data-template-name',{{ template.name | default: '' | json }});s.setAttribute('data-template-suffix',{{ template.suffix | default: '' | json }});(document.head||document.documentElement).appendChild(s);}function r(){if('requestIdleCallback' in window){requestIdleCallback(l,{timeout:4000});}else{setTimeout(l,50);}}if(document.readyState==='complete'){r();}else{window.addEventListener('load',r,{once:true});}}catch(e){}})();</script>

@@ -392,6 +392,8 @@
         if (flushAttempts < 50) {
           flushAttempts += 1;
           flushTimer = setTimeout(flushQueue, 250);
+        } else {
+          flushTimer = null;
         }
         return;
       }
@@ -424,6 +426,9 @@
       var keys = Object.keys(props);
       if (keys.length === 0) return;
       if (isPostHogReady()) {
+        if (pendingRegisters.length > 0 || pendingEvents.length > 0) {
+          flushQueue();
+        }
         if (once && typeof window.posthog.register_once === 'function') {
           window.posthog.register_once(props);
           return;
@@ -444,6 +449,9 @@
     try {
       if (!eventName) return;
       if (isPostHogReady()) {
+        if (pendingRegisters.length > 0 || pendingEvents.length > 0) {
+          flushQueue();
+        }
         window.posthog.capture(eventName, props || {});
         return;
       }

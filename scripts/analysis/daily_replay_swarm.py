@@ -23,6 +23,7 @@ Usage:
 import argparse
 import datetime as dt
 import gzip
+import hashlib
 import http.client
 import http.server
 import json
@@ -30,6 +31,7 @@ import math
 import os
 import pathlib
 import re
+import shutil
 import socketserver
 import subprocess
 import sys
@@ -519,7 +521,7 @@ class PostHogClient:
             return [], {}
         selected_keys = blob_keys[:max_blobs]
         chunks = []
-        partial = False
+        partial = len(blob_keys) > max_blobs
         # PostHog limits each blob_v2 range request to ~20 blobs; fetch in chunks of 15.
         batch_size = 15
         for start in range(0, len(selected_keys), batch_size):
@@ -974,15 +976,17 @@ def _scrub_rrweb_value(obj, parent_key=None, event_type=None, in_input=False, in
 
 def scrub_rrweb_events(events):
     """
-    Recursively mask user inputs, strip URL credentials, and scrub emails,
-    UK postcodes, UK phone numbers, and street addresses from rrweb events
-    before writing events.json or rendering replay HTML, keeping structural keys intact.
+    Allowlist only visual rrweb event types (0..4, dropping type=5 Custom events),
+    mask user inputs and visible DOM text, strip URL credentials and CSS strings,
+    and normalise non-finite numbers before writing events.json or rendering HTML.
     """
     scrubbed = []
     for ev in events or []:
         if not isinstance(ev, dict):
             continue
         ev_type = ev.get("type")
+        if isinstance(ev_type, bool) or not isinstance(ev_type, int) or not (0 <= ev_type <= 4):
+            continue
         scrubbed.append(_scrub_rrweb_value(ev, event_type=ev_type))
     return scrubbed
 
@@ -1167,7 +1171,6 @@ def query_recent_sessions(ph, days=1, max_sessions=25):
       ) AS max_scroll_pct,
       countIf(event = 'book_now_validation_failed') AS validation_failures,
       countIf(event = 'wizard_out_of_area') AS out_of_area_hits,
-      countIf(event = 'cro_cta_clicked') AS cta_clicks,
       countIf(
         event IN ('wizard_abandoned', 'wizard_step', 'wizard_series_preselect')
         OR (
@@ -1240,7 +1243,7 @@ def query_recent_sessions(ph, days=1, max_sessions=25):
       AND event IN (
         '$pageview', '$pageleave', '$rageclick', '$dead_click',
         'scroll_depth_25', 'scroll_depth_50', 'scroll_depth_75',
-        'section_viewed', 'cro_cta_clicked', 'faq_expanded',
+        'faq_expanded',
         'wizard_entry', 'wizard_step', 'wizard_series_preselect',
         'wizard_resolution', 'wizard_service_selected',
         'wizard_postcode_entered', 'wizard_courier_quoted',
@@ -1278,7 +1281,6 @@ def query_recent_sessions(ph, days=1, max_sessions=25):
             max_scroll_pct,
             validation_failures,
             out_of_area_hits,
-            cta_clicks,
             reached_device,
             reached_model,
             reached_fault,
@@ -1315,7 +1317,7 @@ def query_recent_sessions(ph, days=1, max_sessions=25):
         )
         sess = {
             "session_id": str(sid),
-            "short_id": str(sid)[:8],
+            "short_id": hashlib.sha256(str(sid).encode("utf-8")).hexdigest()[:12],
             "first_ts": str(first_ts),
             "duration_s": int(dur_s or 0),
             "landing_path": landing,
@@ -1331,7 +1333,6 @@ def query_recent_sessions(ph, days=1, max_sessions=25):
             "has_out_of_area": bool(has_out_of_area) or int(out_of_area_hits or 0) > 0,
             "has_rage_click": bool(has_rage_click) or int(rage_clicks or 0) > 0,
             "has_validation_fail": bool(has_validation_fail) or int(validation_failures or 0) > 0,
-            "cta_clicks": int(cta_clicks or 0),
             **funnel,
         }
         sess["friction_score"] = score_session_friction(sess)
@@ -1851,7 +1852,7 @@ def render_rrweb_session(events, out_dir, short_id, max_mp4_seconds=45):
     """
     from playwright.sync_api import sync_playwright
 
-    clean = [e for e in events if _is_valid_rrweb_event(e) and 0 <= e["type"] <= 5]
+    clean = [e for e in events if _is_valid_rrweb_event(e) and 0 <= e["type"] <= 4]
     has_full_snapshot = any(e.get("type") == 2 for e in clean)
     if len(clean) < 2 or not has_full_snapshot:
         raise RuntimeError("Recording does not contain a renderable FullSnapshot")
@@ -1861,6 +1862,7 @@ def render_rrweb_session(events, out_dir, short_id, max_mp4_seconds=45):
     session_dir = pathlib.Path(out_dir) / f"session_{short_id}"
     frames_dir = session_dir / "frames"
     session_dir.mkdir(parents=True, exist_ok=True)
+    shutil.rmtree(frames_dir, ignore_errors=True)
     frames_dir.mkdir(parents=True, exist_ok=True)
 
     events_path = session_dir / "events.json"
