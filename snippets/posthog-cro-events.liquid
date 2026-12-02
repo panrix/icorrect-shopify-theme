@@ -224,7 +224,13 @@
   function sanitiseHref(rawHref) {
     if (!rawHref) return '';
     var trimmed = String(rawHref).trim();
-    if (trimmed.indexOf('#') === 0 || trimmed.indexOf('tel:') === 0) {
+    var lower = trimmed.toLowerCase();
+    if (lower.indexOf('tel:') === 0) return 'tel:[redacted]';
+    if (lower.indexOf('mailto:') === 0) return 'mailto:[redacted]';
+    if (lower.indexOf('wa.me') !== -1 || lower.indexOf('whatsapp.com') !== -1) {
+      return 'whatsapp:[redacted]';
+    }
+    if (trimmed.indexOf('#') === 0) {
       return trimmed.slice(0, 200);
     }
     try {
@@ -246,11 +252,14 @@
         var el = target.closest(CTA_SELECTOR);
         if (!el) return;
 
+        var rawHref = el.getAttribute('href') || '';
+        var ctaType = classifyCtaType(el, rawHref);
         var rawLabel = (el.textContent || el.getAttribute('aria-label') || el.getAttribute('title') || '')
           .replace(/\s+/g, ' ')
           .trim()
           .slice(0, 120);
-        var href = sanitiseHref(el.getAttribute('href') || '');
+        if (ctaType === 'phone') rawLabel = 'phone_link';
+        var href = sanitiseHref(rawHref);
         var variant = detectTemplateVariant();
 
         safeCapture('cro_cta_clicked', {
@@ -259,7 +268,7 @@
           section_id: findSectionId(el),
           page_path: window.location.pathname,
           template_variant: variant,
-          cta_type: classifyCtaType(el, href)
+          cta_type: ctaType
         });
       } catch (e) {}
     }, true);
