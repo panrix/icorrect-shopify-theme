@@ -449,9 +449,15 @@ def _validate_posthog_host(raw_host):
     return f"{parts.scheme}://{netloc}"
 
 
+HEADER_TOKEN_RE = re.compile(r"^[\x21-\x7e]{1,256}$")
+
+
 class PostHogClient:
     def __init__(self, api_key, project_id=DEFAULT_POSTHOG_PROJECT_ID, host=DEFAULT_POSTHOG_HOST):
-        self.api_key = api_key
+        key = str(api_key or "")
+        if not HEADER_TOKEN_RE.match(key):
+            raise ValueError("Invalid PostHog API key configuration")
+        self.api_key = key
         pid = str(project_id or "").strip()
         if not re.match(r"^\d{1,12}$", pid):
             raise ValueError("Invalid PostHog project_id configuration")
@@ -500,7 +506,7 @@ class PostHogClient:
             if exc.code == 404:
                 return []
             raise RuntimeError(f"PostHog replay request failed (HTTP {exc.code})") from None
-        except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError):
+        except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError, ValueError):
             raise RuntimeError("PostHog replay request failed (transport_error)") from None
         try:
             payload = json.loads(raw.decode("utf-8"))
@@ -543,7 +549,7 @@ class PostHogClient:
                         break
                     return [], {}
                 raise RuntimeError(f"PostHog replay request failed (HTTP {exc.code})") from None
-            except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError):
+            except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError, ValueError):
                 raise RuntimeError("PostHog replay request failed (transport_error)") from None
             chunks.append(raw)
         combined = b"\n".join(chunks)
@@ -902,6 +908,10 @@ def scrub_rrweb_url(raw_url, strip_query=False):
     return clean_path
 
 
+RRWEB_CSS_KEYS = frozenset({"_cssText", "cssText", "rule", "style"})
+RRWEB_ALLOWED_INC_SOURCES = frozenset({0, 1, 2, 3, 4, 5, 6})
+
+
 def _scrub_rrweb_value(obj, parent_key=None, event_type=None, in_input=False, in_style=False):
     if isinstance(obj, bool):
         return obj
@@ -912,6 +922,8 @@ def _scrub_rrweb_value(obj, parent_key=None, event_type=None, in_input=False, in
     if isinstance(obj, str):
         if in_input and parent_key in ("textContent", "value", "text"):
             return "[input redacted]" if obj.strip() else ""
+        if parent_key in RRWEB_CSS_KEYS:
+            return _scrub_rrweb_css(obj)
         if parent_key in RRWEB_URL_KEYS:
             return scrub_rrweb_url(obj, strip_query=(event_type == 4 and parent_key == "href"))
         if parent_key in RRWEB_SKIP_TEXT_KEYS:
@@ -976,7 +988,8 @@ def _scrub_rrweb_value(obj, parent_key=None, event_type=None, in_input=False, in
 
 def scrub_rrweb_events(events):
     """
-    Allowlist only visual rrweb event types (0..4, dropping type=5 Custom events),
+    Allowlist only visual rrweb event types (0..4, dropping type=5 Custom events
+    and non-visual incremental sources such as StyleSheetRule/AdoptedStyleSheet),
     mask user inputs and visible DOM text, strip URL credentials and CSS strings,
     and normalise non-finite numbers before writing events.json or rendering HTML.
     """
@@ -987,6 +1000,10 @@ def scrub_rrweb_events(events):
         ev_type = ev.get("type")
         if isinstance(ev_type, bool) or not isinstance(ev_type, int) or not (0 <= ev_type <= 4):
             continue
+        if ev_type == 3:
+            data = ev.get("data")
+            if not isinstance(data, dict) or data.get("source") not in RRWEB_ALLOWED_INC_SOURCES:
+                continue
         scrubbed.append(_scrub_rrweb_value(ev, event_type=ev_type))
     return scrubbed
 
@@ -1722,6 +1739,9 @@ def post_to_slack(text, blocks, channel, file_creds):
     errors = []
     for name, tok in tokens:
         if not tok:
+            continue
+        if not HEADER_TOKEN_RE.match(str(tok)):
+            errors.append(f"{name}: invalid_token")
             continue
         payload = json.dumps({
             "channel": channel,

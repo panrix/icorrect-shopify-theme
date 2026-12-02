@@ -474,6 +474,15 @@ class TestPiiRedactionAndPlainEnglish(unittest.TestCase):
                 },
             },
             {
+                "type": 3,
+                "timestamp": 1275,
+                "data": {
+                    "source": 8,
+                    "id": 7,
+                    "adds": [{"rule": '.x::after { content: "Clara Vance"; }'}],
+                },
+            },
+            {
                 "type": 5,
                 "timestamp": 1300,
                 "data": {"tag": "custom", "payload": {"customer": "Dr Evelyn Vance"}},
@@ -483,13 +492,14 @@ class TestPiiRedactionAndPlainEnglish(unittest.TestCase):
         blob = json.dumps(scrubbed)
         for leak in (
             "secretpass", "user:", "Jane Example", "jane-example", "Jane Smith", "qw-jane-smith",
-            "Alistair", "Evelyn", "Vance", "Jos", "Garc", "Østergaard", "Åsa",
+            "Alistair", "Evelyn", "Clara", "Vance", "Jos", "Garc", "Østergaard", "Åsa",
             "CSS_SECRET_TOKEN", "STYLE_TOKEN", "data-customer", "aria-description", "evil.example", "07700900123",
             "12 Baker Street", "42 High Road",
             "alice", "bob@example.com", "carol@example.com", "07700 900123", "7946", "W1W 7BE", "%40",
         ):
             self.assertNotIn(leak, blob)
         self.assertTrue(all(e["type"] <= 4 for e in scrubbed))
+        self.assertTrue(all(e["data"].get("source") != 8 for e in scrubbed if e["type"] == 3))
         # Verify structural keys, approved id/class, scrubbed inline style, CDN CSS path, and <style> block
         self.assertEqual(scrubbed[0]["type"], 4)
         self.assertEqual(scrubbed[0]["data"]["width"], 390)
@@ -543,6 +553,12 @@ class TestSafeErrorHandlingAndTransportFailures(unittest.TestCase):
             drs.PostHogClient(api_key="phx_client_secret", host="example.invalid/?token=SYNTHETIC_SECRET_MARKER")
         self.assertEqual(str(ctx3.exception), "Invalid PostHog host configuration")
         self.assertNotIn("SYNTHETIC_SECRET_MARKER", str(ctx3.exception))
+
+        # Embedded newline in API key rejects cleanly without echoing key
+        with self.assertRaises(ValueError) as ctx4:
+            drs.PostHogClient(api_key="phx_LEAKED_NEWLINE_KEY\r\nX-Test: 1")
+        self.assertEqual(str(ctx4.exception), "Invalid PostHog API key configuration")
+        self.assertNotIn("phx_LEAKED_NEWLINE_KEY", str(ctx4.exception))
 
     def test_replay_discovery_distinguishes_404_from_transport_and_http_errors(self):
         client = drs.PostHogClient(api_key="phx_client_secret")
@@ -876,6 +892,43 @@ class TestCroEventsAssetAndSnippet(unittest.TestCase):
         self.assertNotIn("\u2013", snippet)
         self.assertLess(len(snippet), 900)
 
+        # Verify heatmaps are NOT enabled pre-LCP in layout/theme.liquid posthog.init
+        theme_src = (REPO_ROOT / "layout" / "theme.liquid").read_text(encoding="utf-8")
+        self.assertNotIn("enable_heatmaps: true", theme_src)
+        self.assertIn("__icorrectFlushCroQueue", theme_src)
+
+        # Exercise loader callbacks with a throwing appendChild to prove errors never escape
+        rendered_js = (
+            snippet.split("<script>", 1)[1].split("</script>", 1)[0]
+            .replace("{{ 'posthog-cro-events.js' | asset_url | json }}", '"/assets/posthog-cro-events.js"')
+            .replace("{{ template.name | default: '' | json }}", '"page"')
+            .replace("{{ template.suffix | default: '' | json }}", '""')
+        )
+        loader_harness = """
+const vm = require('vm');
+const code = process.argv[1];
+let loadCb = null;
+let idleCb = null;
+const sandbox = {
+  document: {
+    readyState: 'loading',
+    createElement: () => ({ setAttribute: () => {} }),
+    head: { appendChild: () => { throw new Error('DOM insert failed'); } },
+  },
+  window: {
+    addEventListener: (ev, fn) => { if (ev === 'load') loadCb = fn; },
+  },
+  requestIdleCallback: (fn) => { idleCb = fn; },
+};
+sandbox.window.requestIdleCallback = sandbox.requestIdleCallback;
+vm.runInNewContext(code, sandbox);
+loadCb();
+idleCb();
+console.log('OK');
+"""
+        proc = subprocess.run(["node", "-e", loader_harness, rendered_js], check=True, capture_output=True, text=True)
+        self.assertEqual(proc.stdout.strip(), "OK")
+
     def test_cro_js_threshold_and_pii_allowlists_in_node(self):
         asset_path = REPO_ROOT / "assets" / "posthog-cro-events.js"
         self.assertTrue(asset_path.exists())
@@ -1136,7 +1189,7 @@ console.log(JSON.stringify({ captured, regOnce, reg, after1Pct, unobs1Pct, after
         self.assertEqual(ctas[2]["label"], "whatsapp_link")
         self.assertEqual(ctas[2]["href"], "whatsapp:[redacted]")
 
-    def test_late_posthog_readiness_drains_queued_events_after_poll_exhaustion(self):
+    def test_late_posthog_readiness_drains_queued_events_without_subsequent_clicks(self):
         asset_path = REPO_ROOT / "assets" / "posthog-cro-events.js"
         harness = r"""
 const fs = require('fs');
@@ -1144,18 +1197,8 @@ const vm = require('vm');
 const code = fs.readFileSync(process.argv[1], 'utf8');
 
 const captured = [];
-let clickHandler = null;
+const configCalls = [];
 const timers = [];
-
-const fakePhone = {
-  tagName: 'A',
-  nodeType: 1,
-  classList: { contains: () => false },
-  getAttribute: (k) => (k === 'href' ? 'tel:+442079460958' : null),
-  childNodes: [{ nodeType: 3, nodeValue: 'Call us' }],
-  parentElement: null,
-  closest: function () { return this; },
-};
 
 const sandbox = {
   URL,
@@ -1170,13 +1213,19 @@ const sandbox = {
     documentElement: { clientWidth: 390, clientHeight: 844 },
     querySelector: () => null,
     querySelectorAll: () => [],
-    addEventListener: (ev, fn) => { if (ev === 'click') clickHandler = fn; },
+    addEventListener: () => {},
   },
   window: {
     innerWidth: 390,
     innerHeight: 844,
     location: { origin: 'https://icorrect.co.uk', pathname: '/pages/prices', search: '' },
-    posthog: { __loaded: false, capture: (name, props) => captured.push({ name, props }), register_once: () => {}, register: () => {} },
+    posthog: {
+      __loaded: false,
+      capture: (name, props) => captured.push({ name, props }),
+      register_once: () => {},
+      register: () => {},
+      set_config: (cfg) => configCalls.push(cfg),
+    },
   },
 };
 sandbox.window.requestIdleCallback = sandbox.requestIdleCallback;
@@ -1188,11 +1237,11 @@ while (timers.length > 0) {
   fn();
 }
 
-// Now PostHog finishes loading late, and a user clicks a CTA
+// Now PostHog finishes loading late and invokes its loaded callback (no subsequent clicks!)
 sandbox.window.posthog.__loaded = true;
-clickHandler({ target: fakePhone });
+sandbox.window.__icorrectFlushCroQueue();
 
-console.log(JSON.stringify(captured.map((e) => e.name)));
+console.log(JSON.stringify({ names: captured.map((e) => e.name), configCalls }));
 """
         proc = subprocess.run(
             ["node", "-e", harness, str(asset_path)],
@@ -1200,8 +1249,9 @@ console.log(JSON.stringify(captured.map((e) => e.name)));
             capture_output=True,
             text=True,
         )
-        names = json.loads(proc.stdout)
-        self.assertEqual(names, ["cro_page_context", "cro_cta_clicked"])
+        res = json.loads(proc.stdout)
+        self.assertEqual(res["names"], ["cro_page_context"])
+        self.assertEqual(res["configCalls"], [{"enable_heatmaps": True}])
 
 
 if __name__ == "__main__":

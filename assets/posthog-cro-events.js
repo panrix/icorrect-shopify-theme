@@ -373,6 +373,17 @@
   var pendingRegisters = [];
   var flushTimer = null;
   var flushAttempts = 0;
+  var heatmapsEnabled = false;
+
+  function enableHeatmapsOnce() {
+    try {
+      if (heatmapsEnabled || isPreviewSession()) return;
+      if (window.posthog && typeof window.posthog.set_config === 'function') {
+        heatmapsEnabled = true;
+        window.posthog.set_config({ enable_heatmaps: true });
+      }
+    } catch (e) {}
+  }
 
   function isPostHogReady() {
     try {
@@ -398,6 +409,7 @@
         return;
       }
       flushTimer = null;
+      enableHeatmapsOnce();
 
       while (pendingRegisters.length > 0) {
         var reg = pendingRegisters.shift();
@@ -449,6 +461,7 @@
     try {
       if (!eventName) return;
       if (isPostHogReady()) {
+        enableHeatmapsOnce();
         if (pendingRegisters.length > 0 || pendingEvents.length > 0) {
           flushQueue();
         }
@@ -1132,7 +1145,9 @@
 
   try {
     window.__icorrectSanitisePostHogEvent = sanitisePostHogEvent;
+    window.__icorrectFlushCroQueue = flushQueue;
     if (!isPreviewSession()) {
+      if (isPostHogReady()) enableHeatmapsOnce();
       bindCtaClicks();
       scheduleDeferredInit();
     }
