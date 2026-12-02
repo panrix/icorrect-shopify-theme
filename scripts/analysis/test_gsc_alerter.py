@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Unit tests for gsc_rank_alerter.py and seo_preservation_check.py (ICO-213)."""
+
+import unittest
+import gsc_rank_alerter as gsc
+import seo_preservation_check as seo
+
+
+class TestGscRankAlerter(unittest.TestCase):
+    def test_parse_stock_label_macbook_product(self):
+        self.assertEqual(
+            gsc.parse_stock_label("/products/macbook-air-15-m3-a3114-2024-screen-repair"),
+            "MacBook Air 15 M3 A3114 2024 | Screen",
+        )
+
+    def test_parse_stock_label_iphone_collection(self):
+        self.assertEqual(
+            gsc.parse_stock_label("/collections/iphone-16-pro-screen-repair-prices"),
+            "iPhone 16 Pro | Screen",
+        )
+
+    def test_parse_stock_label_logic_board_page(self):
+        self.assertEqual(
+            gsc.parse_stock_label("/pages/macbook-logic-board-repair"),
+            "MacBook | Logic Board",
+        )
+
+    def test_classify_stock_surge_top3_jump(self):
+        prev = {
+            "/products/macbook-air-15-m3-a3114-2024-screen-repair": {
+                "path": "/products/macbook-air-15-m3-a3114-2024-screen-repair",
+                "clicks": 2,
+                "impressions": 60,
+                "position": 9.2,
+            }
+        }
+        cur = {
+            "/products/macbook-air-15-m3-a3114-2024-screen-repair": {
+                "path": "/products/macbook-air-15-m3-a3114-2024-screen-repair",
+                "clicks": 11,
+                "impressions": 190,
+                "position": 1.3,
+            }
+        }
+        surges, drops = gsc.classify_movers(cur, prev)
+        self.assertEqual(len(surges), 1)
+        self.assertEqual(len(drops), 0)
+        self.assertIn("Entered Top 3", surges[0]["reasons"][0])
+        self.assertEqual(surges[0]["stock_label"], "MacBook Air 15 M3 A3114 2024 | Screen")
+
+    def test_classify_seo_regression_drop(self):
+        prev = {
+            "/collections/macbook-screen-repair-prices": {
+                "path": "/collections/macbook-screen-repair-prices",
+                "clicks": 95,
+                "impressions": 5800,
+                "position": 5.2,
+            }
+        }
+        cur = {
+            "/collections/macbook-screen-repair-prices": {
+                "path": "/collections/macbook-screen-repair-prices",
+                "clicks": 50,
+                "impressions": 3600,
+                "position": 9.5,
+            }
+        }
+        surges, drops = gsc.classify_movers(cur, prev)
+        self.assertEqual(len(surges), 0)
+        self.assertEqual(len(drops), 1)
+        self.assertTrue(any("Rank -4.3" in r for r in drops[0]["reasons"]))
+
+    def test_noise_floor_ignores_tiny_urls(self):
+        prev = {"/products/old-watch": {"path": "/products/old-watch", "clicks": 0, "impressions": 2, "position": 20.0}}
+        cur = {"/products/old-watch": {"path": "/products/old-watch", "clicks": 0, "impressions": 4, "position": 2.0}}
+        surges, drops = gsc.classify_movers(cur, prev)
+        self.assertEqual(len(surges), 0)
+        self.assertEqual(len(drops), 0)
+
+    def test_aggregate_merges_www_and_apex(self):
+        rows = [
+            {"keys": ["https://icorrect.co.uk/collections/macbook-screen-repair-prices"], "clicks": 60, "impressions": 3000, "position": 6.0},
+            {"keys": ["https://www.icorrect.co.uk/collections/macbook-screen-repair-prices/"], "clicks": 40, "impressions": 1000, "position": 4.0},
+        ]
+        agg = gsc.aggregate_pages(rows)
+        self.assertIn("/collections/macbook-screen-repair-prices", agg)
+        p = agg["/collections/macbook-screen-repair-prices"]
+        self.assertEqual(p["clicks"], 100)
+        self.assertEqual(p["impressions"], 4000)
+        self.assertEqual(p["position"], 5.5)
+
+
+class TestSeoPreservationCheck(unittest.TestCase):
+    def test_detects_missing_alt_and_banned_copy(self):
+        bad = '<img src="a.jpg"><p>Zero deposits — ★★★★★</p><script>{"@type":"AggregateRating"}</script>'
+        res = seo.scan_file_content("sections/test.liquid", bad)
+        self.assertEqual(res["imgs_missing_alt"], 1)
+        self.assertEqual(res["em_en_dashes"], 1)
+        self.assertEqual(res["deposit_hits"], 1)
+        self.assertEqual(res["aggregate_rating_hits"], 1)
+        self.assertEqual(res["amber_star_hits"], 1)
+
+    def test_clean_markup_passes(self):
+        good = '<img src="a.jpg" alt="MacBook M3 display panel"><a href="/products/macbook-air-13-m3">M3</a>'
+        res = seo.scan_file_content("sections/test.liquid", good)
+        self.assertEqual(res["imgs_missing_alt"], 0)
+        self.assertEqual(res["alt_count"], 1)
+        self.assertEqual(res["product_links"], 1)
+        self.assertEqual(res["em_en_dashes"], 0)
+        self.assertEqual(res["deposit_hits"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
