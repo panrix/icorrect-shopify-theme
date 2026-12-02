@@ -1,0 +1,1067 @@
+{% comment %}
+  ICO-217b: High-Converting iPhone Original Screen Repair Collection Section
+  Split section (render_part: 'top' | 'bottom' | 'all') matching the signed-off
+  ICO-11 / PR #141 / ICO-13 design system.
+  Surface alternation (0 adjacent same-surface bands):
+  1 Hero (#fff), 2 Reviews (#fafafa), 3 Series Prices (#fff),
+  4 Quote Wizard (#f4f4f5, untouched native section), 5 Comparison (#fff),
+  6 Process Timeline (#fafafa), 7 Workshop & Warranty (#fff),
+  8 Live Model Directory (#fafafa), 9 FAQs (#fff),
+  10 Related Repairs (#fafafa), 11 Closing CTA (#111827).
+{% endcomment %}
+
+{%- assign render_part = section.settings.render_part | default: 'all' -%}
+{%- assign ti_id = section.settings.trustindex_widget_id | default: '47cc7ef8590e8871fa062160cf7' -%}
+{%- assign google_reviews_url = 'https://www.google.com/maps/search/?api=1&query=iCorrect+12+Margaret+Street+Fitzrovia+London' -%}
+
+{%- if render_part == 'all' or render_part == 'top' -%}
+  {{ 'ic-iphone-screen.css' | asset_url | stylesheet_tag }}
+{%- endif -%}
+
+<div class="icis-page" id="icis-page-{{ section.id }}">
+
+  {%- if render_part == 'all' or render_part == 'top' -%}
+
+  <!-- BAND 1: HERO (#ffffff) -->
+  <section class="icis-hero-band">
+    <div class="icis-container">
+      <div class="icis-hero-top-row">
+        <nav class="icis-breadcrumb" aria-label="Breadcrumb">
+          <a href="{{ routes.root_url | default: '/' }}">Home</a>
+          <span aria-hidden="true">/</span>
+          <a href="{{ section.settings.parent_url | default: '/pages/iphone-repairs' }}">{{ section.settings.parent_label | default: 'iPhone repairs' | escape }}</a>
+          <span aria-hidden="true">/</span>
+          <span class="icis-breadcrumb-current" aria-current="page">{{ section.settings.breadcrumb_label | default: 'iPhone screen repair' | escape }}</span>
+        </nav>
+
+        <ul class="icis-page-jump-nav" aria-label="On this page">
+          <li><a href="#compare">Compare screens</a></li>
+          <li><a href="#process-strip">How it works</a></li>
+          <li><a href="#workshop">Workshop</a></li>
+          <li><a href="#prices-by-model">Prices by model</a></li>
+          <li><a href="#faqs">FAQs</a></li>
+        </ul>
+      </div>
+
+      <div class="icis-hero-grid">
+        <div class="icis-hero-copy">
+          <h1 class="icis-hero-title">{{ section.settings.hero_h1 | default: 'Original Apple iPhone Screen Repair' | escape }}</h1>
+          <p class="icis-hero-lead">{{ section.settings.hero_lead | default: 'Every iPhone display we fit is an Original Apple OLED or LCD display, reclaimed from genuine devices, tested, and recalibrated in-house in Fitzrovia. Keep True Tone, full peak brightness, 120Hz ProMotion, Face ID, and Apple Pay untouched, for 20% to 50% less than Apple Store quotes, backed by a 2-year warranty.' | escape }}</p>
+
+          <div class="icis-hero-actions" id="icis-hero-actions">
+            <a class="icis-btn-dark icis-hero-primary-cta" href="#quote-section">{{ section.settings.cta_primary_label | default: 'Get your fixed price' | escape }}</a>
+            <a class="icis-btn-ghost" href="{{ section.settings.cta_secondary_url | default: '#prices-by-model' | escape }}">{{ section.settings.cta_secondary_label | default: 'See prices by model' | escape }}</a>
+          </div>
+        </div>
+
+        <!-- Original Apple Proof Card -->
+        <aside class="icis-proof-stage" aria-label="{{ section.settings.proof_card_title | default: 'Original Apple display comparison' | escape }}">
+          <div class="icis-proof-header">
+            <p class="icis-proof-title">{{ section.settings.proof_card_title | default: 'Original Apple vs budget copy screens' | escape }}</p>
+            <span class="icis-proof-pill">
+              <span class="icis-proof-pill-dot" aria-hidden="true"></span>
+              {{ section.settings.proof_card_pill | default: 'Original Apple OLED / LCD' | escape }}
+            </span>
+          </div>
+
+          <div class="icis-proof-table-wrap">
+            <div class="icis-proof-grid-head" aria-hidden="true">
+              <span class="icis-proof-col-tag">Display spec</span>
+              <span class="icis-proof-col-tag is-original">{{ section.settings.proof_col2_heading | default: 'Original Apple' | escape }}</span>
+              <span class="icis-proof-col-tag">{{ section.settings.proof_col3_heading | default: 'Budget LCD / Hard OLED' | escape }}</span>
+            </div>
+
+            {%- assign spec_blocks = section.blocks | where: 'type', 'spec_row' -%}
+            {%- if spec_blocks.size > 0 -%}
+              {%- for block in spec_blocks -%}
+                {%- assign row_mark = block.settings.copy_mark | default: 'no' -%}
+                <div class="icis-proof-row" {{ block.shopify_attributes }}>
+                  <span class="icis-proof-spec">{{ block.settings.spec_label | escape }}</span>
+                  <span class="icis-proof-cell is-original">
+                    <span class="icis-proof-mark is-win" aria-hidden="true">
+                      <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.5l2.5 2.5 4.5-5"/></svg>
+                    </span>
+                    <span>{{ block.settings.original_val | escape }}</span>
+                  </span>
+                  <span class="icis-proof-cell {% if row_mark == 'no' %}is-copy{% else %}is-tier2{% endif %}">
+                    <span class="icis-proof-mark is-{{ row_mark }}" aria-hidden="true">
+                      {%- if row_mark == 'win' -%}
+                        <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.5l2.5 2.5 4.5-5"/></svg>
+                      {%- elsif row_mark == 'fair' -%}
+                        <svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2.5 6h7"/></svg>
+                      {%- else -%}
+                        <svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l6 6M9 3L3 9"/></svg>
+                      {%- endif -%}
+                    </span>
+                    <span>{{ block.settings.copy_val | escape }}</span>
+                  </span>
+                </div>
+              {%- endfor -%}
+            {%- else -%}
+              <div class="icis-proof-row">
+                <span class="icis-proof-spec">True Tone &amp; colour</span>
+                <span class="icis-proof-cell is-original">
+                  <span class="icis-proof-mark is-win" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.5l2.5 2.5 4.5-5"/></svg></span>
+                  <span>Preserved</span>
+                </span>
+                <span class="icis-proof-cell is-copy">
+                  <span class="icis-proof-mark is-no" aria-hidden="true"><svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l6 6M9 3L3 9"/></svg></span>
+                  <span>Washed out / lost</span>
+                </span>
+              </div>
+            {%- endif -%}
+          </div>
+
+          <p class="icis-proof-caption">
+            <span class="icis-caption-swatch" aria-hidden="true"></span>
+            <span>{{ section.settings.proof_card_caption | default: 'We reclaim Original Apple displays from genuine devices, test and recalibrate them in Fitzrovia, and never fit budget copy LCDs or hard OLEDs.' | escape }}</span>
+          </p>
+        </aside>
+
+        <!-- 4 Proof Stamps -->
+        <ul class="icis-stamp-strip" role="list" aria-label="Key repair facts">
+          <li class="icis-stamp-cell">
+            <a class="icis-stamp-link" href="#google-reviews">
+              <span class="icis-stamp-figure-row">
+                <svg class="icis-stamp-g-mark" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"/>
+                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.29v3.1A12 12 0 0 0 12 24z"/>
+                  <path fill="#FBBC05" d="M5.29 14.29a7.2 7.2 0 0 1 0-4.58v-3.1H1.29a12 12 0 0 0 0 10.78l4-3.1z"/>
+                  <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.61l4 3.1C6.23 6.87 8.88 4.76 12 4.76z"/>
+                </svg>
+                <span class="icis-stamp-figure">4.8</span>
+              </span>
+              <span class="icis-stamp-label">from 750+ Google reviews</span>
+            </a>
+          </li>
+          <li class="icis-stamp-cell">
+            <a class="icis-stamp-link" href="#starting-prices">
+              <span class="icis-stamp-figure">{{ section.settings.stamp2_figure | default: 'from £149' | escape }}</span>
+              <span class="icis-stamp-label">{{ section.settings.stamp2_label | default: 'fixed upfront, free UK mail-in' | escape }}</span>
+            </a>
+          </li>
+          <li class="icis-stamp-cell">
+            <span class="icis-stamp-figure">{{ section.settings.stamp3_figure | default: '1 to 2 working days' | escape }}</span>
+            <span class="icis-stamp-label">{{ section.settings.stamp3_label | default: 'or booked Fitzrovia drop-off' | escape }}</span>
+          </li>
+          <li class="icis-stamp-cell">
+            <a class="icis-stamp-link" href="#warranty">
+              <span class="icis-stamp-figure">{{ section.settings.stamp4_figure | default: '2-year warranty' | escape }}</span>
+              <span class="icis-stamp-label">{{ section.settings.stamp4_label | default: 'display and workmanship' | escape }}</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND 2: GOOGLE REVIEWS (#fafafa) -->
+  <section class="icis-section icis-section-soft icis-section-compact" id="google-reviews">
+    <div class="icis-container">
+      <div class="icis-reviews-head">
+        <div class="icis-reviews-head-main">
+          <div class="icis-reviews-g-badge" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24">
+              <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.29v3.1A12 12 0 0 0 12 24z"/>
+              <path fill="#FBBC05" d="M5.29 14.29a7.2 7.2 0 0 1 0-4.58v-3.1H1.29a12 12 0 0 0 0 10.78l4-3.1z"/>
+              <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.61l4 3.1C6.23 6.87 8.88 4.76 12 4.76z"/>
+            </svg>
+          </div>
+          <h2 class="icis-section-title">4.8 from 750+ Google reviews</h2>
+        </div>
+        <a class="icis-btn-ghost" href="{{ google_reviews_url }}" target="_blank" rel="noopener noreferrer">
+          Read all reviews on Google<span class="icis-visually-hidden"> (opens in a new tab)</span>
+        </a>
+      </div>
+      <div class="icis-trustindex-slot" id="icis-trustindex-slot">
+        <script defer async src="https://cdn.trustindex.io/loader.js?{{ ti_id | escape }}"></script>
+        <p class="icis-trustindex-fallback" id="icis-trustindex-fallback" hidden>
+          Our latest iPhone screen repair reviews load directly from Google.
+          <a class="icis-text-link" href="{{ google_reviews_url }}" target="_blank" rel="noopener noreferrer">Read all 750+ Google reviews on Google Maps</a>.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND 3: STARTING PRICES BY IPHONE SERIES (#ffffff) -->
+  <section class="icis-section icis-section-compact" id="starting-prices" aria-labelledby="icis-series-heading">
+    <div class="icis-container">
+      <div class="icis-series-head">
+        <h2 class="icis-section-title" id="icis-series-heading">{{ section.settings.series_heading | default: 'Starting prices by iPhone series' | escape }}</h2>
+        <a class="icis-text-link" href="#prices-by-model">See all model prices</a>
+      </div>
+
+      {%- assign series_blocks = section.blocks | where: 'type', 'series_card' -%}
+      <ul class="icis-price-strip" role="list" aria-labelledby="icis-series-heading">
+        {%- if series_blocks.size > 0 -%}
+          {%- for block in series_blocks -%}
+            <li {{ block.shopify_attributes }}>
+              <a
+                class="icis-price-chip"
+                href="#quote-section"
+                {% if block.settings.wizard_series != blank %}
+                  data-icis-wizard-device="iphone"
+                  data-icis-wizard-series="{{ block.settings.wizard_series | escape }}"
+                  data-icis-wizard-repair="screen"
+                {% endif %}
+              >
+                <span class="icis-price-chip-top">
+                  <span class="icis-price-chip-model">{{ block.settings.series_label | escape }}</span>
+                  <span class="icis-chev-right" aria-hidden="true"></span>
+                </span>
+                <span class="icis-price-chip-val">{{ block.settings.price_label | escape }}</span>
+                {%- if block.settings.sub_label != blank -%}
+                  <span class="icis-price-chip-sub">{{ block.settings.sub_label | escape }}</span>
+                {%- endif -%}
+              </a>
+            </li>
+          {%- endfor -%}
+        {%- else -%}
+          <li>
+            <a class="icis-price-chip" href="#quote-section" data-icis-wizard-device="iphone" data-icis-wizard-series="iPhone 16" data-icis-wizard-repair="screen">
+              <span class="icis-price-chip-top"><span class="icis-price-chip-model">iPhone 16 Series</span><span class="icis-chev-right" aria-hidden="true"></span></span>
+              <span class="icis-price-chip-val">from £209</span>
+              <span class="icis-price-chip-sub">16e, 16, Plus, Pro, Pro Max</span>
+            </a>
+          </li>
+          <li>
+            <a class="icis-price-chip" href="#quote-section" data-icis-wizard-device="iphone" data-icis-wizard-series="iPhone 15" data-icis-wizard-repair="screen">
+              <span class="icis-price-chip-top"><span class="icis-price-chip-model">iPhone 15 Series</span><span class="icis-chev-right" aria-hidden="true"></span></span>
+              <span class="icis-price-chip-val">from £269</span>
+              <span class="icis-price-chip-sub">15, Plus, Pro, Pro Max</span>
+            </a>
+          </li>
+          <li>
+            <a class="icis-price-chip" href="#quote-section" data-icis-wizard-device="iphone" data-icis-wizard-series="iPhone 14" data-icis-wizard-repair="screen">
+              <span class="icis-price-chip-top"><span class="icis-price-chip-model">iPhone 14 Series</span><span class="icis-chev-right" aria-hidden="true"></span></span>
+              <span class="icis-price-chip-val">from £269</span>
+              <span class="icis-price-chip-sub">14, Plus, Pro, Pro Max</span>
+            </a>
+          </li>
+          <li>
+            <a class="icis-price-chip" href="#quote-section" data-icis-wizard-device="iphone" data-icis-wizard-series="iPhone 13" data-icis-wizard-repair="screen">
+              <span class="icis-price-chip-top"><span class="icis-price-chip-model">iPhone 13 Series</span><span class="icis-chev-right" aria-hidden="true"></span></span>
+              <span class="icis-price-chip-val">from £209</span>
+              <span class="icis-price-chip-sub">13 Mini, 13, Pro, Pro Max</span>
+            </a>
+          </li>
+          <li>
+            <a class="icis-price-chip" href="#quote-section" data-icis-wizard-device="iphone" data-icis-wizard-series="iPhone 12" data-icis-wizard-repair="screen">
+              <span class="icis-price-chip-top"><span class="icis-price-chip-model">iPhone 12 / SE</span><span class="icis-chev-right" aria-hidden="true"></span></span>
+              <span class="icis-price-chip-val">from £149</span>
+              <span class="icis-price-chip-sub">SE 2nd/3rd Gen, 12, Pro</span>
+            </a>
+          </li>
+        {%- endif -%}
+      </ul>
+
+      <div class="icis-series-footer">
+        <p class="icis-series-note">{{ section.settings.series_note | default: 'Includes Original Apple OLED or LCD display, in-house recalibration, 2-year warranty, and free tracked UK mail-in. iPhone 17, iPhone Air, 11, X, and 8 models are also stocked.' | escape }}</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND 4 TOP STRIP: SEAMLESS #f4f4f5 INTRO ABOVE UNTOUCHED QUOTE WIZARD -->
+  <div class="icis-wizard-intro-strip" id="quote-section">
+    <div class="icis-container icis-wizard-intro-inner">
+      <p class="icis-wizard-intro-line">{{ section.settings.wizard_intro | default: 'Select your iPhone model below for an instant fixed price and live London courier or free UK mail-in options.' | escape }}</p>
+      <div class="icis-model-helper" aria-label="How to check your iPhone model name">
+        <span>Not sure of your model?</span>
+        <span class="icis-helper-path">Settings &rarr; General &rarr; About &rarr; Model Name</span>
+      </div>
+    </div>
+  </div>
+
+  {%- endif -%}
+
+  {%- if render_part == 'all' or render_part == 'bottom' -%}
+
+  <!-- BAND 4 BOTTOM STRIP: SEAMLESS #f4f4f5 SCROLL CUE BELOW QUOTE WIZARD -->
+  <div class="icis-wizard-outro-strip">
+    <div class="icis-container">
+      <p class="icis-wizard-scroll-cue">
+        <span>{{ section.settings.wizard_scroll_cue | default: 'Want to see how our screen options compare, our 2-year warranty, and full prices by model? Keep scrolling.' | escape }}</span>
+        <a class="icis-text-link" href="#compare">Compare displays</a>
+      </p>
+    </div>
+  </div>
+
+  <!-- BAND 5: COMPARISON TABLE (+ OPTIONAL CROSS-LINK OR DECISION HELPER) (#ffffff) -->
+  {%- assign compare_blocks = section.blocks | where: 'type', 'compare_row' -%}
+  {%- assign choose_blocks = section.blocks | where: 'type', 'choose_card' -%}
+  <section class="icis-section" id="compare">
+    <div class="icis-container">
+      <div class="icis-section-head">
+        <h2 class="icis-section-title">{{ section.settings.compare_heading | default: 'How Original Apple displays compare with Apple Store and budget copies' | escape }}</h2>
+        <p class="icis-section-lead">{{ section.settings.compare_lead | default: 'Budget high-street copy LCDs and hard OLEDs run hot, drain your battery, and lose True Tone and ProMotion. We fit reclaimed Original Apple displays tested and recalibrated in Fitzrovia, typically 20% to 50% less than Apple.' | escape }}</p>
+      </div>
+
+      <div class="icis-compare-card">
+        <table class="icis-compare-table">
+          <thead>
+            <tr>
+              <th class="icis-cmp-corner" scope="col">What to compare</th>
+              <th class="icis-cmp-th is-win" scope="col">
+                <span class="icis-cmp-th-tag">{{ section.settings.col1_tag | default: 'Original Apple OLED / LCD' | escape }}</span>
+                <span class="icis-cmp-th-name">
+                  <span class="icis-cmp-name-full">{{ section.settings.col1_name | default: 'iCorrect Original Apple Display' | escape }}</span>
+                  <span class="icis-cmp-name-short">{{ section.settings.col1_short | default: 'Original Apple' | escape }}</span>
+                </span>
+              </th>
+              <th class="icis-cmp-th" scope="col">
+                <span class="icis-cmp-th-tag">{{ section.settings.col2_tag | default: 'Manufacturer service' | escape }}</span>
+                <span class="icis-cmp-th-name">
+                  <span class="icis-cmp-name-full">{{ section.settings.col2_name | default: 'Apple Store' | escape }}</span>
+                  <span class="icis-cmp-name-short">{{ section.settings.col2_short | default: 'Apple Store' | escape }}</span>
+                </span>
+              </th>
+              <th class="icis-cmp-th" scope="col">
+                <span class="icis-cmp-th-tag">{{ section.settings.col3_tag | default: 'LCD / Hard OLED' | escape }}</span>
+                <span class="icis-cmp-th-name">
+                  <span class="icis-cmp-name-full">{{ section.settings.col3_name | default: 'Budget High-Street Copies' | escape }}</span>
+                  <span class="icis-cmp-name-short">{{ section.settings.col3_short | default: 'Budget Copies' | escape }}</span>
+                </span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {%- if compare_blocks.size > 0 -%}
+              {%- for block in compare_blocks -%}
+                <tr {{ block.shopify_attributes }}>
+                  <th class="icis-cmp-row-label" scope="row">{{ block.settings.criterion | escape }}</th>
+                  <td class="icis-cmp-td is-win">
+                    <div class="icis-cmp-val-row">
+                      <span class="icis-cmp-parts-mark is-win" aria-hidden="true">
+                        <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.5l2.5 2.5 4.5-5"/></svg>
+                      </span>
+                      <span class="icis-cmp-val">{{ block.settings.icorrect_val | escape }}</span>
+                    </div>
+                    <span class="icis-cmp-sub">{{ block.settings.icorrect_sub | escape }}</span>
+                  </td>
+                  <td class="icis-cmp-td">
+                    {%- assign a_mark = block.settings.apple_mark | default: 'fair' -%}
+                    <div class="icis-cmp-val-row">
+                      <span class="icis-cmp-parts-mark is-{{ a_mark }}" aria-hidden="true">
+                        {%- if a_mark == 'win' -%}
+                          <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.5l2.5 2.5 4.5-5"/></svg>
+                        {%- elsif a_mark == 'no' -%}
+                          <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l6 6M9 3L3 9"/></svg>
+                        {%- else -%}
+                          <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2.5 6h7"/></svg>
+                        {%- endif -%}
+                      </span>
+                      <span class="icis-cmp-val">{{ block.settings.apple_val | escape }}</span>
+                    </div>
+                    <span class="icis-cmp-sub">{{ block.settings.apple_sub | escape }}</span>
+                  </td>
+                  <td class="icis-cmp-td">
+                    {%- assign c_mark = block.settings.copy_mark | default: 'no' -%}
+                    <div class="icis-cmp-val-row">
+                      <span class="icis-cmp-parts-mark is-{{ c_mark }}" aria-hidden="true">
+                        {%- if c_mark == 'no' -%}
+                          <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l6 6M9 3L3 9"/></svg>
+                        {%- else -%}
+                          <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2.5 6h7"/></svg>
+                        {%- endif -%}
+                      </span>
+                      <span class="icis-cmp-val">{{ block.settings.copy_val | escape }}</span>
+                    </div>
+                    <span class="icis-cmp-sub">{{ block.settings.copy_sub | escape }}</span>
+                  </td>
+                </tr>
+              {%- endfor -%}
+            {%- endif -%}
+          </tbody>
+        </table>
+      </div>
+
+      {%- if section.settings.compare_footnote != blank -%}
+        <p class="icis-compare-footnote">{{ section.settings.compare_footnote | escape }}</p>
+      {%- endif -%}
+
+      {%- if section.settings.compare_callout_text != blank and section.settings.compare_callout_collection_handle != blank -%}
+        <div class="icis-tier-callout">
+          <p class="icis-tier-callout-copy">
+            {%- if section.settings.compare_callout_lead != blank -%}
+              <strong>{{ section.settings.compare_callout_lead | escape }}</strong>
+            {%- endif -%}
+            {{ section.settings.compare_callout_text | escape }}
+          </p>
+          <a class="icis-btn-ghost" href="{{ routes.collections_url | default: '/collections' }}/{{ section.settings.compare_callout_collection_handle | escape }}">
+            {{ section.settings.compare_callout_link_label | default: 'Compare screen options' | escape }}
+            <span class="icis-chev-right" aria-hidden="true"></span>
+          </a>
+        </div>
+      {%- endif -%}
+
+      {%- if choose_blocks.size > 0 -%}
+        <div class="icis-choose-wrap" id="which-screen">
+          <h3 class="icis-choose-heading">{{ section.settings.choose_heading | default: 'Which screen should I choose?' | escape }}</h3>
+          <div class="icis-choose-grid">
+            {%- for block in choose_blocks -%}
+              <div class="icis-choose-card{% if block.settings.is_primary %} is-primary{% endif %}" {{ block.shopify_attributes }}>
+                {%- if block.settings.kicker != blank -%}
+                  <span class="icis-choose-kicker">{{ block.settings.kicker | escape }}</span>
+                {%- endif -%}
+                <h3>{{ block.settings.title | escape }}</h3>
+                {%- if block.settings.body != blank -%}
+                  <p>{{ block.settings.body | escape }}</p>
+                {%- endif -%}
+                <ul class="icis-choose-points">
+                  {%- if block.settings.point_1 != blank -%}
+                    <li><span class="icis-check-mark" aria-hidden="true"></span><span>{{ block.settings.point_1 | escape }}</span></li>
+                  {%- endif -%}
+                  {%- if block.settings.point_2 != blank -%}
+                    <li><span class="icis-check-mark" aria-hidden="true"></span><span>{{ block.settings.point_2 | escape }}</span></li>
+                  {%- endif -%}
+                  {%- if block.settings.point_3 != blank -%}
+                    <li><span class="icis-check-mark" aria-hidden="true"></span><span>{{ block.settings.point_3 | escape }}</span></li>
+                  {%- endif -%}
+                </ul>
+                {%- if block.settings.link_label != blank -%}
+                  <div class="icis-choose-card-foot">
+                    {%- if block.settings.collection_handle != blank -%}
+                      <a class="icis-text-link" href="{{ routes.collections_url | default: '/collections' }}/{{ block.settings.collection_handle | escape }}">{{ block.settings.link_label | escape }}</a>
+                    {%- else -%}
+                      <a class="icis-text-link" href="{{ block.settings.link_url | default: '#quote-section' | escape }}">{{ block.settings.link_label | escape }}</a>
+                    {%- endif -%}
+                  </div>
+                {%- endif -%}
+              </div>
+            {%- endfor -%}
+          </div>
+        </div>
+      {%- endif -%}
+    </div>
+  </section>
+
+  <!-- BAND 6: 4-STEP PROCESS TIMELINE (#fafafa) -->
+  {%- assign rail_blocks = section.blocks | where: 'type', 'rail_step' -%}
+  <section class="icis-section icis-section-soft icis-section-compact" id="process-strip">
+    <div class="icis-container">
+      <div class="icis-timeline-head">
+        <h2>{{ section.settings.rail_heading | default: 'From booking to recalibrated Original Apple display in 1 to 2 working days.' | escape }}</h2>
+      </div>
+
+      <div class="icis-timeline-rail-wrap">
+        <div class="icis-timeline-bracket-grid" aria-hidden="true">
+          <div class="icis-timeline-bracket">
+            <div class="icis-timeline-bracket-label">
+              <span class="icis-timeline-bracket-val">1 to 2 working days</span>
+              <span class="icis-timeline-bracket-sub">in our Fitzrovia workshop</span>
+            </div>
+            <div class="icis-timeline-bracket-bar"></div>
+          </div>
+        </div>
+
+        <ol class="icis-timeline-steps">
+          {%- for block in rail_blocks -%}
+            {%- assign step_index = forloop.index -%}
+            {%- assign is_bench_step = false -%}
+            {%- if step_index == 2 or step_index == 3 -%}
+              {%- assign is_bench_step = true -%}
+            {%- endif -%}
+            <li class="icis-timeline-step{% if is_bench_step %} is-workshop{% endif %}" {{ block.shopify_attributes }}>
+              <span class="icis-timeline-node" aria-hidden="true"></span>
+              {%- if step_index == 2 -%}
+                <span class="icis-timeline-mobile-badge">1 to 2 working days in our Fitzrovia workshop</span>
+              {%- endif -%}
+              <p class="icis-timeline-step-title">{{ step_index }}. {{ block.settings.title | escape }}</p>
+              <p>{{ block.settings.line | escape }}</p>
+            </li>
+          {%- endfor -%}
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND 7: FITZROVIA WORKSHOP & 2-YEAR WARRANTY (#ffffff) -->
+  <section class="icis-section icis-section-compact" id="workshop">
+    <div class="icis-container">
+      <div class="icis-workshop-grid">
+        <div class="icis-workshop-card">
+          <div>
+            <span class="icis-mono-label">Fitzrovia workshop, central London</span>
+            <h3>12 Margaret Street, Audley House, London W1W 8JQ</h3>
+          </div>
+          <p class="icis-workshop-card-note">
+            Every iPhone display repair is completed in-house at our Fitzrovia workshop by our own technicians, never outsourced. Choose pre-booked drop-off, tracked London courier collection, or our free insured UK mail-in pack.
+          </p>
+          <div class="icis-hours-grid">
+            <strong>Mon to Fri</strong><span>9am to 6pm</span>
+            <strong>Sat &amp; Sun</strong><span>Closed</span>
+            <strong>Service routes</strong><span>Pre-booked Fitzrovia drop-off, London courier collection, or free insured UK mail-in</span>
+          </div>
+          <p class="icis-workshop-contact">
+            <span>Call <a class="icis-text-link" href="tel:+442070998517">020 7099 8517</a></span>
+            <span>Email <a class="icis-text-link" href="mailto:support@icorrect.co.uk">support@icorrect.co.uk</a></span>
+            <span><a class="icis-text-link" href="/pages/contact">Contact the workshop</a></span>
+          </p>
+        </div>
+
+        <div class="icis-warranty-plate" id="warranty">
+          <div class="icis-warranty-plate-head">
+            <span class="icis-mono-label">{{ section.settings.warranty_kicker | default: 'Included as standard on every Original Apple screen' | escape }}</span>
+            <h3 class="icis-warranty-stamp">{{ section.settings.warranty_heading | default: '2-year warranty' | escape }}</h3>
+          </div>
+          {%- if section.settings.warranty_subnote != blank -%}
+            <p class="icis-workshop-card-note">{{ section.settings.warranty_subnote | escape }}</p>
+          {%- endif -%}
+          <div class="icis-warranty-groups">
+            <div>
+              <p class="icis-warranty-group-label">Covered</p>
+              <ul class="icis-warranty-list">
+                <li>
+                  <span class="icis-check-mark" aria-hidden="true"></span>
+                  <span>Original Apple display panel, touch response, flickering, or ghost-touch faults</span>
+                </li>
+                <li>
+                  <span class="icis-check-mark" aria-hidden="true"></span>
+                  <span>In-house calibration, fresh water-resistant seal, and Fitzrovia workmanship</span>
+                </li>
+                <li>
+                  <span class="icis-check-mark" aria-hidden="true"></span>
+                  <span>Your personal data stays untouched throughout the repair</span>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <p class="icis-warranty-group-label">Not covered</p>
+              <ul class="icis-warranty-list is-excluded">
+                <li>
+                  <span class="icis-cross-mark" aria-hidden="true"></span>
+                  <span>New drops, cracked glass, or accidental impact damage</span>
+                </li>
+                <li>
+                  <span class="icis-cross-mark" aria-hidden="true"></span>
+                  <span>New liquid damage after the repair is completed</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND 8: LIVE MODEL PRICES DIRECTORY (#fafafa) -->
+  <section class="icis-section icis-section-soft" id="prices-by-model">
+    <div class="icis-container">
+      <div class="icis-section-head">
+        <h2 class="icis-section-title">{{ section.settings.directory_heading | default: 'iPhone screen repair prices by model' | escape }}</h2>
+        <p class="icis-section-lead">{{ section.settings.directory_lead | default: 'Fixed upfront prices including an Original Apple OLED or LCD display, in-house recalibration, fresh waterproof seal, 2-year warranty, and free tracked UK mail-in.' | escape }}</p>
+      </div>
+
+      {%- assign total_models = collection.products_count | default: collection.products.size -%}
+
+      <div class="icis-directory-controls">
+        <div class="icis-search-wrap">
+          <label class="icis-visually-hidden" for="icis-model-search">Filter iPhone models</label>
+          <input
+            type="search"
+            id="icis-model-search"
+            class="icis-search-input"
+            placeholder="Filter by model, e.g. iPhone 16 Pro, 15, 13 Mini, SE..."
+            autocomplete="off"
+          >
+        </div>
+        <span class="icis-model-count" id="icis-model-count" aria-live="polite">
+          Showing {{ total_models }} models
+        </span>
+      </div>
+
+      {%- paginate collection.products by 100 -%}
+        {%- if collection.products.size > 0 -%}
+          <ul class="icis-model-grid" id="icis-model-grid" role="list">
+            {%- for product in collection.products -%}
+              {%- assign title_down = product.title | downcase -%}
+              {%- assign panel_badge = 'Original Apple Display' -%}
+              {%- if title_down contains 'oled' -%}
+                {%- assign panel_badge = 'Original Apple OLED' -%}
+              {%- elsif title_down contains 'lcd' -%}
+                {%- assign panel_badge = 'Original Apple LCD' -%}
+              {%- endif -%}
+              <li class="icis-model-item" data-icis-model-item data-icis-model-search="{{ product.title | downcase | escape }}">
+                <a class="icis-model-link" href="{{ product.url }}">
+                  <span class="icis-model-info">
+                    <span class="icis-model-name">{{ product.title | escape }}</span>
+                    <span class="icis-model-badge">{{ panel_badge }}</span>
+                  </span>
+                  <span class="icis-model-right">
+                    <span class="icis-model-price">{{ product.price | money_without_trailing_zeros }}</span>
+                    <span class="icis-chev-right" aria-hidden="true"></span>
+                  </span>
+                </a>
+              </li>
+            {%- endfor -%}
+          </ul>
+          <p class="icis-model-empty" id="icis-model-empty" hidden>
+            No matching iPhone model found in this list. Try searching by series number (for example "15" or "SE"), or select your model in the <a class="icis-text-link" href="#quote-section">quote tool above</a>.
+          </p>
+        {%- else -%}
+          <p class="icis-model-empty">
+            Select your exact iPhone model in the <a class="icis-text-link" href="#quote-section">quote tool above</a> to view live Original Apple screen pricing.
+          </p>
+        {%- endif -%}
+      {%- endpaginate -%}
+
+      <div class="icis-directory-footer">
+        <p class="icis-directory-note">{{ section.settings.directory_note | default: 'All prices are live from our catalogue and include an Original Apple display, recalibration, and 2-year warranty.' | escape }}</p>
+        <a class="icis-btn-dark" href="#quote-section">{{ section.settings.cta_primary_label | default: 'Get your fixed price' | escape }}</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND 9: FAQS (#ffffff) + 1:1 FAQPage JSON-LD -->
+  {%- assign faq_blocks = section.blocks | where: 'type', 'faq' -%}
+  <section class="icis-section" id="faqs">
+    <div class="icis-container">
+      <div class="icis-section-head">
+        <h2 class="icis-section-title">{{ section.settings.faq_heading | default: 'Questions before you book' | escape }}</h2>
+        <p class="icis-section-lead">{{ section.settings.faq_lead | default: 'Straight answers on Original Apple displays, Face ID, Apple Pay, True Tone, copy screen replacements, and our 2-year warranty.' | escape }}</p>
+      </div>
+
+      <div class="icis-faq-list">
+        {%- for block in faq_blocks -%}
+          {%- assign is_open = false -%}
+          {%- if forloop.first -%}
+            {%- assign is_open = true -%}
+          {%- endif -%}
+          <div class="icis-faq-item{% if is_open %} is-open{% endif %}" {{ block.shopify_attributes }}>
+            <button
+              type="button"
+              class="icis-faq-btn"
+              data-icis-faq-btn
+              aria-expanded="{% if is_open %}true{% else %}false{% endif %}"
+            >
+              <span>{{ block.settings.question | escape }}</span>
+              <span class="icis-faq-icon icis-chev" aria-hidden="true"></span>
+            </button>
+            <div class="icis-faq-answer">
+              {{ block.settings.answer | escape }}
+            </div>
+          </div>
+        {%- endfor -%}
+      </div>
+    </div>
+  </section>
+
+  {%- if faq_blocks.size > 0 -%}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {%- for block in faq_blocks -%}
+      {
+        "@type": "Question",
+        "name": {{ block.settings.question | strip | json }},
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": {{ block.settings.answer | strip_html | strip | json }}
+        }
+      }{% unless forloop.last %},{% endunless %}
+      {%- endfor -%}
+    ]
+  }
+  </script>
+  {%- endif -%}
+
+  <!-- BAND 10: RELATED IPHONE REPAIRS (#fafafa) -->
+  {%- assign related_blocks = section.blocks | where: 'type', 'related_link' -%}
+  <section class="icis-section icis-section-soft icis-section-compact" id="related-repairs">
+    <div class="icis-container">
+      <nav aria-label="Related iPhone repairs">
+        <div class="icis-related-head">
+          <h2>Related iPhone repairs</h2>
+          <a class="icis-text-link" href="/pages/iphone-repairs">View all iPhone repairs</a>
+        </div>
+        <ul class="icis-related-grid" role="list">
+          {%- if related_blocks.size > 0 -%}
+            {%- for block in related_blocks -%}
+              <li {{ block.shopify_attributes }}>
+                <a href="{{ block.settings.url | escape }}">
+                  <span>{{ block.settings.label | escape }}</span>
+                  <span class="icis-chev-right" aria-hidden="true"></span>
+                </a>
+              </li>
+            {%- endfor -%}
+          {%- else -%}
+            <li><a href="/collections/iphone-battery-repair-prices"><span>iPhone Battery Replacement</span><span class="icis-chev-right" aria-hidden="true"></span></a></li>
+            <li><a href="/collections/iphone-charging-port-repair-prices"><span>iPhone Charging Port Repair</span><span class="icis-chev-right" aria-hidden="true"></span></a></li>
+            <li><a href="/collections/iphone-rear-glass-repair-prices"><span>iPhone Rear Glass Repair</span><span class="icis-chev-right" aria-hidden="true"></span></a></li>
+            <li><a href="/collections/iphone-rear-camera-repair-prices"><span>iPhone Rear Camera Repair</span><span class="icis-chev-right" aria-hidden="true"></span></a></li>
+            <li><a href="/collections/iphone-front-camera-repair-prices"><span>iPhone Front Camera Repair</span><span class="icis-chev-right" aria-hidden="true"></span></a></li>
+            <li><a href="/collections/iphone-face-id-repair-prices"><span>iPhone Face ID Repair</span><span class="icis-chev-right" aria-hidden="true"></span></a></li>
+            <li><a href="/collections/iphone-diagnostic-prices"><span>iPhone Diagnostic Service</span><span class="icis-chev-right" aria-hidden="true"></span></a></li>
+            <li><a href="/pages/iphone-repairs"><span>All iPhone Repairs</span><span class="icis-chev-right" aria-hidden="true"></span></a></li>
+          {%- endif -%}
+        </ul>
+      </nav>
+    </div>
+  </section>
+
+  <!-- BAND 11: DARK CLOSING CTA (#111827) -->
+  <section class="icis-section icis-section-dark icis-section-compact" id="closing-cta">
+    <div class="icis-container icis-closing-cta-band">
+      <div class="icis-closing-cta-top">
+        <h2>{{ section.settings.closing_heading | default: 'Get your fixed Original Apple iPhone screen price' | escape }}</h2>
+        <a class="icis-btn-white" href="#quote-section">{{ section.settings.cta_primary_label | default: 'Get your fixed price' | escape }}</a>
+      </div>
+      <ul class="icis-closing-stamps" role="list">
+        <li class="icis-closing-stamp">
+          <span class="icis-closing-stamp-val">{{ section.settings.stamp2_figure | default: 'from £149' | escape }}</span>
+          <span class="icis-closing-stamp-sub">Fixed upfront, free tracked UK mail-in</span>
+        </li>
+        <li class="icis-closing-stamp">
+          <span class="icis-closing-stamp-val">{{ section.settings.stamp3_figure | default: '1 to 2 working days' | escape }}</span>
+          <span class="icis-closing-stamp-sub">Or pre-booked Fitzrovia drop-off</span>
+        </li>
+        <li class="icis-closing-stamp">
+          <span class="icis-closing-stamp-val">{{ section.settings.stamp4_figure | default: '2-year warranty' | escape }}</span>
+          <span class="icis-closing-stamp-sub">{{ section.settings.closing_stamp3_sub | default: 'Original Apple display and workmanship' | escape }}</span>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- MOBILE DOCKED CTA BAR (<= 768px only) -->
+  <div class="icis-mobile-sticky-bar" id="icis-mobile-sticky-bar" aria-hidden="true">
+    <div class="icis-mobile-sticky-meta">
+      <span class="icis-mobile-sticky-price">iPhone screen from £149</span>
+      <span class="icis-mobile-sticky-sub">Fitzrovia workshop · fixed upfront</span>
+    </div>
+    <a class="icis-btn-dark" id="icis-mobile-sticky-cta" href="#quote-section" tabindex="-1">Get your price</a>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+      if (window.__icisScreenInit) return;
+      window.__icisScreenInit = true;
+
+      function initTrustindexFallback() {
+        var slot = document.getElementById("icis-trustindex-slot");
+        var fb = document.getElementById("icis-trustindex-fallback");
+        if (!slot || !fb) return;
+        var timedOut = false;
+        function sync() {
+          var mounted = !!slot.querySelector(".ti-widget");
+          slot.classList.toggle("is-empty", timedOut && !mounted);
+          fb.hidden = mounted || !timedOut;
+        }
+        window.setTimeout(function () {
+          timedOut = true;
+          sync();
+        }, 4000);
+        if ("MutationObserver" in window) {
+          new MutationObserver(sync).observe(slot, { childList: true, subtree: true });
+        }
+      }
+
+      function initSeriesCards() {
+        document.querySelectorAll("[data-icis-wizard-series]").forEach(function (card) {
+          card.addEventListener("click", function () {
+            var qw = window.ICorrectQuoteWizard;
+            if (!qw || typeof qw.openSeries !== "function") return;
+            try {
+              qw.openSeries(
+                card.getAttribute("data-icis-wizard-device") || "iphone",
+                card.getAttribute("data-icis-wizard-series"),
+                card.getAttribute("data-icis-wizard-repair") || "screen"
+              );
+            } catch (e) {}
+          });
+        });
+      }
+
+      function initModelFilter() {
+        var input = document.getElementById("icis-model-search");
+        var countEl = document.getElementById("icis-model-count");
+        var emptyEl = document.getElementById("icis-model-empty");
+        var items = Array.prototype.slice.call(document.querySelectorAll("[data-icis-model-item]"));
+        if (!input || !items.length) return;
+
+        function applyFilter() {
+          var q = (input.value || "").trim().toLowerCase();
+          var visible = 0;
+          items.forEach(function (item) {
+            var hay = item.getAttribute("data-icis-model-search") || "";
+            var match = !q || hay.indexOf(q) !== -1;
+            item.hidden = !match;
+            if (match) visible += 1;
+          });
+          if (countEl) {
+            countEl.textContent = q
+              ? "Showing " + visible + " of " + items.length + " models"
+              : "Showing " + items.length + " models";
+          }
+          if (emptyEl) {
+            emptyEl.hidden = visible > 0;
+          }
+        }
+
+        input.addEventListener("input", applyFilter);
+        applyFilter();
+      }
+
+      function initFaqs() {
+        document.querySelectorAll("[data-icis-faq-btn]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var item = btn.closest(".icis-faq-item");
+            if (!item) return;
+            var open = !item.classList.contains("is-open");
+            item.classList.toggle("is-open", open);
+            btn.setAttribute("aria-expanded", String(open));
+          });
+        });
+      }
+
+      function initMobileStickyBar() {
+        var bar = document.getElementById("icis-mobile-sticky-bar");
+        var cta = document.getElementById("icis-mobile-sticky-cta");
+        if (!bar || !cta) return;
+
+        var heroActions = document.getElementById("icis-hero-actions");
+        var quoteIntro = document.getElementById("quote-section");
+        var quoteWizard = document.querySelector(".qw-section, .quote-wizard-section");
+        var closingCta = document.getElementById("closing-cta");
+        var siteFooter = document.querySelector("#shopify-section-footer, footer.footer, footer");
+
+        var state = { hero: !!heroActions, intro: false, wizard: false, closing: false, footer: false };
+
+        function sync() {
+          var isMobile = window.innerWidth <= 768;
+          var show = isMobile && !state.hero && !state.intro && !state.wizard && !state.closing && !state.footer;
+          bar.classList.toggle("is-visible", show);
+          bar.setAttribute("aria-hidden", String(!show));
+          if (show) {
+            cta.removeAttribute("tabindex");
+          } else {
+            cta.setAttribute("tabindex", "-1");
+          }
+        }
+
+        if ("IntersectionObserver" in window) {
+          function watch(el, key, margin) {
+            if (!el) return;
+            new IntersectionObserver(function (entries) {
+              state[key] = entries[entries.length - 1].isIntersecting;
+              sync();
+            }, { rootMargin: margin, threshold: 0.01 }).observe(el);
+          }
+          watch(heroActions, "hero", "-56px 0px 0px 0px");
+          watch(quoteIntro, "intro", "-56px 0px 0px 0px");
+          watch(quoteWizard, "wizard", "-56px 0px 0px 0px");
+          watch(closingCta, "closing", "0px 0px 40px 0px");
+          watch(siteFooter, "footer", "0px 0px 40px 0px");
+        }
+
+        window.addEventListener("resize", sync, { passive: true });
+        sync();
+      }
+
+      function run() {
+        initTrustindexFallback();
+        initSeriesCards();
+        initModelFilter();
+        initFaqs();
+        initMobileStickyBar();
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", run);
+      } else {
+        run();
+      }
+    })();
+  </script>
+
+  {%- endif -%}
+
+</div>
+
+{% schema %}
+{
+  "name": "iPhone Screen Collection",
+  "tag": "div",
+  "class": "icis-section-wrap",
+  "settings": [
+    {
+      "type": "select",
+      "id": "render_part",
+      "label": "Section part",
+      "default": "all",
+      "options": [
+        { "value": "all", "label": "Full page" },
+        { "value": "top", "label": "Top bands (above quote wizard)" },
+        { "value": "bottom", "label": "Bottom bands (below quote wizard)" }
+      ]
+    },
+    { "type": "text", "id": "parent_label", "label": "Breadcrumb parent label", "default": "iPhone repairs" },
+    { "type": "text", "id": "parent_url", "label": "Breadcrumb parent path", "default": "/pages/iphone-repairs" },
+    { "type": "text", "id": "breadcrumb_label", "label": "Breadcrumb current label", "default": "iPhone screen repair" },
+    { "type": "text", "id": "hero_h1", "label": "Hero H1", "default": "Original Apple iPhone Screen Repair" },
+    { "type": "textarea", "id": "hero_lead", "label": "Hero lead copy" },
+    { "type": "text", "id": "cta_primary_label", "label": "Primary CTA label", "default": "Get your fixed price" },
+    { "type": "text", "id": "cta_secondary_label", "label": "Secondary CTA label", "default": "See prices by model" },
+    { "type": "text", "id": "cta_secondary_url", "label": "Secondary CTA link", "default": "#prices-by-model" },
+    { "type": "text", "id": "proof_card_title", "label": "Proof card heading", "default": "Original Apple vs budget copy screens" },
+    { "type": "text", "id": "proof_card_pill", "label": "Proof card badge", "default": "Original Apple OLED / LCD" },
+    { "type": "text", "id": "proof_col2_heading", "label": "Proof card column 2 heading", "default": "Original Apple" },
+    { "type": "text", "id": "proof_col3_heading", "label": "Proof card column 3 heading", "default": "Budget LCD / Hard OLED" },
+    { "type": "textarea", "id": "proof_card_caption", "label": "Proof card caption" },
+    { "type": "text", "id": "stamp2_figure", "label": "Stamp 2 figure", "default": "from £149" },
+    { "type": "text", "id": "stamp2_label", "label": "Stamp 2 label", "default": "fixed upfront, free UK mail-in" },
+    { "type": "text", "id": "stamp3_figure", "label": "Stamp 3 figure", "default": "1 to 2 working days" },
+    { "type": "text", "id": "stamp3_label", "label": "Stamp 3 label", "default": "or booked Fitzrovia drop-off" },
+    { "type": "text", "id": "stamp4_figure", "label": "Stamp 4 figure", "default": "2-year warranty" },
+    { "type": "text", "id": "stamp4_label", "label": "Stamp 4 label", "default": "display and workmanship" },
+    { "type": "text", "id": "trustindex_widget_id", "label": "Trustindex widget ID", "default": "47cc7ef8590e8871fa062160cf7" },
+    { "type": "text", "id": "series_heading", "label": "Series pricing heading", "default": "Starting prices by iPhone series" },
+    { "type": "textarea", "id": "series_note", "label": "Series pricing note" },
+    { "type": "text", "id": "wizard_intro", "label": "Quote wizard intro line" },
+    { "type": "text", "id": "wizard_scroll_cue", "label": "Quote wizard scroll cue" },
+    { "type": "text", "id": "compare_heading", "label": "Comparison heading" },
+    { "type": "textarea", "id": "compare_lead", "label": "Comparison lead copy" },
+    { "type": "text", "id": "col1_tag", "label": "Column 1 tag", "default": "Original Apple OLED / LCD" },
+    { "type": "text", "id": "col1_name", "label": "Column 1 heading", "default": "iCorrect Original Apple Display" },
+    { "type": "text", "id": "col1_short", "label": "Column 1 short mobile label", "default": "Original Apple" },
+    { "type": "text", "id": "col2_tag", "label": "Column 2 tag", "default": "Manufacturer service" },
+    { "type": "text", "id": "col2_name", "label": "Column 2 heading", "default": "Apple Store" },
+    { "type": "text", "id": "col2_short", "label": "Column 2 short mobile label", "default": "Apple Store" },
+    { "type": "text", "id": "col3_tag", "label": "Column 3 tag", "default": "LCD / Hard OLED" },
+    { "type": "text", "id": "col3_name", "label": "Column 3 heading", "default": "Budget High-Street Copies" },
+    { "type": "text", "id": "col3_short", "label": "Column 3 short mobile label", "default": "Budget Copies" },
+    { "type": "textarea", "id": "compare_footnote", "label": "Comparison footnote" },
+    { "type": "text", "id": "compare_callout_lead", "label": "Comparison callout bold lead" },
+    { "type": "text", "id": "compare_callout_text", "label": "Comparison callout text" },
+    { "type": "text", "id": "compare_callout_link_label", "label": "Comparison callout link label" },
+    { "type": "text", "id": "compare_callout_collection_handle", "label": "Comparison callout collection handle" },
+    { "type": "text", "id": "choose_heading", "label": "Choice helper heading", "default": "Which screen should I choose?" },
+    { "type": "text", "id": "rail_heading", "label": "Process rail heading" },
+    { "type": "text", "id": "warranty_kicker", "label": "Warranty plate kicker", "default": "Included as standard on every Original Apple screen" },
+    { "type": "text", "id": "warranty_heading", "label": "Warranty plate heading", "default": "2-year warranty" },
+    { "type": "textarea", "id": "warranty_subnote", "label": "Warranty plate subnote" },
+    { "type": "text", "id": "directory_heading", "label": "Model directory heading", "default": "iPhone screen repair prices by model" },
+    { "type": "textarea", "id": "directory_lead", "label": "Model directory lead" },
+    { "type": "text", "id": "directory_note", "label": "Model directory note" },
+    { "type": "text", "id": "faq_heading", "label": "FAQ heading", "default": "Questions before you book" },
+    { "type": "textarea", "id": "faq_lead", "label": "FAQ lead" },
+    { "type": "text", "id": "closing_heading", "label": "Closing CTA heading", "default": "Get your fixed Original Apple iPhone screen price" },
+    { "type": "text", "id": "closing_stamp3_sub", "label": "Closing stamp 3 subtext", "default": "Original Apple display and workmanship" }
+  ],
+  "blocks": [
+    {
+      "type": "spec_row",
+      "name": "Hero spec row",
+      "settings": [
+        { "type": "text", "id": "spec_label", "label": "Spec label" },
+        { "type": "text", "id": "original_val", "label": "Column 2 value" },
+        { "type": "text", "id": "copy_val", "label": "Column 3 value" },
+        {
+          "type": "select",
+          "id": "copy_mark",
+          "label": "Column 3 mark",
+          "default": "no",
+          "options": [
+            { "value": "no", "label": "Cross" },
+            { "value": "fair", "label": "Neutral" },
+            { "value": "win", "label": "Check" }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "series_card",
+      "name": "Series price card",
+      "settings": [
+        { "type": "text", "id": "series_label", "label": "Series label" },
+        { "type": "text", "id": "price_label", "label": "Starting price" },
+        { "type": "text", "id": "sub_label", "label": "Models included" },
+        { "type": "text", "id": "wizard_series", "label": "Quote wizard series" }
+      ]
+    },
+    {
+      "type": "compare_row",
+      "name": "Comparison row",
+      "settings": [
+        { "type": "text", "id": "criterion", "label": "Row label" },
+        { "type": "text", "id": "icorrect_val", "label": "Column 1 headline" },
+        { "type": "textarea", "id": "icorrect_sub", "label": "Column 1 detail" },
+        { "type": "text", "id": "apple_val", "label": "Column 2 headline" },
+        { "type": "textarea", "id": "apple_sub", "label": "Column 2 detail" },
+        {
+          "type": "select",
+          "id": "apple_mark",
+          "label": "Column 2 mark",
+          "default": "fair",
+          "options": [
+            { "value": "win", "label": "Check" },
+            { "value": "fair", "label": "Neutral" },
+            { "value": "no", "label": "Cross" }
+          ]
+        },
+        { "type": "text", "id": "copy_val", "label": "Column 3 headline" },
+        { "type": "textarea", "id": "copy_sub", "label": "Column 3 detail" },
+        {
+          "type": "select",
+          "id": "copy_mark",
+          "label": "Column 3 mark",
+          "default": "no",
+          "options": [
+            { "value": "fair", "label": "Neutral" },
+            { "value": "no", "label": "Cross" }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "choose_card",
+      "name": "Choice helper card",
+      "settings": [
+        { "type": "checkbox", "id": "is_primary", "label": "Highlight as primary option", "default": false },
+        { "type": "text", "id": "kicker", "label": "Mono kicker" },
+        { "type": "text", "id": "title", "label": "Card title" },
+        { "type": "textarea", "id": "body", "label": "Summary copy" },
+        { "type": "text", "id": "point_1", "label": "Bullet point 1" },
+        { "type": "text", "id": "point_2", "label": "Bullet point 2" },
+        { "type": "text", "id": "point_3", "label": "Bullet point 3" },
+        { "type": "text", "id": "link_label", "label": "Footer link label" },
+        { "type": "text", "id": "link_url", "label": "Footer anchor or path" },
+        { "type": "text", "id": "collection_handle", "label": "Collection handle (optional)" }
+      ]
+    },
+    {
+      "type": "rail_step",
+      "name": "Timeline step",
+      "settings": [
+        { "type": "text", "id": "title", "label": "Step title" },
+        { "type": "textarea", "id": "line", "label": "Step description" }
+      ]
+    },
+    {
+      "type": "faq",
+      "name": "FAQ item",
+      "settings": [
+        { "type": "text", "id": "question", "label": "Question" },
+        { "type": "textarea", "id": "answer", "label": "Answer" }
+      ]
+    },
+    {
+      "type": "related_link",
+      "name": "Related repair link",
+      "settings": [
+        { "type": "text", "id": "label", "label": "Link label" },
+        { "type": "text", "id": "url", "label": "Link path" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "iPhone Screen Collection"
+    }
+  ]
+}
+{% endschema %}

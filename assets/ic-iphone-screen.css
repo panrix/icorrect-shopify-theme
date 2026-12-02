@@ -1,0 +1,2344 @@
+/* ==========================================================================
+   ICO-217b: iPhone Original Screen Repair Collection Page Stylesheet
+   Design system: signed-off ICO-11 / PR #141 / ICO-13 cool neutral system.
+   Strictly scoped under .icis-page so nothing bleeds into Shopify header,
+   footer, or the untouched quote-wizard.
+   ========================================================================== */
+
+@font-face {
+  font-family: "Geist";
+  src: url("Geist-Variable.woff2") format("woff2-variations"),
+       url("Geist-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("GeistMono-Variable.woff2") format("woff2-variations"),
+       url("GeistMono-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+body:has(.icis-page) {
+  overflow-x: clip;
+}
+
+body:has(.icis-page) .shopify-section:has(.qw-section) {
+  background: #f4f4f5;
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.icis-page {
+  --icis-font-sans: "Geist", "Geist Fallback", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --icis-font-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  --icis-ink: #111827;
+  --icis-ink-hover: #1f2937;
+  --icis-fg-1: #111827;
+  --icis-fg-2: #4b5563;
+  --icis-fg-3: #5c6470;
+  --icis-bg-1: #ffffff;
+  --icis-bg-2: #fafafa;
+  --icis-bg-3: #f4f4f5;
+  --icis-line: #e5e7eb;
+  --icis-line-strong: #c4c8cf;
+  --icis-control-border: #8b919b;
+  --icis-accent: #38598C;
+  --icis-accent-hover: #2E4A72;
+  --icis-accent-soft: #eff2f6;
+  --icis-accent-line: #c7d4e5;
+  --icis-focus: #38598C;
+
+  --icis-space-1: 4px;
+  --icis-space-2: 8px;
+  --icis-space-3: 12px;
+  --icis-space-4: 16px;
+  --icis-space-5: 20px;
+  --icis-space-6: 24px;
+  --icis-space-8: 32px;
+  --icis-space-10: 40px;
+  --icis-space-12: 48px;
+  --icis-space-16: 64px;
+
+  --icis-text-xs: 12px;
+  --icis-text-sm: 14px;
+  --icis-text-md: 16px;
+  --icis-text-lg: 20px;
+  --icis-text-xl: 24px;
+  --icis-text-2xl: 30px;
+  --icis-text-3xl: 36px;
+  --icis-text-hero: 44px;
+
+  --icis-shadow-card: 0 1px 2px rgba(17, 24, 39, 0.04);
+  --icis-shadow-bar: 0 -4px 16px rgba(17, 24, 39, 0.08);
+  --icis-r-sm: 6px;
+  --icis-r-md: 8px;
+  --icis-r-lg: 12px;
+  --icis-r-pill: 999px;
+  --icis-max-w: 1120px;
+
+  font-family: var(--icis-font-sans);
+  color: var(--icis-fg-1);
+  background: var(--icis-bg-1);
+  font-size: var(--icis-text-md);
+  line-height: 1.5;
+  letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "liga";
+  overflow-x: clip;
+  text-align: left;
+}
+
+.icis-page *,
+.icis-page *::before,
+.icis-page *::after {
+  box-sizing: border-box;
+}
+
+.icis-page [id] {
+  scroll-margin-top: 96px;
+}
+
+.icis-page a {
+  color: inherit;
+}
+
+.icis-page button,
+.icis-page input {
+  font-family: var(--icis-font-sans);
+}
+
+.icis-page img,
+.icis-page svg {
+  display: block;
+  max-width: 100%;
+}
+
+.icis-page h1,
+.icis-page h2,
+.icis-page h3 {
+  text-wrap: balance;
+}
+
+.icis-page :focus-visible {
+  outline: 2px solid var(--icis-focus);
+  outline-offset: 2px;
+}
+
+.icis-page .icis-section-dark :focus-visible {
+  outline-color: #ffffff;
+}
+
+.icis-page .icis-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icis-page *,
+  .icis-page *::before,
+  .icis-page *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+.icis-page .icis-tabular,
+.icis-page .icis-stamp-figure,
+.icis-page .icis-price-chip-val,
+.icis-page .icis-cmp-val,
+.icis-page .icis-timeline-bracket-val,
+.icis-page .icis-warranty-stamp,
+.icis-page .icis-model-price,
+.icis-page .icis-closing-stamp-val {
+  font-variant-numeric: tabular-nums;
+}
+
+.icis-page .icis-container {
+  width: 100%;
+  max-width: var(--icis-max-w);
+  margin: 0 auto;
+  padding: 0 var(--icis-space-6);
+}
+
+/* Monospace overrides (beat ic-brand.css !important sans rule) */
+.icis-page .icis-mono-label,
+.icis-page .icis-proof-col-tag,
+.icis-page .icis-timeline-bracket-sub,
+.icis-page .icis-timeline-mobile-badge,
+.icis-page .icis-cmp-corner,
+.icis-page .icis-cmp-th-tag,
+.icis-page .icis-warranty-group-label,
+.icis-page .icis-model-badge,
+.icis-page .icis-model-count,
+.icis-page .icis-helper-path {
+  font-family: var(--icis-font-mono) !important;
+}
+
+.icis-page .icis-mono-label {
+  font-size: var(--icis-text-xs);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--icis-fg-3);
+}
+
+/* Shared 2px stroke UI icons with :empty guards so Dawn never hides them */
+.icis-page .icis-chev,
+.icis-page .icis-chev:empty {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  font-size: 0;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / 16px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / 16px no-repeat;
+  transition: transform 150ms ease-out;
+}
+
+.icis-page [aria-expanded="true"] .icis-chev {
+  transform: rotate(180deg);
+}
+
+.icis-page .icis-chev-right,
+.icis-page .icis-chev-right:empty {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  font-size: 0;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center / 16px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center / 16px no-repeat;
+  transition: transform 150ms ease-out;
+}
+
+.icis-page .icis-check-mark,
+.icis-page .icis-check-mark:empty {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+  flex-shrink: 0;
+  font-size: 0;
+  background: var(--icis-fg-1);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 16px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 16px no-repeat;
+}
+
+.icis-page .icis-cross-mark,
+.icis-page .icis-cross-mark:empty {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+  flex-shrink: 0;
+  font-size: 0;
+  background: var(--icis-fg-3);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 7l10 10M17 7L7 17'/%3E%3C/svg%3E") center / 16px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 7l10 10M17 7L7 17'/%3E%3C/svg%3E") center / 16px no-repeat;
+}
+
+/* Buttons */
+.icis-page a.icis-btn-dark,
+.icis-page .icis-btn-dark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--icis-space-2);
+  min-height: 44px;
+  padding: 0 var(--icis-space-5);
+  border-radius: var(--icis-r-md);
+  background: var(--icis-ink);
+  color: #ffffff;
+  border: 1px solid var(--icis-ink);
+  font-size: var(--icis-text-sm);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 140ms ease, transform 140ms ease-out;
+  white-space: nowrap;
+}
+
+.icis-page a.icis-btn-dark:hover,
+.icis-page .icis-btn-dark:hover {
+  background: var(--icis-ink-hover);
+  color: #ffffff;
+}
+
+.icis-page a.icis-btn-dark:active,
+.icis-page .icis-btn-dark:active {
+  background: #000000;
+  transform: translateY(1px);
+}
+
+.icis-page a.icis-btn-ghost,
+.icis-page .icis-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--icis-space-2);
+  min-height: 44px;
+  padding: 0 var(--icis-space-4);
+  border-radius: var(--icis-r-md);
+  background: #ffffff;
+  color: var(--icis-fg-1);
+  border: 1px solid var(--icis-control-border);
+  font-size: var(--icis-text-sm);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease;
+  white-space: nowrap;
+}
+
+.icis-page a.icis-btn-ghost:hover,
+.icis-page .icis-btn-ghost:hover {
+  border-color: var(--icis-fg-1);
+  background: var(--icis-bg-2);
+  color: var(--icis-fg-1);
+}
+
+.icis-page a.icis-btn-ghost:active,
+.icis-page .icis-btn-ghost:active {
+  background: var(--icis-bg-3);
+}
+
+.icis-page a.icis-btn-white,
+.icis-page .icis-btn-white {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--icis-space-2);
+  min-height: 48px;
+  padding: 0 var(--icis-space-6);
+  border-radius: var(--icis-r-md);
+  background: #ffffff;
+  color: var(--icis-ink);
+  border: 1px solid #ffffff;
+  font-size: var(--icis-text-md);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 140ms ease, transform 140ms ease-out;
+  white-space: nowrap;
+}
+
+.icis-page a.icis-btn-white:hover,
+.icis-page .icis-btn-white:hover {
+  background: #f3f4f6;
+  color: var(--icis-ink);
+}
+
+.icis-page a.icis-text-link,
+.icis-page .icis-text-link {
+  color: var(--icis-accent);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.icis-page a.icis-text-link:hover,
+.icis-page .icis-text-link:hover {
+  color: var(--icis-accent-hover);
+}
+
+/* ==========================================================================
+   BAND 1: HERO (#ffffff)
+   ========================================================================== */
+.icis-page .icis-hero-band {
+  padding: var(--icis-space-6) 0 var(--icis-space-8);
+  background: var(--icis-bg-1);
+  border-bottom: 1px solid var(--icis-line);
+}
+
+.icis-page .icis-hero-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--icis-space-4);
+  margin-bottom: var(--icis-space-5);
+}
+
+.icis-page .icis-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--icis-space-2);
+  margin: 0;
+  font-size: var(--icis-text-sm);
+  color: var(--icis-fg-3);
+}
+
+.icis-page .icis-breadcrumb a {
+  color: var(--icis-fg-3);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.icis-page .icis-breadcrumb a:hover {
+  color: var(--icis-ink);
+}
+
+.icis-page .icis-breadcrumb-current {
+  color: var(--icis-ink);
+  font-weight: 500;
+}
+
+.icis-page .icis-page-jump-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--icis-space-1);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.icis-page .icis-page-jump-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 var(--icis-space-2);
+  font-size: var(--icis-text-sm);
+  color: var(--icis-fg-2);
+  text-decoration: none;
+  border-radius: var(--icis-r-sm);
+  transition: color 140ms ease, background 140ms ease;
+  white-space: nowrap;
+}
+
+.icis-page .icis-page-jump-nav a:hover {
+  color: var(--icis-fg-1);
+  background: var(--icis-bg-2);
+}
+
+.icis-page .icis-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+  column-gap: var(--icis-space-10);
+  row-gap: 0;
+  align-items: center;
+}
+
+.icis-page .icis-hero-grid > * {
+  min-width: 0;
+}
+
+.icis-page .icis-hero-grid > .icis-stamp-strip {
+  grid-column: 1 / -1;
+}
+
+.icis-page .icis-hero-title {
+  margin: 0 0 var(--icis-space-4);
+  font-size: var(--icis-text-hero);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+  color: var(--icis-fg-1);
+}
+
+.icis-page .icis-hero-lead {
+  margin: 0 0 var(--icis-space-6);
+  font-size: var(--icis-text-md);
+  line-height: 1.52;
+  color: var(--icis-fg-2);
+  max-width: 50ch;
+  text-wrap: pretty;
+}
+
+.icis-page .icis-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--icis-space-3);
+}
+
+.icis-page .icis-hero-primary-cta {
+  min-height: 48px;
+  padding: 0 var(--icis-space-6);
+  font-size: var(--icis-text-md);
+}
+
+.icis-page .icis-hero-actions .icis-btn-ghost {
+  min-height: 48px;
+}
+
+/* Hero Right-Hand Original Apple Proof Card (single flat hairline card, zero card-in-card nesting) */
+.icis-page .icis-proof-stage {
+  background: #ffffff;
+  border: 1px solid var(--icis-line);
+  border-radius: var(--icis-r-lg);
+  overflow: hidden;
+  width: 100%;
+  box-shadow: var(--icis-shadow-card);
+}
+
+.icis-page .icis-proof-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--icis-space-3);
+  padding: var(--icis-space-3) var(--icis-space-5);
+  background: var(--icis-bg-2);
+  border-bottom: 1px solid var(--icis-line);
+  flex-wrap: wrap;
+}
+
+.icis-page .icis-proof-title {
+  margin: 0;
+  font-size: var(--icis-text-sm);
+  font-weight: 600;
+  color: var(--icis-fg-1);
+}
+
+.icis-page .icis-proof-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--icis-space-2);
+  padding: var(--icis-space-1) var(--icis-space-3);
+  border-radius: var(--icis-r-pill);
+  background: var(--icis-accent-soft);
+  font-size: var(--icis-text-xs);
+  font-weight: 600;
+  color: var(--icis-accent);
+}
+
+.icis-page .icis-proof-pill-dot,
+.icis-page .icis-proof-pill-dot:empty {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--icis-accent);
+  flex-shrink: 0;
+}
+
+.icis-page .icis-proof-table-wrap {
+  background: #ffffff;
+}
+
+.icis-page .icis-proof-grid-head,
+.icis-page .icis-proof-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: stretch;
+}
+
+.icis-page .icis-proof-grid-head {
+  background: var(--icis-bg-2);
+  border-bottom: 1px solid var(--icis-line);
+}
+
+.icis-page .icis-proof-col-tag {
+  padding: 8px 14px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--icis-fg-3);
+  line-height: 1.25;
+  display: flex;
+  align-items: center;
+}
+
+.icis-page .icis-proof-col-tag.is-original {
+  background: var(--icis-accent-soft);
+  color: var(--icis-accent);
+  border-left: 1px solid var(--icis-accent-line);
+  border-right: 1px solid var(--icis-accent-line);
+  font-weight: 600;
+}
+
+.icis-page .icis-proof-row {
+  border-bottom: 1px solid var(--icis-line);
+}
+
+.icis-page .icis-proof-row:last-child {
+  border-bottom: 0;
+}
+
+.icis-page .icis-proof-spec {
+  padding: 9px 14px;
+  font-size: var(--icis-text-xs);
+  font-weight: 600;
+  color: var(--icis-fg-1);
+  line-height: 1.3;
+  display: flex;
+  align-items: center;
+}
+
+.icis-page .icis-proof-cell {
+  padding: 9px 14px;
+  font-size: var(--icis-text-xs);
+  line-height: 1.3;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.icis-page .icis-proof-cell.is-original {
+  background: var(--icis-accent-soft);
+  border-left: 1px solid var(--icis-accent-line);
+  border-right: 1px solid var(--icis-accent-line);
+  color: var(--icis-accent);
+  font-weight: 600;
+}
+
+.icis-page .icis-proof-cell.is-copy {
+  color: var(--icis-fg-3);
+}
+
+.icis-page .icis-proof-cell.is-tier2 {
+  color: var(--icis-fg-1);
+  font-weight: 500;
+}
+
+.icis-page .icis-proof-mark {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.icis-page .icis-proof-mark.is-win {
+  background: var(--icis-accent);
+  color: #ffffff;
+}
+
+.icis-page .icis-proof-mark.is-fair {
+  background: var(--icis-line);
+  color: var(--icis-fg-1);
+}
+
+.icis-page .icis-proof-mark.is-no {
+  background: var(--icis-line);
+  color: var(--icis-fg-3);
+}
+
+.icis-page .icis-proof-caption {
+  margin: 0;
+  padding: var(--icis-space-3) var(--icis-space-5);
+  background: var(--icis-bg-2);
+  border-top: 1px solid var(--icis-line);
+  font-size: var(--icis-text-xs);
+  color: var(--icis-fg-2);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--icis-space-2);
+  line-height: 1.45;
+}
+
+.icis-page .icis-caption-swatch,
+.icis-page .icis-caption-swatch:empty {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-top: 4px;
+  border-radius: 2px;
+  background: var(--icis-accent);
+  flex-shrink: 0;
+}
+
+/* Four Proof Stamps */
+.icis-page .icis-stamp-strip {
+  margin: var(--icis-space-6) 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--icis-bg-1);
+  border: 1px solid var(--icis-line);
+  border-radius: var(--icis-r-lg);
+  overflow: hidden;
+  box-shadow: var(--icis-shadow-card);
+}
+
+.icis-page .icis-stamp-cell {
+  padding: var(--icis-space-4) var(--icis-space-5);
+  border-right: 1px solid var(--icis-line);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--icis-space-1);
+  min-width: 0;
+}
+
+.icis-page .icis-stamp-cell:last-child {
+  border-right: 0;
+}
+
+.icis-page .icis-stamp-link {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--icis-space-1);
+  text-decoration: none;
+  height: 100%;
+}
+
+.icis-page .icis-stamp-link:hover .icis-stamp-figure {
+  color: var(--icis-accent);
+}
+
+.icis-page .icis-stamp-figure-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--icis-space-2);
+  min-width: 0;
+}
+
+.icis-page .icis-stamp-g-mark {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.icis-page .icis-stamp-figure {
+  font-size: var(--icis-text-xl);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: var(--icis-fg-1);
+  transition: color 140ms ease;
+  white-space: nowrap;
+}
+
+.icis-page .icis-stamp-label {
+  font-size: var(--icis-text-sm);
+  color: var(--icis-fg-2);
+  line-height: 1.35;
+}
+
+/* ==========================================================================
+   SHARED SECTION RHYTHM
+   ========================================================================== */
+.icis-page .icis-section {
+  padding: var(--icis-space-12) 0;
+  background: var(--icis-bg-1);
+  border-bottom: 1px solid var(--icis-line);
+}
+
+.icis-page .icis-section-compact {
+  padding: var(--icis-space-8) 0;
+}
+
+.icis-page .icis-section-soft {
+  background: var(--icis-bg-2);
+}
+
+.icis-page .icis-section-dark {
+  background: var(--icis-ink);
+  color: #ffffff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.icis-page .icis-section-head {
+  max-width: 720px;
+  margin-bottom: var(--icis-space-6);
+}
+
+.icis-page .icis-section-title {
+  margin: 0 0 var(--icis-space-2);
+  font-size: var(--icis-text-2xl);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  color: var(--icis-fg-1);
+}
+
+.icis-page .icis-section-dark .icis-section-title {
+  color: #ffffff;
+}
+
+.icis-page .icis-section-lead {
+  margin: 0;
+  font-size: var(--icis-text-md);
+  color: var(--icis-fg-2);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+/* ==========================================================================
+   BAND 2: GOOGLE REVIEWS (#fafafa)
+   ========================================================================== */
+.icis-page .icis-reviews-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--icis-space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--icis-space-5);
+}
+
+.icis-page .icis-reviews-head-main {
+  display: flex;
+  align-items: center;
+  gap: var(--icis-space-3);
+  min-width: 0;
+}
+
+.icis-page .icis-reviews-head-main .icis-section-title {
+  margin: 0;
+}
+
+.icis-page .icis-reviews-g-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--icis-r-md);
+  background: #ffffff;
+  border: 1px solid var(--icis-line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.icis-page .icis-trustindex-slot {
+  width: 100%;
+  min-height: 200px;
+  overflow-x: clip;
+}
+
+.icis-page .icis-trustindex-slot.is-empty {
+  min-height: 0;
+}
+
+.icis-page .icis-trustindex-fallback {
+  margin: 0;
+  padding: var(--icis-space-3) 0;
+  font-size: var(--icis-text-md);
+  color: var(--icis-fg-2);
+}
+
+.icis-page #google-reviews .ti-widget,
+.icis-page #google-reviews .ti-widget * {
+  font-family: var(--icis-font-sans) !important;
+}
+
+.icis-page #google-reviews .ti-widget .ti-widget-header,
+.icis-page #google-reviews .ti-widget .ti-header {
+  display: none !important;
+}
+
+.icis-page #google-reviews .ti-widget .ti-widget-container {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+.icis-page #google-reviews .ti-widget .ti-review-item > .ti-inner {
+  background: #ffffff !important;
+  border: 1px solid var(--icis-line) !important;
+  border-radius: var(--icis-r-lg) !important;
+  box-shadow: none !important;
+  padding: var(--icis-space-5) !important;
+}
+
+.icis-page #google-reviews .ti-widget .ti-name {
+  font-size: var(--icis-text-sm) !important;
+  font-weight: 600 !important;
+  color: var(--icis-fg-1) !important;
+}
+
+.icis-page #google-reviews .ti-widget .ti-date {
+  font-size: var(--icis-text-xs) !important;
+  color: var(--icis-fg-3) !important;
+}
+
+.icis-page #google-reviews .ti-widget .ti-review-content {
+  font-size: var(--icis-text-sm) !important;
+  line-height: 1.55 !important;
+  color: var(--icis-fg-2) !important;
+}
+
+.icis-page #google-reviews .ti-widget .ti-read-more,
+.icis-page #google-reviews .ti-widget .ti-read-more span {
+  font-size: var(--icis-text-sm) !important;
+  font-weight: 500 !important;
+  color: var(--icis-accent) !important;
+  opacity: 1 !important;
+}
+
+/* ==========================================================================
+   BAND 3: STARTING PRICES BY IPHONE SERIES (#ffffff)
+   ========================================================================== */
+.icis-page .icis-series-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--icis-space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--icis-space-5);
+}
+
+.icis-page .icis-series-head .icis-section-title {
+  margin: 0;
+  font-size: var(--icis-text-xl);
+}
+
+.icis-page .icis-price-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--icis-space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
+
+.icis-page .icis-price-strip li {
+  min-width: 0;
+  display: flex;
+}
+
+.icis-page .icis-price-chip {
+  width: 100%;
+  min-height: 102px;
+  text-align: left;
+  padding: var(--icis-space-4);
+  border-radius: var(--icis-r-md);
+  border: 1px solid var(--icis-line-strong);
+  background: var(--icis-bg-2);
+  box-shadow: inset 0 1px 0 #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--icis-space-2);
+  text-decoration: none;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.icis-page .icis-price-chip:hover {
+  border-color: var(--icis-accent);
+  background: var(--icis-accent-soft);
+}
+
+.icis-page .icis-price-chip:hover .icis-chev-right {
+  transform: translateX(2px);
+  color: var(--icis-accent);
+}
+
+.icis-page .icis-price-chip-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--icis-space-2);
+}
+
+.icis-page .icis-price-chip-model {
+  font-size: var(--icis-text-sm);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--icis-fg-1);
+}
+
+.icis-page .icis-price-chip-top .icis-chev-right {
+  color: var(--icis-fg-3);
+}
+
+.icis-page .icis-price-chip-val {
+  font-size: var(--icis-text-xl);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--icis-fg-1);
+}
+
+.icis-page .icis-price-chip-sub {
+  font-size: var(--icis-text-xs);
+  color: var(--icis-fg-3);
+  line-height: 1.35;
+}
+
+.icis-page .icis-series-footer {
+  margin-top: var(--icis-space-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--icis-space-4);
+  flex-wrap: wrap;
+}
+
+.icis-page .icis-series-note {
+  margin: 0;
+  font-size: var(--icis-text-sm);
+  color: var(--icis-fg-2);
+  line-height: 1.5;
+  max-width: 70ch;
+}
+
+/* ==========================================================================
+   BAND 4: FULL-BLEED #f4f4f5 QUOTE WIZARD STRIPS (zero edits to wizard)
+   ========================================================================== */
+.icis-page .icis-wizard-intro-strip {
+  padding: var(--icis-space-8) 0 var(--icis-space-3);
+  background: var(--icis-bg-3);
+}
+
+.icis-page .icis-wizard-intro-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--icis-space-4);
+  flex-wrap: wrap;
+}
+
+.icis-page .icis-wizard-intro-line {
+  margin: 0;
+  font-size: var(--icis-text-sm);
+  color: var(--icis-fg-2);
+  line-height: 1.5;
+}
+
+.icis-page .icis-model-helper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--icis-space-2);
+  padding: 6px 12px;
+  border-radius: var(--icis-r-pill);
+  background: #ffffff;
+  border: 1px solid var(--icis-line);
+  font-size: var(--icis-text-xs);
+  color: var(--icis-fg-2);
+  flex-wrap: wrap;
+}
+
+.icis-page .icis-helper-path {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--icis-ink);
+}
+
+.icis-page .icis-wizard-outro-strip {
+  padding: var(--icis-space-3) 0 var(--icis-space-8);
+  background: var(--icis-bg-3);
+  border-bottom: 1px solid var(--icis-line);
+}
+
+.icis-page .icis-wizard-scroll-cue {
+  margin: 0;
+  padding-top: var(--icis-space-4);
+  border-top: 1px solid var(--icis-line);
+  font-size: var(--icis-text-sm);
+  color: var(--icis-fg-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--icis-space-2);
+  text-align: center;
+  flex-wrap: wrap;
+}
+
+/* ==========================================================================
+   BAND 5: COMPARISON TABLE (#ffffff)
+   ========================================================================== */
+.icis-page .icis-compare-card {
+  border: 1px solid var(--icis-line);
+  border-radius: var(--icis-r-lg);
+  background: #ffffff;
+  overflow: hidden;
+  box-shadow: var(--icis-shadow-card);
+}
+
+.icis-page .icis-compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.icis-page .icis-compare-table th,
+.icis-page .icis-compare-table td {
+  vertical-align: top;
+  text-align: left;
+  border-right: 1px solid var(--icis-line);
+  border-bottom: 1px solid var(--icis-line);
+}
+
+.icis-page .icis-compare-table th:last-child,
+.icis-page .icis-compare-table td:last-child {
+  border-right: 0;
+}
+
+.icis-page .icis-compare-table tbody tr:last-child th,
+.icis-page .icis-compare-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.icis-page .icis-cmp-corner {
+  width: 21%;
+  padding: var(--icis-space-5);
+  background: var(--icis-bg-2);
+  font-size: var(--icis-text-xs);
+  font-weight: 500;
+  color: var(--icis-fg-3);
+  vertical-align: bottom;
+}
+
+.icis-page .icis-cmp-th {
+  width: 25.5%;
+  padding: var(--icis-space-5);
+  background: #ffffff;
+}
+
+.icis-page .icis-cmp-th.is-win {
+  width: 28%;
+  background: var(--icis-accent-soft);
+  border-top: 2px solid var(--icis-accent);
+  border-bottom-color: var(--icis-accent-line);
+  border-right-color: var(--icis-accent-line);
+}
+
+.icis-page .icis-cmp-th-tag {
+  display: block;
+  font-size: var(--icis-text-xs);
+  font-weight: 500;
+  color: var(--icis-fg-3);
+  margin-bottom: var(--icis-space-1);
+}
+
+.icis-page .icis-cmp-th.is-win .icis-cmp-th-tag {
+  color: var(--icis-accent);
+}
+
+.icis-page .icis-cmp-th-name {
+  display: block;
+  font-size: var(--icis-text-md);
+  font-weight: 600;
+  color: var(--icis-fg-1);
+  line-height: 1.3;
+}
+
+.icis-page .icis-cmp-th.is-win .icis-cmp-th-name {
+  color: var(--icis-accent);
+}
+
+.icis-page .icis-cmp-name-short {
+  display: none;
+}
+
+.icis-page .icis-cmp-row-label {
+  padding: var(--icis-space-4) var(--icis-space-5);
+  background: var(--icis-bg-2);
+  font-size: var(--icis-text-sm);
+  font-weight: 600;
+  color: var(--icis-fg-1);
+  line-height: 1.35;
+}
+
+.icis-page .icis-cmp-td {
+  padding: var(--icis-space-4) var(--icis-space-5);
+  background: #ffffff;
+}
+
+.icis-page .icis-cmp-td.is-win {
+  background: var(--icis-accent-soft);
+  border-bottom-color: var(--icis-accent-line);
+  border-right-color: var(--icis-accent-line);
+}
+
+.icis-page .icis-cmp-val-row {
+  display: flex;
+  align-items: center;
+  gap: var(--icis-space-2);
+  margin-bottom: var(--icis-space-1);
+}
+
+.icis-page .icis-cmp-val {
+  display: block;
+  font-size: var(--icis-text-sm);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--icis-fg-1);
+  line-height: 1.3;
+}
+
+.icis-page .icis-cmp-td.is-win .icis-cmp-val {
+  color: var(--icis-accent);
+}
+
+.icis-page .icis-cmp-sub {
+  display: block;
+  font-size: var(--icis-text-xs);
+  color: var(--icis-fg-2);
+  line-height: 1.45;
+}
+
+.icis-page .icis-cmp-parts-mark {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.icis-page .icis-cmp-parts-mark.is-win {
+  background: var(--icis-accent);
+  color: #ffffff;
+}
+
+.icis-page .icis-cmp-parts-mark.is-fair {
+  background: var(--icis-line);
+  color: var(--icis-fg-1);
+}
+
+.icis-page .icis-cmp-parts-mark.is-no {
+  background: var(--icis-line);
+  color: var(--icis-fg-2);
+}
+
+.icis-page .icis-compare-footnote {
+  margin: var(--icis-space-4) 0 0;
+  font-size: var(--icis-text-sm);
+  color: var(--icis-fg-2);
+  line-height: 1.5;
+  max-width: 78ch;
+}
+
+/* Tier cross-link callout (Genuine page -> Soft OLED comparison hub) */
+.icis-page .icis-tier-callout {
+  margin-top: var(--icis-space-5);
+  padding: var(--icis-space-4) var(--icis-space-5);
+  background: var(--icis-bg-2);
+  border: 1px solid var(--icis-line);
+  border-radius: var(--icis-r-md);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--icis-space-4);
+  flex-wrap: wrap;
+}
+
+.icis-page .icis-tier-callout-copy {
+  margin: 0;
+  font-size: var(--icis-text-sm);
+  color: var(--icis-fg-2);
+  line-height: 1.5;
+}
+
+.icis-page .icis-tier-callout-copy strong {
+  color: var(--icis-fg-1);
+  font-weight: 600;
+}
+
+/* "Which screen should I choose?" 2-card helper (Comparison hub page) */
+.icis-page .icis-choose-wrap {
+  margin-top: var(--icis-space-8);
+}
+
+.icis-page .icis-choose-heading {
+  margin: 0 0 var(--icis-space-4);
+  font-size: var(--icis-text-xl);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--icis-fg-1);
+}
+
+.icis-page .icis-choose-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--icis-space-5);
+}
+
+.icis-page .icis-choose-card {
+  background: var(--icis-bg-2);
+  border: 1px solid var(--icis-line);
+  border-radius: var(--icis-r-lg);
+  padding: var(--icis-space-5) var(--icis-space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--icis-space-3);
+  box-shadow: var(--icis-shadow-card);
+  min-width: 0;
+}
+
+.icis-page .icis-choose-card.is-primary {
+  background: var(--icis-accent-soft);
+  border-color: var(--icis-accent-line);
+  border-top: 2px solid var(--icis-accent);
+}
+
+.icis-page .icis-choose-kicker {
+  font-family: var(--icis-font-mono) !important;
+  font-size: var(--icis-text-xs);
+  font-weight: 500;
+  color: var(--icis-fg-3);
+}
+
+.icis-page .icis-choose-card.is-primary .icis-choose-kicker {
+  color: var(--icis-accent);
+}
+
+.icis-page .icis-choose-card h3 {
+  margin: 0;
+  font-size: var(--icis-text-lg);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--icis-fg-1);
+}
+
+.icis-page .icis-choose-card p {
+  margin: 0;
+  font-size: var(--icis-text-sm);
+  color: var(--icis-fg-2);
+  line-height: 1.55;
+}
+
+.icis-page .icis-choose-points {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--icis-space-2);
+  font-size: var(--icis-text-sm);
+  color: var(--icis-fg-1);
+}
+
+.icis-page .icis-choose-points li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--icis-space-2);
+  line-height: 1.45;
+}
+
+.icis-page .icis-choose-card-foot {
+  margin-top: auto;
+  padding-top: var(--icis-space-3);
+  border-top: 1px solid var(--icis-line);
+}
+
+.icis-page .icis-choose-card.is-primary .icis-choose-card-foot {
+  border-top-color: var(--icis-accent-line);
+}
+
+/* ==========================================================================
+   BAND 6: 4-STEP PROCESS TIMELINE (#fafafa)
+   ========================================================================== */
+.icis-page .icis-timeline-head {
+  max-width: 760px;
+  margin-bottom: var(--icis-space-6);
+}
+
+.icis-page .icis-timeline-head h2 {
+  margin: 0;
+  font-size: var(--icis-text-xl);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  color: var(--icis-fg-1);
+}
+
+.icis-page .icis-timeline-rail-wrap {
+  position: relative;
+  background: var(--icis-bg-1);
+  border: 1px solid var(--icis-line);
+  border-radius: var(--icis-r-lg);
+  padding: var(--icis-space-6);
+  box-shadow: var(--icis-shadow-card);
+}
+
+.icis-page .icis-timeline-bracket-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--icis-space-6);
+  margin-bottom: var(--icis-space-3);
+  align-items: end;
+}
+
+.icis-page .icis-timeline-bracket {
+  grid-column: 2 / 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--icis-space-1);
+}
+
+.icis-page .icis-timeline-bracket-label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--icis-space-2);
+  flex-wrap: wrap;
+  justify-content: center;
+  text-align: center;
+}
+
+.icis-page .icis-timeline-bracket-val {
+  font-size: var(--icis-text-lg);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--icis-accent);
+  line-height: 1.2;
+}
+
+.icis-page .icis-timeline-bracket-sub {
+  font-size: var(--icis-text-xs);
+  color: var(--icis-accent);
+}
+
+.icis-page .icis-timeline-bracket-bar,
+.icis-page .icis-timeline-bracket-bar:empty {
+  display: block;
+  width: 100%;
+  height: 10px;
+  border-top: 2px solid var(--icis-accent);
+  border-left: 2px solid var(--icis-accent);
+  border-right: 2px solid var(--icis-accent);
+  border-radius: 3px 3px 0 0;
+}
+
+.icis-page .icis-timeline-steps {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--icis-space-6);
+}
+
+.icis-page .icis-timeline-steps::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 6px;
+  height: 1px;
+  background: var(--icis-line-strong);
+  z-index: 0;
+}
+
+.icis-page .icis-timeline-step {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--icis-space-2);
+  min-width: 0;
+}
+
+.icis-page .icis-timeline-node,
+.icis-page .icis-timeline-node:empty {
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--icis-ink);
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1px var(--icis-ink);
+  margin-bottom: var(--icis-space-2);
+}
+
+.icis-page .icis-timeline-step.is-workshop .icis-timeline-node {
+  background: var(--icis-accent);
+  box-shadow: 0 0 0 1px var(--icis-accent);
+}
+
+.icis-page .icis-timeline-step-title {
+  margin: 0;
+  font-size: var(--icis-text-md);
+  font-weight: 600;
+  color: var(--icis-fg-1);
+  line-height: 1.3;
+}
+
+.icis-page .icis-timeline-step.is-workshop .icis-timeline-step-title {
+  color: var(--icis-accent);
+}
+
+.icis-page .icis-timeline-step p {
+  margin: 0;
+  font-size: var(--icis-text-sm);
+  color: var(--icis-fg-2);
+  line-height: 1.45;
+}
+
+.icis-page .icis-timeline-mobile-badge {
+  display: none;
+}
+
+/* ==========================================================================
+   BAND 7: FITZROVIA WORKSHOP & 2-YEAR WARRANTY (#ffffff)
+   ========================================================================== */
+.icis-page .icis-workshop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--icis-space-6);
+  align-items: stretch;
+}
+
+.icis-page .icis-workshop-card {
+  background: var(--icis-bg-2);
+  border: 1px solid var(--icis-line);
+  border-radius: var(--icis-r-lg);
+  box-shadow: var(--icis-shadow-card);
+  padding: var(--icis-space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--icis-space-4);
+  min-width: 0;
+}
+
+.icis-page .icis-workshop-card h3 {
+  margin: var(--icis-space-1) 0 0;
+  font-size: var(--icis-text-xl);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--icis-fg-1);
+}
+
+.icis-page .icis-workshop-card-note {
+  margin: 0;
+  font-size: var(--icis-text-sm);
+  color: var(--icis-fg-2);
+  line-height: 1.5;
+}
+
+.icis-page .icis-hours-grid {
+  display: grid;
+  grid-template-columns: 108px 1fr;
+  gap: var(--icis-space-2) var(--icis-space-3);
+  font-size: var(--icis-text-sm);
+  color: var(--icis-fg-2);
+  padding: var(--icis-space-4) 0;
+  border-top: 1px solid var(--icis-line);
+  border-bottom: 1px solid var(--icis-line);
+}
+
+.icis-page .icis-hours-grid strong {
+  color: var(--icis-fg-1);
+  font-weight: 600;
+}
+
+.icis-page .icis-workshop-contact {
+  margin: auto 0 0;
+  padding-top: var(--icis-space-2);
+  font-size: var(--icis-text-sm);
+  color: var(--icis-fg-3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--icis-space-2) var(--icis-space-4);
+}
+
+.icis-page .icis-warranty-plate {
+  background: var(--icis-bg-3);
+  border: 1px solid var(--icis-line-strong);
+  border-radius: var(--icis-r-lg);
+  box-shadow: inset 0 1px 0 #ffffff;
+  padding: var(--icis-space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--icis-space-4);
+  min-width: 0;
+}
+
+.icis-page .icis-warranty-plate-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--icis-space-1);
+}
+
+.icis-page .icis-warranty-stamp {
+  margin: 0;
+  font-size: var(--icis-text-2xl);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: var(--icis-fg-1);
+}
+
+.icis-page .icis-warranty-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--icis-space-4);
+  padding-top: var(--icis-space-3);
+  border-top: 1px solid var(--icis-line-strong);
+}
+
+.icis-page .icis-warranty-group-label {
+  margin: 0 0 var(--icis-space-2);
+  font-size: var(--icis-text-xs);
+  font-weight: 500;
+  color: var(--icis-fg-3);
+}
+
+.icis-page .icis-warranty-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--icis-space-2);
+  font-size: var(--icis-text-sm);
+  color: var(--icis-fg-1);
+  line-height: 1.45;
+}
+
+.icis-page .icis-warranty-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--icis-space-2);
+}
+
+.icis-page .icis-warranty-list.is-excluded {
+  color: var(--icis-fg-2);
+}
+
+/* ==========================================================================
+   BAND 8: LIVE MODEL PRICES DIRECTORY (#fafafa)
+   ========================================================================== */
+.icis-page .icis-directory-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--icis-space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--icis-space-5);
+}
+
+.icis-page .icis-search-wrap {
+  position: relative;
+  flex: 1 1 320px;
+  max-width: 440px;
+}
+
+.icis-page .icis-search-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--icis-space-4);
+  border-radius: var(--icis-r-md);
+  border: 1px solid var(--icis-control-border);
+  background: #ffffff;
+  color: var(--icis-fg-1);
+  font-size: var(--icis-text-sm);
+  transition: border-color 140ms ease;
+}
+
+.icis-page .icis-search-input:focus-visible {
+  outline: 2px solid var(--icis-focus);
+  outline-offset: 1px;
+  border-color: var(--icis-focus);
+}
+
+.icis-page .icis-model-count {
+  font-size: var(--icis-text-xs);
+  color: var(--icis-fg-3);
+}
+
+.icis-page .icis-model-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--icis-space-3);
+}
+
+.icis-page .icis-model-item {
+  min-width: 0;
+  display: flex;
+}
+
+.icis-page .icis-model-item[hidden] {
+  display: none;
+}
+
+.icis-page .icis-model-link {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--icis-space-3);
+  padding: var(--icis-space-3) var(--icis-space-4);
+  min-height: 60px;
+  background: #ffffff;
+  border: 1px solid var(--icis-line);
+  border-radius: var(--icis-r-md);
+  text-decoration: none;
+  box-shadow: var(--icis-shadow-card);
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.icis-page .icis-model-link:hover {
+  border-color: var(--icis-accent);
+  background: var(--icis-accent-soft);
+}
+
+.icis-page .icis-model-link:hover .icis-chev-right {
+  transform: translateX(2px);
+  color: var(--icis-accent);
+}
+
+.icis-page .icis-model-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.icis-page .icis-model-name {
+  font-size: var(--icis-text-sm);
+  font-weight: 600;
+  color: var(--icis-fg-1);
+  line-height: 1.3;
+}
+
+.icis-page .icis-model-badge {
+  font-size: 11px;
+  color: var(--icis-fg-3);
+  line-height: 1.3;
+}
+
+.icis-page .icis-model-right {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--icis-space-2);
+  flex-shrink: 0;
+}
+
+.icis-page .icis-model-price {
+  font-size: var(--icis-text-md);
+  font-weight: 600;
+  color: var(--icis-fg-1);
+  white-space: nowrap;
+}
+
+.icis-page .icis-model-right .icis-chev-right {
+  color: var(--icis-fg-3);
+}
+
+.icis-page .icis-model-empty {
+  margin: var(--icis-space-4) 0 0;
+  padding: var(--icis-space-4);
+  background: #ffffff;
+  border: 1px solid var(--icis-line);
+  border-radius: var(--icis-r-md);
+  font-size: var(--icis-text-sm);
+  color: var(--icis-fg-2);
+}
+
+.icis-page .icis-model-empty[hidden] {
+  display: none;
+}
+
+.icis-page .icis-directory-footer {
+  margin-top: var(--icis-space-6);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--icis-space-4);
+  flex-wrap: wrap;
+}
+
+.icis-page .icis-directory-note {
+  margin: 0;
+  font-size: var(--icis-text-sm);
+  color: var(--icis-fg-2);
+}
+
+/* ==========================================================================
+   BAND 9: FAQS (#ffffff)
+   ========================================================================== */
+.icis-page .icis-faq-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--icis-line);
+}
+
+.icis-page .icis-faq-item {
+  border-bottom: 1px solid var(--icis-line);
+}
+
+.icis-page .icis-faq-btn {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  color: var(--icis-fg-1);
+  min-height: 60px;
+  padding: var(--icis-space-4) 0;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--icis-space-4);
+  font-size: var(--icis-text-md);
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: color 140ms ease;
+}
+
+.icis-page .icis-faq-btn:hover {
+  color: var(--icis-accent);
+}
+
+.icis-page .icis-faq-icon {
+  color: var(--icis-fg-3);
+}
+
+.icis-page .icis-faq-item.is-open .icis-faq-icon {
+  color: var(--icis-accent);
+}
+
+.icis-page .icis-faq-answer {
+  display: none;
+  padding: 0 0 var(--icis-space-5);
+  font-size: var(--icis-text-md);
+  line-height: 1.6;
+  color: var(--icis-fg-2);
+  max-width: 74ch;
+}
+
+.icis-page .icis-faq-item.is-open .icis-faq-answer {
+  display: block;
+}
+
+/* ==========================================================================
+   BAND 10: RELATED IPHONE REPAIRS (#fafafa)
+   ========================================================================== */
+.icis-page .icis-related-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--icis-space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--icis-space-4);
+}
+
+.icis-page .icis-related-head h2 {
+  margin: 0;
+  font-size: var(--icis-text-xl);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--icis-fg-1);
+}
+
+.icis-page .icis-related-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--icis-space-3);
+}
+
+.icis-page .icis-related-grid a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--icis-space-2);
+  min-height: 52px;
+  padding: 0 var(--icis-space-4);
+  border-radius: var(--icis-r-md);
+  border: 1px solid var(--icis-control-border);
+  background: #ffffff;
+  font-size: var(--icis-text-sm);
+  font-weight: 500;
+  color: var(--icis-fg-1);
+  text-decoration: none;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.icis-page .icis-related-grid a:hover {
+  border-color: var(--icis-accent);
+  background: var(--icis-accent-soft);
+}
+
+.icis-page .icis-related-grid .icis-chev-right {
+  color: var(--icis-fg-3);
+}
+
+/* ==========================================================================
+   BAND 11: DARK CLOSING CTA (#111827)
+   ========================================================================== */
+.icis-page .icis-closing-cta-band {
+  display: flex;
+  flex-direction: column;
+  gap: var(--icis-space-6);
+}
+
+.icis-page .icis-closing-cta-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--icis-space-6);
+  flex-wrap: wrap;
+}
+
+.icis-page .icis-closing-cta-top h2 {
+  margin: 0;
+  font-size: var(--icis-text-xl);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+}
+
+.icis-page .icis-closing-stamps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--icis-space-4);
+}
+
+.icis-page .icis-closing-stamp {
+  padding: var(--icis-space-4) var(--icis-space-5);
+  border-radius: var(--icis-r-md);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: var(--icis-space-1);
+}
+
+.icis-page .icis-closing-stamp-val {
+  font-size: var(--icis-text-xl);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+  line-height: 1.2;
+}
+
+.icis-page .icis-closing-stamp-sub {
+  font-size: var(--icis-text-sm);
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* Mobile Docked Bottom CTA Bar (<= 768px only) */
+.icis-page .icis-mobile-sticky-bar {
+  display: none;
+}
+
+/* ==========================================================================
+   RESPONSIVE: TABLET (<= 1024px)
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .icis-page .icis-page-jump-nav {
+    display: none;
+  }
+
+  .icis-page .icis-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--icis-space-6);
+  }
+
+  .icis-page .icis-hero-title {
+    font-size: var(--icis-text-3xl);
+  }
+
+  .icis-page .icis-price-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .icis-page .icis-model-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .icis-page .icis-related-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ==========================================================================
+   RESPONSIVE: MOBILE / SMALL TABLET (<= 768px)
+   ========================================================================== */
+@media (max-width: 768px) {
+  .icis-page .icis-stamp-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .icis-page .icis-stamp-cell {
+    border-bottom: 1px solid var(--icis-line);
+  }
+
+  .icis-page .icis-stamp-cell:nth-child(2n) {
+    border-right: 0;
+  }
+
+  .icis-page .icis-stamp-cell:nth-last-child(-n+2) {
+    border-bottom: 0;
+  }
+
+  .icis-page .icis-workshop-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .icis-page .icis-choose-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .icis-page .icis-timeline-bracket-grid {
+    display: none;
+  }
+
+  .icis-page .icis-timeline-steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--icis-space-5);
+    padding-left: var(--icis-space-6);
+  }
+
+  .icis-page .icis-timeline-steps::before {
+    left: 5px;
+    right: auto;
+    top: 8px;
+    bottom: 8px;
+    width: 1px;
+    height: auto;
+  }
+
+  .icis-page .icis-timeline-node,
+  .icis-page .icis-timeline-node:empty {
+    position: absolute;
+    left: calc(var(--icis-space-6) * -1);
+    top: 4px;
+    margin: 0;
+  }
+
+  .icis-page .icis-timeline-mobile-badge {
+    display: inline-block;
+    align-self: flex-start;
+    padding: 2px 8px;
+    border-radius: var(--icis-r-pill);
+    background: var(--icis-accent-soft);
+    color: var(--icis-accent);
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .icis-page .icis-closing-stamps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--icis-space-2);
+  }
+
+  .icis-page .icis-closing-stamp {
+    display: grid;
+    grid-template-columns: 152px minmax(0, 1fr);
+    align-items: baseline;
+    gap: var(--icis-space-3);
+    padding: var(--icis-space-3) var(--icis-space-4);
+  }
+
+  .icis-page .icis-closing-stamp-val {
+    font-size: var(--icis-text-md);
+    white-space: nowrap;
+  }
+
+  .icis-page .icis-closing-cta-top .icis-btn-white {
+    width: 100%;
+  }
+
+  .icis-page .icis-mobile-sticky-bar {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 45;
+    padding: 10px var(--icis-space-4) calc(10px + env(safe-area-inset-bottom, 0px));
+    background: #ffffff;
+    border-top: 1px solid var(--icis-line);
+    box-shadow: var(--icis-shadow-bar);
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--icis-space-3);
+    transform: translateY(110%);
+    transition: transform 180ms ease-out;
+  }
+
+  .icis-page .icis-mobile-sticky-bar.is-visible {
+    transform: translateY(0);
+  }
+
+  .icis-page .icis-mobile-sticky-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .icis-page .icis-mobile-sticky-price {
+    font-size: var(--icis-text-sm);
+    font-weight: 600;
+    color: var(--icis-fg-1);
+    line-height: 1.2;
+  }
+
+  .icis-page .icis-mobile-sticky-sub {
+    font-size: var(--icis-text-xs);
+    color: var(--icis-fg-3);
+    line-height: 1.3;
+  }
+}
+
+/* ==========================================================================
+   RESPONSIVE: SMALL MOBILE (<= 600px)
+   ========================================================================== */
+@media (max-width: 600px) {
+  .icis-page .icis-container {
+    padding: 0 var(--icis-space-4);
+  }
+
+  .icis-page .icis-hero-band {
+    padding: var(--icis-space-4) 0 var(--icis-space-6);
+  }
+
+  .icis-page .icis-hero-top-row {
+    margin-bottom: var(--icis-space-3);
+  }
+
+  .icis-page .icis-breadcrumb {
+    font-size: var(--icis-text-xs);
+  }
+
+  .icis-page .icis-hero-title {
+    font-size: var(--icis-text-2xl);
+    margin-bottom: var(--icis-space-3);
+  }
+
+  .icis-page .icis-hero-lead {
+    font-size: var(--icis-text-md);
+    margin-bottom: var(--icis-space-4);
+    line-height: 1.45;
+  }
+
+  .icis-page .icis-hero-actions {
+    width: 100%;
+    gap: var(--icis-space-2);
+  }
+
+  .icis-page .icis-hero-actions .icis-btn-dark,
+  .icis-page .icis-hero-actions .icis-btn-ghost {
+    flex: 1 1 auto;
+    padding: 0 var(--icis-space-3);
+  }
+
+  .icis-page .icis-proof-stage {
+    padding: 0;
+  }
+
+  .icis-page .icis-proof-header,
+  .icis-page .icis-proof-caption {
+    padding: var(--icis-space-3);
+  }
+
+  .icis-page .icis-proof-col-tag,
+  .icis-page .icis-proof-spec,
+  .icis-page .icis-proof-cell {
+    padding: 8px 8px;
+    font-size: 11px;
+  }
+
+  .icis-page .icis-proof-mark {
+    display: none;
+  }
+
+  .icis-page .icis-stamp-strip {
+    grid-auto-rows: 1fr;
+  }
+
+  .icis-page .icis-stamp-cell {
+    padding: var(--icis-space-3);
+    min-height: 76px;
+    justify-content: flex-start;
+  }
+
+  .icis-page .icis-stamp-link {
+    justify-content: flex-start;
+  }
+
+  .icis-page .icis-stamp-figure {
+    font-size: var(--icis-text-lg);
+    white-space: nowrap;
+  }
+
+  .icis-page .icis-stamp-g-mark {
+    width: 18px;
+    height: 18px;
+  }
+
+  .icis-page .icis-stamp-label {
+    font-size: var(--icis-text-xs);
+    text-wrap: balance;
+  }
+
+  .icis-page .icis-section {
+    padding: var(--icis-space-8) 0;
+  }
+
+  .icis-page .icis-section-compact {
+    padding: var(--icis-space-6) 0;
+  }
+
+  .icis-page .icis-section-title {
+    font-size: var(--icis-text-xl);
+  }
+
+  .icis-page .icis-price-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--icis-space-2);
+  }
+
+  .icis-page .icis-price-strip li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .icis-page .icis-price-chip {
+    min-height: 84px;
+    padding: var(--icis-space-3);
+  }
+
+  .icis-page .icis-price-chip-val {
+    font-size: var(--icis-text-lg);
+  }
+
+  /* Parallel 3-column comparison table with full-width row labels on mobile */
+  .icis-page .icis-compare-table,
+  .icis-page .icis-compare-table thead,
+  .icis-page .icis-compare-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .icis-page .icis-compare-table thead tr,
+  .icis-page .icis-compare-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .icis-page .icis-cmp-corner {
+    display: none;
+  }
+
+  .icis-page .icis-cmp-th,
+  .icis-page .icis-cmp-th.is-win {
+    width: auto;
+    min-width: 0;
+    padding: 10px 7px;
+  }
+
+  .icis-page .icis-cmp-th-tag {
+    font-size: 10px;
+    margin-bottom: 2px;
+  }
+
+  .icis-page .icis-cmp-th-name {
+    font-size: 12px;
+    line-height: 1.25;
+  }
+
+  .icis-page .icis-cmp-name-full {
+    display: none;
+  }
+
+  .icis-page .icis-cmp-name-short {
+    display: inline;
+  }
+
+  .icis-page .icis-cmp-row-label {
+    grid-column: 1 / -1;
+    width: 100%;
+    padding: 7px 10px;
+    border-right: 0;
+    border-bottom: 1px solid var(--icis-line);
+    font-family: var(--icis-font-mono) !important;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--icis-fg-2);
+    background: var(--icis-bg-2);
+  }
+
+  .icis-page .icis-compare-table tbody tr:last-child th.icis-cmp-row-label {
+    border-bottom: 1px solid var(--icis-line);
+  }
+
+  .icis-page .icis-cmp-td {
+    width: auto;
+    min-width: 0;
+    padding: 10px 7px;
+    overflow-wrap: break-word;
+  }
+
+  .icis-page .icis-cmp-parts-mark {
+    display: none;
+  }
+
+  .icis-page .icis-cmp-val-row {
+    display: block;
+    margin-bottom: 3px;
+  }
+
+  .icis-page .icis-cmp-val {
+    font-size: 12px;
+    line-height: 1.25;
+  }
+
+  .icis-page .icis-cmp-sub {
+    font-size: 11px;
+    line-height: 1.38;
+  }
+
+  .icis-page .icis-model-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .icis-page .icis-related-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .icis-page .icis-workshop-card,
+  .icis-page .icis-warranty-plate {
+    padding: var(--icis-space-4);
+  }
+
+  .icis-page .icis-faq-btn {
+    min-height: 52px;
+    padding: var(--icis-space-3) 0;
+  }
+
+  .icis-page .icis-faq-answer {
+    padding: 0 0 var(--icis-space-4);
+  }
+
+  .icis-page .icis-wizard-intro-strip {
+    padding: var(--icis-space-6) 0 var(--icis-space-3);
+  }
+
+  .icis-page .icis-wizard-outro-strip {
+    padding: var(--icis-space-3) 0 var(--icis-space-6);
+  }
+}
+
+@media (max-width: 396px) {
+  .icis-page .icis-stamp-cell {
+    padding: var(--icis-space-3) 10px;
+  }
+
+  .icis-page .icis-stamp-figure {
+    font-size: var(--icis-text-md);
+  }
+
+  .icis-page .icis-hero-primary-cta {
+    font-size: var(--icis-text-sm);
+  }
+}

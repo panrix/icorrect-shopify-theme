@@ -113,10 +113,30 @@ engine.registerTag('style', {
     emitter.write('</style>');
   },
 });
+engine.registerTag('paginate', {
+  parse(tagToken, remainTokens) {
+    this.templates = [];
+    this.liquid.parser
+      .parseStream(remainTokens)
+      .on('template', (tpl) => this.templates.push(tpl))
+      .on('tag:endpaginate', function () { this.stop(); })
+      .on('end', () => { throw new Error('unclosed paginate tag'); })
+      .start();
+  },
+  *render(ctx, emitter) {
+    yield this.liquid.renderer.renderTemplates(this.templates, ctx, emitter);
+  },
+});
 engine.registerFilter('asset_url', (v) => '/assets/' + v);
 engine.registerFilter('stylesheet_tag', (v) => `<link rel="stylesheet" href="${v}">`);
 engine.registerFilter('json', (v) => JSON.stringify(v === undefined ? null : v));
 engine.registerFilter('money_without_currency', (v) => v);
+engine.registerFilter('money_without_trailing_zeros', (v) => {
+  const num = Number(v);
+  if (Number.isNaN(num)) return String(v || '');
+  const gbp = num / 100;
+  return Number.isInteger(gbp) ? `£${gbp}` : `£${gbp.toFixed(2)}`;
+});
 engine.registerFilter('payment_type_svg_tag', () => read('scripts/preview/klarna.svg'));
 engine.registerFilter('image_url', (v) => (v ? String(v) : ''));
 const stripSchema = (s) => s.replace(/\{%-?\s*schema\s*-?%\}[\s\S]*?\{%-?\s*endschema\s*-?%\}/, '');
@@ -381,6 +401,109 @@ ${cartShim}
 </head><body>${banner('MacBook Screen Repair - Full Page (Quote Wizard at Section 4)')}<main class="ico11-preview-main">${parts.join('\n')}</main></body></html>`);
 }
 
+/* ICO-217b: Full iPhone Screen Repair Collection Pages (rendered from real Liquid templates & catalogue) */
+{
+  const iphoneScreenProducts = [];
+  for (const m of Object.values(cat.models || {})) {
+    if (m.device !== 'iphone' || !m.repairs || !m.repairs.screen) continue;
+    const r = m.repairs.screen;
+    iphoneScreenProducts.push({
+      id: r.variantId,
+      title: r.title,
+      handle: r.handle,
+      url: `/products/${r.handle}`,
+      price: Math.round(Number(r.price) * 100),
+      modelName: m.name,
+    });
+  }
+  const seriesOrder = (name) => {
+    const m = String(name || '').match(/iPhone (\d+)/i);
+    if (m) return 100 - parseInt(m[1], 10);
+    if (/iPhone Air/i.test(name)) return 82;
+    if (/iPhone SE/i.test(name)) return 91;
+    if (/iPhone X/i.test(name)) return 92;
+    return 99;
+  };
+  iphoneScreenProducts.sort((a, b) => {
+    const d = seriesOrder(a.modelName) - seriesOrder(b.modelName);
+    if (d !== 0) return d;
+    return a.modelName.localeCompare(b.modelName);
+  });
+
+  async function renderIphoneScreenPage(outFile, pageTitle, collectionHandle, collectionTitle, templateFile) {
+    const tpl = JSON.parse(read(templateFile));
+    const collectionCtx = {
+      handle: collectionHandle,
+      title: collectionTitle,
+      products_count: iphoneScreenProducts.length,
+      products: iphoneScreenProducts,
+      metafields: { custom: { wizard_device: 'iphone', wizard_fault: 'screen' } },
+    };
+    const routesCtx = { root_url: '/', collections_url: '/collections' };
+    const parts = [];
+    for (const id of tpl.order || []) {
+      const sec = tpl.sections[id];
+      if (!sec || sec.disabled) continue;
+      const blocks = (sec.block_order || []).map((bid) => ({
+        id: bid,
+        type: sec.blocks[bid].type,
+        settings: sec.blocks[bid].settings || {},
+        shopify_attributes: '',
+      }));
+      if (sec.type === 'quote-wizard') {
+        const wizardHtml = await engine.parseAndRender(source, {
+          ...baseContext,
+          template: { name: 'collection' },
+          request: { page_type: 'collection' },
+          collection: collectionCtx,
+          routes: routesCtx,
+          section: { id, settings: { ...baseContext.section.settings, ...(sec.settings || {}) }, blocks },
+        });
+        parts.push(`<div class="shopify-section">${wizardHtml}</div>`);
+      } else {
+        const secSrc = stripSchema(read(`sections/${sec.type}.liquid`));
+        const secHtml = await engine.parseAndRender(secSrc, {
+          ...baseContext,
+          template: { name: 'collection' },
+          request: { page_type: 'collection' },
+          collection: collectionCtx,
+          routes: routesCtx,
+          section: { id, settings: sec.settings || {}, blocks },
+        });
+        parts.push(`<div class="shopify-section icis-section-wrap">${secHtml}</div>`);
+      }
+    }
+
+    write(outFile, `<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>${pageTitle} | iCorrect</title>
+<link rel="stylesheet" href="/assets/ic-brand.css">
+${pageCss}
+<style>
+body{margin:0;background:#ffffff;color:#111827;font-family:"Geist",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+main.icis-preview-main{max-width:none;margin:0;padding:0}
+</style>
+${cartShim}
+</head><body>${banner(collectionTitle)}<main class="icis-preview-main">${parts.join('\n')}</main></body></html>`);
+  }
+
+  await renderIphoneScreenPage(
+    'iphone-genuine-screen/index.html',
+    'Original Apple iPhone Screen Repair Prices',
+    'iphone-genuine-screen-repair-prices',
+    'Original Apple iPhone Screen Repair',
+    'templates/collection.iphone-genuine-screen-repair.json'
+  );
+  await renderIphoneScreenPage(
+    'iphone-screen/index.html',
+    'iPhone Screen Repair Prices (Original Apple & Vetted Soft OLED)',
+    'iphone-screen-repair-prices',
+    'iPhone Screen Repair Prices',
+    'templates/collection.iphone-screens.json'
+  );
+}
+
 /* Preview: All 5 Redesigned 3-Video Panels rendered directly from Liquid sections */
 const videoDemos = [
   {
@@ -505,6 +628,8 @@ write('index.html', `<!doctype html><html lang="en-GB"><head><meta charset="utf-
 <body>${banner('Start')}<div class="pv-wrap"><h1>iCorrect Preview</h1>
 <p>Branch <b>${branch}</b>${sha ? ' at ' + sha : ''}.</p>
 <div class="pv-links">
+  <a href="/iphone-genuine-screen/">iPhone Original Apple Screen Repair (/collections/iphone-genuine-screen-repair-prices)</a>
+  <a href="/iphone-screen/">iPhone Screen Repair Prices - Original vs Soft OLED (/collections/iphone-screen-repair-prices)</a>
   <a href="/macbook-liquid-damage/">MacBook Liquid Damage Repair</a>
   <a href="/macbook-logic-board-repair/">MacBook Logic Board &amp; No Power Repair</a>
   <a href="/macbook-screen-full/">MacBook Screen Repair - Full Page (Quote Wizard moved to Section 4)</a>
