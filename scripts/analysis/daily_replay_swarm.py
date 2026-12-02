@@ -262,7 +262,7 @@ def redact_payload(obj):
 def sanitise_plain_english(text):
     """Guarantee plain-English copy: no PII, no ASCII arrows, no em/en dashes."""
     cleaned = redact_pii(text)
-    cleaned = cleaned.replace("->", "to")
+    cleaned = re.sub(r"\s*->\s*", " to ", cleaned)
     cleaned = EM_EN_DASH_RE.sub("-", cleaned)
     return cleaned
 
@@ -619,7 +619,13 @@ def unpack_blob_v2_bytes(raw_bytes):
         and isinstance(e.get("data"), dict)
         and e["data"].get("source") == 3
     ]
-    max_scroll_y = max((e["data"].get("y") or 0 for e in scrolls), default=0)
+    scroll_ys = [
+        y
+        for e in scrolls
+        for y in (e["data"].get("y"),)
+        if not isinstance(y, bool) and isinstance(y, (int, float))
+    ]
+    max_scroll_y = max(scroll_ys, default=0)
 
     stats = {
         "window_count": len(windows),
@@ -660,7 +666,20 @@ RRWEB_SKIP_TEXT_KEYS = frozenset({
 
 RRWEB_URL_KEYS = frozenset({"href", "url", "currentUrl"})
 RRWEB_INPUT_TAGS = frozenset({"input", "textarea"})
-RRWEB_SENSITIVE_ATTR_KEYS = frozenset({"value", "data-email", "data-phone", "data-postcode", "data-address", "data-name"})
+RRWEB_STYLE_TAGS = frozenset({"style"})
+RRWEB_MASK_ATTR_KEYS = frozenset({
+    "value", "placeholder", "title", "alt", "aria-label",
+    "data-email", "data-phone", "data-postcode", "data-address", "data-name",
+})
+RRWEB_ALLOWED_URL_HOSTS = frozenset({"icorrect.co.uk", "www.icorrect.co.uk", "cdn.shopify.com"})
+RRWEB_MASK_WORD_RE = re.compile(r"[A-Za-z0-9]")
+
+
+def _mask_rrweb_visible_text(text):
+    """Mask arbitrary visible DOM text fail-closed while preserving whitespace/layout shape."""
+    if not text:
+        return ""
+    return RRWEB_MASK_WORD_RE.sub("*", str(text))
 
 
 def scrub_rrweb_text(text):
@@ -693,7 +712,10 @@ def _strip_netloc_credentials(parts):
 
 
 def scrub_rrweb_url(raw_url, strip_query=False):
-    """Scrub URL credentials and PII from URLs inside rrweb events while preserving safe assets."""
+    """
+    Constrain recorded URLs to approved storefront/CDN origins, strip URL
+    credentials, and redact PII or non-approved paths before writing/rendering.
+    """
     if not raw_url:
         return ""
     val = str(raw_url).strip()
@@ -705,86 +727,81 @@ def scrub_rrweb_url(raw_url, strip_query=False):
     try:
         parts = urllib.parse.urlsplit(val)
     except Exception:
-        return scrub_rrweb_text(val)
+        return ""
 
+    host = (parts.hostname or "").lower()
     clean_netloc = _strip_netloc_credentials(parts)
 
-    if strip_query:
-        clean_path = normalise_path(parts.path) if parts.path else "/"
-        if parts.scheme and clean_netloc:
-            return urllib.parse.urlunsplit((parts.scheme, clean_netloc, clean_path, "", ""))
-        return clean_path
+    if parts.scheme and parts.scheme.lower() not in ("http", "https"):
+        return ""
 
-    # Preserve non-PII asset URLs (e.g. Shopify CDN ?v=...) while stripping credentials & PII
-    path_segs = parts.path.split("/") if parts.path else []
-    clean_segs = []
-    for seg in path_segs:
-        if not seg:
-            clean_segs.append("")
-            continue
-        decoded = safe_unquote(seg)
-        if "@" in decoded or EMAIL_RE.search(decoded) or UK_POSTCODE_RE.search(decoded) or PHONE_RE.search(decoded):
-            clean_segs.append("[redacted]")
-        else:
-            clean_segs.append(scrub_rrweb_text(seg))
-    clean_path = "/".join(clean_segs)
+    if host and host not in RRWEB_ALLOWED_URL_HOSTS:
+        return "https://[external-origin]"
 
-    clean_query = ""
-    if parts.query:
-        q_pairs = urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
-        safe_pairs = []
-        for k, v in q_pairs:
-            k_dec = safe_unquote(k)
-            v_dec = safe_unquote(v)
-            if (
-                "@" in v_dec
-                or EMAIL_RE.search(v_dec)
-                or UK_POSTCODE_RE.search(v_dec)
-                or PHONE_RE.search(v_dec)
-                or STREET_ADDRESS_RE.search(v_dec)
-                or any(tok in k_dec.lower() for tok in ("email", "phone", "postcode", "name", "address", "user", "pass", "token"))
-            ):
-                safe_pairs.append((k, "[redacted]"))
+    if host == "cdn.shopify.com" and not strip_query:
+        path_segs = parts.path.split("/") if parts.path else []
+        clean_segs = []
+        for seg in path_segs:
+            if not seg:
+                clean_segs.append("")
+                continue
+            decoded = safe_unquote(seg)
+            if "@" in decoded or EMAIL_RE.search(decoded) or UK_POSTCODE_RE.search(decoded) or PHONE_RE.search(decoded):
+                clean_segs.append("[redacted]")
             else:
-                safe_pairs.append((k, scrub_rrweb_text(v)))
-        clean_query = urllib.parse.urlencode(safe_pairs)
+                clean_segs.append(scrub_rrweb_text(seg))
+        clean_path = "/".join(clean_segs)
+        clean_query = ""
+        if parts.query:
+            q_pairs = urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
+            safe_pairs = [
+                (k, v)
+                for k, v in q_pairs
+                if k.lower() in ("v", "width", "height", "format", "crop") and re.match(r"^[A-Za-z0-9._-]{1,32}$", v)
+            ]
+            clean_query = urllib.parse.urlencode(safe_pairs)
+        return urllib.parse.urlunsplit(("https", clean_netloc, clean_path, clean_query, ""))
 
-    clean_frag = ""
-    if parts.fragment:
-        frag_dec = safe_unquote(parts.fragment)
-        if "@" in frag_dec or EMAIL_RE.search(frag_dec) or UK_POSTCODE_RE.search(frag_dec) or PHONE_RE.search(frag_dec):
-            clean_frag = "[redacted]"
-        else:
-            clean_frag = scrub_rrweb_text(parts.fragment)
-
-    return urllib.parse.urlunsplit((parts.scheme, clean_netloc, clean_path, clean_query, clean_frag))
+    clean_path = normalise_path(parts.path) if parts.path else "/"
+    if parts.scheme and clean_netloc:
+        return urllib.parse.urlunsplit((parts.scheme.lower(), clean_netloc, clean_path, "", ""))
+    return clean_path
 
 
-def _scrub_rrweb_value(obj, parent_key=None, event_type=None, in_input=False):
+def _scrub_rrweb_value(obj, parent_key=None, event_type=None, in_input=False, in_style=False):
     if isinstance(obj, str):
         if in_input and parent_key in ("textContent", "value", "text"):
             return "[input redacted]" if obj.strip() else ""
-        if parent_key in RRWEB_SENSITIVE_ATTR_KEYS:
+        if parent_key in RRWEB_MASK_ATTR_KEYS:
             return "[input redacted]" if obj.strip() else ""
         if parent_key in RRWEB_URL_KEYS:
             return scrub_rrweb_url(obj, strip_query=(event_type == 4 and parent_key == "href"))
         if parent_key in RRWEB_SKIP_TEXT_KEYS:
             return obj
+        if parent_key == "textContent":
+            if in_style:
+                return scrub_rrweb_text(obj)
+            return _mask_rrweb_visible_text(obj)
         return scrub_rrweb_text(obj)
     if isinstance(obj, list):
         return [
-            _scrub_rrweb_value(item, parent_key=parent_key, event_type=event_type, in_input=in_input)
+            _scrub_rrweb_value(
+                item,
+                parent_key=parent_key,
+                event_type=event_type,
+                in_input=in_input,
+                in_style=in_style,
+            )
             for item in obj
         ]
     if isinstance(obj, dict):
         tag_name = str(obj.get("tagName") or "").lower()
         next_in_input = in_input or (tag_name in RRWEB_INPUT_TAGS)
-        # IncrementalSnapshot Input (type 3, source 5) always masks user-typed text
+        next_in_style = in_style or (tag_name in RRWEB_STYLE_TAGS) or bool(obj.get("isStyle"))
         if event_type == 3 and obj.get("source") == 5:
             next_in_input = True
         out = {}
         for k, v in obj.items():
-            # Attribute mutation entries ({id, attributes: {value: ...}}) always mask value
             if k == "text" and event_type == 3 and obj.get("source") == 5 and isinstance(v, str):
                 out[k] = "[input redacted]" if v.strip() else ""
             elif k == "texts" and event_type == 3 and obj.get("source") == 0 and isinstance(v, list):
@@ -792,13 +809,27 @@ def _scrub_rrweb_value(obj, parent_key=None, event_type=None, in_input=False):
                 for entry in v:
                     if isinstance(entry, dict) and isinstance(entry.get("value"), str):
                         item_copy = dict(entry)
-                        item_copy["value"] = "[text redacted]" if item_copy["value"].strip() else ""
+                        item_copy["value"] = _mask_rrweb_visible_text(item_copy["value"])
                         masked_texts.append(item_copy)
                     else:
-                        masked_texts.append(_scrub_rrweb_value(entry, parent_key=k, event_type=event_type, in_input=next_in_input))
+                        masked_texts.append(
+                            _scrub_rrweb_value(
+                                entry,
+                                parent_key=k,
+                                event_type=event_type,
+                                in_input=next_in_input,
+                                in_style=next_in_style,
+                            )
+                        )
                 out[k] = masked_texts
             else:
-                out[k] = _scrub_rrweb_value(v, parent_key=k, event_type=event_type, in_input=next_in_input)
+                out[k] = _scrub_rrweb_value(
+                    v,
+                    parent_key=k,
+                    event_type=event_type,
+                    in_input=next_in_input,
+                    in_style=next_in_style,
+                )
         return out
     return obj
 
@@ -919,7 +950,9 @@ def classify_funnel_progress(events_list):
                 reached_model += 1
             else:
                 reached_device += 1
-        elif ev_name in ("wizard_entry", "wizard_abandoned", "wizard_series_preselect"):
+        elif ev_name == "wizard_series_preselect":
+            reached_model += 1
+        elif ev_name in ("wizard_entry", "wizard_abandoned"):
             reached_device += 1
 
     return classify_funnel_from_counts(
@@ -1003,8 +1036,11 @@ def query_recent_sessions(ph, days=1, max_sessions=25):
         )
       ) AS reached_device,
       countIf(
-        event = 'wizard_step'
-        AND lower(coalesce(toString(properties.step), '')) IN ('2', '2.0', 'model')
+        event = 'wizard_series_preselect'
+        OR (
+          event = 'wizard_step'
+          AND lower(coalesce(toString(properties.step), '')) IN ('2', '2.0', 'model')
+        )
       ) AS reached_model,
       countIf(
         event = 'wizard_step'
@@ -1058,9 +1094,6 @@ def query_recent_sessions(ph, days=1, max_sessions=25):
     WHERE timestamp >= now() - INTERVAL {int(days)} DAY
       AND properties.$session_id IS NOT NULL
       AND properties.$host IN ('icorrect.co.uk', 'www.icorrect.co.uk')
-      AND coalesce(properties.$current_url, '') NOT LIKE '%preview_theme_id%'
-      AND coalesce(properties.$current_url, '') NOT LIKE '%_ab=0%'
-      AND distinct_id NOT LIKE '%@icorrect.co.uk%'
       AND event IN (
         '$pageview', '$pageleave', '$rageclick', '$dead_click',
         'scroll_depth_25', 'scroll_depth_50', 'scroll_depth_75',
@@ -1078,6 +1111,11 @@ def query_recent_sessions(ph, days=1, max_sessions=25):
       )
     GROUP BY sid
     HAVING dur_s >= 10
+      AND countIf(
+        coalesce(properties.$current_url, '') LIKE '%preview_theme_id%'
+        OR coalesce(properties.$current_url, '') LIKE '%_ab=0%'
+      ) = 0
+      AND countIf(distinct_id LIKE '%@icorrect.co.uk%') = 0
     ORDER BY first_ts DESC
     LIMIT {int(candidate_limit)}
     """
@@ -1553,7 +1591,9 @@ def post_to_slack(text, blocks, channel, file_creds):
             errors.append(f"{name}: invalid_response")
             continue
         if isinstance(res, dict) and res.get("ok"):
-            return name, res.get("ts")
+            raw_ts = str(res.get("ts") or "").strip()
+            safe_ts = raw_ts if re.match(r"^\d{10}\.\d{6}$", raw_ts) else "unknown"
+            return name, safe_ts
         err_code = _safe_slack_error_code(res.get("error") if isinstance(res, dict) else None)
         errors.append(f"{name}: {err_code}")
     if not errors:
@@ -1911,7 +1951,8 @@ def main(argv=None):
 
     if args.post_slack and not args.dry_run:
         used_tok, ts = post_to_slack(fallback_text, blocks, args.channel, file_creds)
-        print(f"\nPosted digest to Slack channel {args.channel} via {used_tok} (ts={ts})")
+        safe_ts = ts if isinstance(ts, str) and re.match(r"^\d{10}\.\d{6}$", ts) else "unknown"
+        print(f"\nPosted digest to Slack channel {args.channel} via {used_tok} (ts={safe_ts})")
 
     return 0
 

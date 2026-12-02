@@ -717,36 +717,59 @@
     return CTA_TYPE_FALLBACK_LABEL[ctaType] || 'cta_button';
   }
 
+  var SAFE_CRO_EVENT_PROP_KEYS = [
+    '$session_id', '$window_id', '$device_id', '$host', '$device_type',
+    '$viewport_width', '$viewport_height', '$screen_width', '$screen_height',
+    '$lib', '$lib_version', 'device_type', 'template_variant',
+    'first_template_variant', 'shopify_template', 'ai_referrer',
+    'device_viewport', 'viewport_bucket', 'section_id', 'label',
+    'cta_type', 'href', 'page_path'
+  ];
+
+  function isPreviewSession() {
+    try {
+      var search = String((window.location && window.location.search) || '');
+      return search.indexOf('preview_theme_id') !== -1 || search.indexOf('_ab=0') !== -1;
+    } catch (e) {
+      return false;
+    }
+  }
+
   function sanitisePostHogEvent(event) {
     try {
-      if (!event || !event.properties || typeof event.properties !== 'object') return event;
-      var props = event.properties;
-      ['$current_url', '$referrer', '$initial_current_url', '$initial_referrer'].forEach(function (k) {
-        if (props[k]) props[k] = sanitiseUrl(props[k]);
-      });
-      if (props.$pathname) {
-        props.$pathname = sanitisePath(props.$pathname);
+      if (!event || typeof event !== 'object') return event;
+      if (isPreviewSession()) return null;
+      var props = (event.properties && typeof event.properties === 'object') ? event.properties : {};
+      var safeProps = {};
+
+      for (var i = 0; i < SAFE_CRO_EVENT_PROP_KEYS.length; i += 1) {
+        var key = SAFE_CRO_EVENT_PROP_KEYS[i];
+        if (!hasOwn(props, key)) continue;
+        var val = props[key];
+        if (key === 'page_path') {
+          safeProps.page_path = sanitisePath(val);
+        } else if (key === 'href') {
+          safeProps.href = sanitiseHref(val);
+        } else if (key === 'section_id') {
+          safeProps.section_id = sanitiseSectionId(val);
+        } else if (typeof val === 'string') {
+          if (!containsPii(val)) safeProps[key] = val;
+        } else if (typeof val === 'number' || typeof val === 'boolean') {
+          safeProps[key] = val;
+        }
       }
-      if (props.page_path) {
-        props.page_path = sanitisePath(props.page_path);
-      }
-      ['utm_source', 'utm_medium', 'utm_campaign'].forEach(function (k) {
-        if (k in props) {
-          var safeUtm = sanitiseUtmValue(k, props[k]);
-          if (safeUtm) {
-            props[k] = safeUtm;
-          } else {
-            delete props[k];
-          }
+
+      if (props.$current_url) safeProps.$current_url = sanitiseUrl(props.$current_url);
+      if (props.$referrer) safeProps.$referrer = sanitiseUrl(props.$referrer);
+      if (props.$pathname) safeProps.$pathname = sanitisePath(props.$pathname);
+
+      ['utm_source', 'utm_medium', 'utm_campaign'].forEach(function (utmKey) {
+        if (hasOwn(props, utmKey)) {
+          var safeUtm = sanitiseUtmValue(utmKey, props[utmKey]);
+          if (safeUtm) safeProps[utmKey] = safeUtm;
         }
       });
-      [
-        'utm_term', 'utm_content',
-        '$initial_utm_source', '$initial_utm_medium', '$initial_utm_campaign',
-        '$initial_utm_term', '$initial_utm_content'
-      ].forEach(function (k) {
-        if (k in props) delete props[k];
-      });
+
       if (event.event === '$$heatmap' && props.$heatmap_data && typeof props.$heatmap_data === 'object') {
         var nextMap = {};
         Object.keys(props.$heatmap_data).forEach(function (urlKey) {
@@ -758,8 +781,21 @@
             nextMap[ck] = bucket;
           }
         });
-        props.$heatmap_data = nextMap;
+        safeProps.$heatmap_data = nextMap;
       }
+
+      var anonId = safeProps.$device_id || safeProps.$session_id || 'anon_cro';
+      if (typeof event.distinct_id === 'string' && containsPii(event.distinct_id)) {
+        event.distinct_id = anonId;
+      }
+      if (hasOwn(props, 'distinct_id')) {
+        safeProps.distinct_id = (typeof props.distinct_id === 'string' && !containsPii(props.distinct_id))
+          ? props.distinct_id
+          : anonId;
+      }
+      if ('$set' in event) delete event.$set;
+      if ('$set_once' in event) delete event.$set_once;
+      event.properties = safeProps;
     } catch (e) {}
     return event;
   }
@@ -886,7 +922,9 @@
 
   try {
     window.__icorrectSanitisePostHogEvent = sanitisePostHogEvent;
-    bindCtaClicks();
-    scheduleDeferredInit();
+    if (!isPreviewSession()) {
+      bindCtaClicks();
+      scheduleDeferredInit();
+    }
   } catch (e) {}
 })();
