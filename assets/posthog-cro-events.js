@@ -1009,10 +1009,11 @@
         safeProps.$heatmap_data = nextMap;
       }
 
-      // Isolate CRO/heatmap telemetry from identified customer profiles & shared device/session IDs
+      // Isolate CRO/heatmap telemetry from identified customer profiles, shared IDs, and IP geolocation
       event.distinct_id = CRO_EPHEMERAL_ID;
       safeProps.distinct_id = CRO_EPHEMERAL_ID;
       safeProps.$process_person_profile = false;
+      safeProps.$geoip_disable = true;
       if ('$set' in event) delete event.$set;
       if ('$set_once' in event) delete event.$set_once;
       event.properties = safeProps;
@@ -1022,28 +1023,66 @@
     }
   }
 
+  function captureCtaElement(el) {
+    try {
+      if (!el || typeof el.getAttribute !== 'function') return;
+      var rawHref = el.getAttribute('href') || '';
+      var ctaType = classifyCtaType(el, rawHref);
+      var label = sanitiseCtaLabel(el, ctaType);
+      var href = sanitiseHref(rawHref);
+      var variant = detectTemplateVariant();
+
+      safeCapture('cro_cta_clicked', {
+        label: label,
+        href: href,
+        section_id: findSectionId(el),
+        page_path: sanitisePath(window.location.pathname),
+        template_variant: variant,
+        cta_type: ctaType
+      });
+    } catch (e) {}
+  }
+
+  function detachEarlyCtaListener() {
+    try {
+      if (typeof window.__icorrectEarlyClickHandler === 'function') {
+        if (typeof document.removeEventListener === 'function') {
+          document.removeEventListener('click', window.__icorrectEarlyClickHandler, true);
+        }
+        delete window.__icorrectEarlyClickHandler;
+      }
+    } catch (e) {}
+  }
+
+  function drainEarlyCtaClicks() {
+    detachEarlyCtaListener();
+    try {
+      var early = window.__icorrectEarlyClicks;
+      if (Array.isArray(early) && early.length > 0) {
+        var items = early.slice(0, 10);
+        early.length = 0;
+        delete window.__icorrectEarlyClicks;
+        for (var i = 0; i < items.length; i += 1) {
+          var node = items[i];
+          if (!node) continue;
+          var matched = (typeof node.closest === 'function') ? node.closest(CTA_SELECTOR) : node;
+          if (matched) captureCtaElement(matched);
+        }
+      } else {
+        delete window.__icorrectEarlyClicks;
+      }
+    } catch (e) {}
+  }
+
   function bindCtaClicks() {
+    drainEarlyCtaClicks();
     document.addEventListener('click', function (event) {
       try {
         var target = event && event.target;
         if (!target || typeof target.closest !== 'function') return;
         var el = target.closest(CTA_SELECTOR);
         if (!el) return;
-
-        var rawHref = el.getAttribute('href') || '';
-        var ctaType = classifyCtaType(el, rawHref);
-        var label = sanitiseCtaLabel(el, ctaType);
-        var href = sanitiseHref(rawHref);
-        var variant = detectTemplateVariant();
-
-        safeCapture('cro_cta_clicked', {
-          label: label,
-          href: href,
-          section_id: findSectionId(el),
-          page_path: sanitisePath(window.location.pathname),
-          template_variant: variant,
-          cta_type: ctaType
-        });
+        captureCtaElement(el);
       } catch (e) {}
     }, true);
   }
@@ -1146,6 +1185,9 @@
     if (!isPreviewSession()) {
       bindCtaClicks();
       scheduleDeferredInit();
+    } else {
+      detachEarlyCtaListener();
+      delete window.__icorrectEarlyClicks;
     }
   } catch (e) {}
 })();

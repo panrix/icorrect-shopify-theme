@@ -537,13 +537,19 @@ class PostHogClient:
         except (ValueError, UnicodeDecodeError):
             raise RuntimeError("PostHog replay response parse failed") from None
         if not isinstance(payload, dict):
-            return []
-        sources = payload.get("sources") or []
-        return [
-            s["blob_key"]
-            for s in sources
-            if isinstance(s, dict) and s.get("source") == "blob_v2" and "blob_key" in s
-        ]
+            raise RuntimeError("PostHog replay response parse failed")
+        sources = payload.get("sources")
+        if sources is None:
+            sources = []
+        elif not isinstance(sources, list):
+            raise RuntimeError("PostHog replay response parse failed")
+        blob_keys = []
+        for s in sources:
+            if not isinstance(s, dict):
+                raise RuntimeError("PostHog replay response parse failed")
+            if s.get("source") == "blob_v2" and "blob_key" in s:
+                blob_keys.append(s["blob_key"])
+        return blob_keys
 
     def fetch_session_rrweb_events(self, session_id, max_blobs=24):
         blob_keys = self.fetch_session_blob_keys(session_id)
@@ -692,6 +698,13 @@ def unpack_blob_v2_bytes(raw_bytes):
                 candidates.append(payload)
         elif isinstance(obj, dict):
             candidates.append(obj)
+        else:
+            parse_errors += 1
+            continue
+
+        if not candidates:
+            parse_errors += 1
+            continue
 
         for item in candidates:
             if isinstance(item, str):
@@ -773,22 +786,30 @@ def _is_valid_rrweb_event(ev):
     return True
 
 
-RRWEB_SKIP_TEXT_KEYS = frozenset({
-    "tagName",
-    "xmlns",
-    "rel",
-    "crossorigin",
-    "integrity",
-    "as",
-    "media",
-    "charset",
-    "http-equiv",
-    "cv",
-})
-
 RRWEB_URL_KEYS = frozenset({"href", "url", "currentUrl", "src"})
 RRWEB_INPUT_TAGS = frozenset({"input", "textarea"})
 RRWEB_STYLE_TAGS = frozenset({"style"})
+RRWEB_ALLOWED_HTML_TAGS = frozenset({
+    "html", "head", "body", "div", "span", "p", "a", "section", "article",
+    "header", "footer", "nav", "main", "aside", "h1", "h2", "h3", "h4",
+    "h5", "h6", "ul", "ol", "li", "dl", "dt", "dd", "button", "input",
+    "textarea", "select", "option", "optgroup", "form", "label", "fieldset",
+    "legend", "img", "picture", "source", "svg", "path", "g", "circle",
+    "rect", "line", "polyline", "polygon", "defs", "use", "symbol", "table",
+    "thead", "tbody", "tfoot", "tr", "th", "td", "link", "style", "meta",
+    "title", "br", "hr", "strong", "em", "b", "i", "small", "sup", "sub",
+    "code", "pre", "blockquote", "figure", "figcaption", "iframe", "canvas",
+    "video", "audio", "details", "summary", "dialog", "template", "noscript",
+    "script",
+})
+RRWEB_ALLOWED_STRUCTURAL_KEYS = frozenset({
+    "type", "timestamp", "data", "delay", "width", "height", "href", "node",
+    "initialOffset", "left", "top", "id", "childNodes", "tagName", "attributes",
+    "textContent", "name", "publicId", "systemId", "rootId", "isSVG", "isStyle",
+    "needBlock", "compatMode", "source", "texts", "removes", "adds", "parentId",
+    "nextId", "isShadow", "positions", "x", "y", "timeOffset", "pointerType",
+    "text", "isChecked", "userTriggered", "_cssText", "cssText",
+})
 RRWEB_ALLOWED_ATTR_KEYS = frozenset({
     "class", "id", "style", "type", "role", "href", "src", "rel", "media",
     "width", "height", "viewBox", "d", "fill", "stroke", "stroke-width",
@@ -797,6 +818,57 @@ RRWEB_ALLOWED_ATTR_KEYS = frozenset({
     "lang", "target", "loading", "decoding", "fetchpriority", "crossorigin",
     "integrity", "as", "charset", "rows", "cols", "min", "max", "step",
 })
+RRWEB_BOOL_ATTR_KEYS = frozenset({"disabled", "checked", "selected", "open", "hidden"})
+RRWEB_NUM_ATTR_KEYS = frozenset({"tabindex", "colspan", "rowspan", "rows", "cols", "min", "max", "step"})
+RRWEB_DIM_ATTR_KEYS = frozenset({"width", "height", "stroke-width"})
+RRWEB_ATTR_ENUM_ALLOWLIST = {
+    "type": frozenset({
+        "text", "email", "tel", "number", "search", "url", "password", "checkbox",
+        "radio", "submit", "button", "reset", "hidden", "date", "time", "range",
+        "file", "text/css", "text/javascript", "application/javascript", "module",
+        "image/svg+xml", "image/png", "image/webp", "image/jpeg",
+    }),
+    "role": frozenset({
+        "button", "link", "dialog", "alert", "status", "navigation", "main",
+        "banner", "contentinfo", "complementary", "region", "list", "listitem",
+        "tablist", "tab", "tabpanel", "menu", "menuitem", "group", "radiogroup",
+        "radio", "checkbox", "switch", "progressbar", "presentation", "none",
+        "img", "heading", "form", "search", "table", "row", "cell",
+    }),
+    "xmlns": frozenset({
+        "http://www.w3.org/2000/svg",
+        "http://www.w3.org/1999/xhtml",
+        "http://www.w3.org/1999/xlink",
+    }),
+    "dir": frozenset({"ltr", "rtl", "auto"}),
+    "lang": frozenset({"en", "en-gb", "en-us"}),
+    "target": frozenset({"_blank", "_self", "_parent", "_top"}),
+    "loading": frozenset({"lazy", "eager"}),
+    "decoding": frozenset({"async", "sync", "auto"}),
+    "fetchpriority": frozenset({"high", "low", "auto"}),
+    "crossorigin": frozenset({"", "anonymous", "use-credentials"}),
+    "as": frozenset({"style", "script", "font", "image", "fetch", "document"}),
+    "charset": frozenset({"utf-8", "utf8"}),
+    "stroke-linecap": frozenset({"butt", "round", "square"}),
+    "stroke-linejoin": frozenset({"miter", "round", "bevel"}),
+}
+RRWEB_REL_TOKENS = frozenset({
+    "stylesheet", "preload", "preconnect", "prefetch", "dns-prefetch", "icon",
+    "canonical", "noopener", "noreferrer", "nofollow", "external", "alternate",
+})
+RRWEB_SRI_RE = re.compile(r"^sha(?:256|384|512)-[A-Za-z0-9+/=]{32,128}$")
+RRWEB_MEDIA_RE = re.compile(
+    r"^(?:(?:all|screen|print|only screen|not print)(?:\s+and\s+\((?:min|max)-(?:width|height):\s*\d+(?:\.\d+)?(?:px|em|rem)\))*|\((?:min|max)-(?:width|height):\s*\d+(?:\.\d+)?(?:px|em|rem)\))$",
+    re.IGNORECASE,
+)
+RRWEB_DIM_RE = re.compile(r"^-?\d+(?:\.\d+)?(?:px|%|em|rem|vw|vh)?$", re.IGNORECASE)
+RRWEB_NUM_RE = re.compile(r"^-?\d+(?:\.\d+)?$")
+RRWEB_VIEWBOX_RE = re.compile(r"^-?\d+(?:\.\d+)?(?:\s+-?\d+(?:\.\d+)?){3}$")
+RRWEB_SVG_PATH_D_RE = re.compile(r"^(?:\s*[MmLlHhVvCcSsQqTtAaZz]\s*(?:-?\d+(?:\.\d+)?[\s,]*)*)+$")
+RRWEB_SVG_PAINT_KEYWORDS = frozenset({
+    "none", "currentcolor", "transparent", "black", "white", "red", "green", "blue", "gray", "grey",
+})
+RRWEB_SVG_PAINT_COLOR_RE = re.compile(r"^(?:#[0-9a-f]{3,8}|rgba?\([0-9.,\s%]+\))$", re.IGNORECASE)
 RRWEB_ALLOWED_DOM_IDS = frozenset({
     "quote-section", "starting-prices", "process-strip", "compare", "workshop",
     "faqs", "prices-by-model", "bench-cases", "closing-cta", "google-reviews",
@@ -975,38 +1047,71 @@ def _scrub_rrweb_css(css_text):
 
 
 def _scrub_rrweb_attributes(attrs):
-    """Preserve only explicitly approved structural DOM attributes; drop arbitrary ids, classes, and data-*/aria-*."""
+    """Preserve only explicitly approved structural DOM attributes with strict per-attribute value validation."""
     if not isinstance(attrs, dict):
         return {}
     clean_attrs = {}
     for k, v in attrs.items():
-        if not isinstance(k, str):
-            continue
-        if k not in RRWEB_ALLOWED_ATTR_KEYS:
+        if not isinstance(k, str) or k not in RRWEB_ALLOWED_ATTR_KEYS:
             continue
         if isinstance(v, bool):
-            clean_attrs[k] = v
+            if k in RRWEB_BOOL_ATTR_KEYS:
+                clean_attrs[k] = v
             continue
         if isinstance(v, (int, float)):
-            clean_attrs[k] = v if _is_bounded_number(v, -10**9, 10**9) else 0
+            if (k in RRWEB_NUM_ATTR_KEYS or k in RRWEB_DIM_ATTR_KEYS) and _is_bounded_number(v, -10**6, 10**6):
+                clean_attrs[k] = v
             continue
         if not isinstance(v, str):
             continue
+        s = v.strip()
+        low = s.lower()
         if k in ("href", "src"):
-            clean_attrs[k] = scrub_rrweb_url(v, strip_query=False)
+            safe_url = scrub_rrweb_url(s, strip_query=False)
+            if safe_url:
+                clean_attrs[k] = safe_url
         elif k == "style":
-            safe_style = _scrub_rrweb_inline_style(v)
+            safe_style = _scrub_rrweb_inline_style(s)
             if safe_style:
                 clean_attrs[k] = safe_style
         elif k == "id":
-            if v.strip().lower() in RRWEB_ALLOWED_DOM_IDS:
-                clean_attrs[k] = v.strip()
+            if low in RRWEB_ALLOWED_DOM_IDS:
+                clean_attrs[k] = s
         elif k == "class":
-            safe_tokens = [tok for tok in v.split() if _is_approved_class_token(tok)]
+            safe_tokens = [tok for tok in s.split() if _is_approved_class_token(tok)]
             if safe_tokens:
                 clean_attrs[k] = " ".join(safe_tokens)
-        else:
-            clean_attrs[k] = scrub_rrweb_text(v)
+        elif k in RRWEB_BOOL_ATTR_KEYS:
+            if low in ("", k):
+                clean_attrs[k] = low
+        elif k in RRWEB_ATTR_ENUM_ALLOWLIST:
+            if low in RRWEB_ATTR_ENUM_ALLOWLIST[k]:
+                clean_attrs[k] = s if k == "xmlns" else low
+        elif k == "rel":
+            rel_tokens = [tok for tok in low.split() if tok in RRWEB_REL_TOKENS]
+            if rel_tokens:
+                clean_attrs[k] = " ".join(rel_tokens)
+        elif k == "media":
+            if len(s) <= 80 and RRWEB_MEDIA_RE.match(s):
+                clean_attrs[k] = s
+        elif k == "integrity":
+            if RRWEB_SRI_RE.match(s):
+                clean_attrs[k] = s
+        elif k in RRWEB_DIM_ATTR_KEYS:
+            if len(s) <= 16 and RRWEB_DIM_RE.match(s):
+                clean_attrs[k] = s
+        elif k in RRWEB_NUM_ATTR_KEYS:
+            if len(s) <= 16 and RRWEB_NUM_RE.match(s):
+                clean_attrs[k] = s
+        elif k == "viewBox":
+            if len(s) <= 64 and RRWEB_VIEWBOX_RE.match(s):
+                clean_attrs[k] = s
+        elif k == "d":
+            if 0 < len(s) <= 4000 and RRWEB_SVG_PATH_D_RE.match(s):
+                clean_attrs[k] = s
+        elif k in ("fill", "stroke"):
+            if low in RRWEB_SVG_PAINT_KEYWORDS or (len(s) <= 40 and RRWEB_SVG_PAINT_COLOR_RE.match(s)):
+                clean_attrs[k] = s
     return clean_attrs
 
 
@@ -1113,13 +1218,18 @@ def _scrub_rrweb_value(obj, parent_key=None, event_type=None, in_input=False, in
             return _scrub_rrweb_css(obj)
         if parent_key in RRWEB_URL_KEYS:
             return scrub_rrweb_url(obj, strip_query=(event_type == 4 and parent_key == "href"))
-        if parent_key in RRWEB_SKIP_TEXT_KEYS:
-            return obj
+        if parent_key == "tagName":
+            tag_low = obj.strip().lower()
+            return tag_low if tag_low in RRWEB_ALLOWED_HTML_TAGS else "div"
+        if parent_key == "name":
+            return "html" if obj.strip().lower() == "html" else ""
+        if parent_key in ("publicId", "systemId", "compatMode"):
+            return "CSS1Compat" if parent_key == "compatMode" and obj.strip() == "CSS1Compat" else ""
         if parent_key == "textContent":
             if in_style:
                 return _scrub_rrweb_css(obj)
             return _mask_rrweb_visible_text(obj)
-        return scrub_rrweb_text(obj)
+        return _mask_rrweb_visible_text(obj)
     if isinstance(obj, list):
         return [
             _scrub_rrweb_value(
@@ -1139,6 +1249,8 @@ def _scrub_rrweb_value(obj, parent_key=None, event_type=None, in_input=False, in
             next_in_input = True
         out = {}
         for k, v in obj.items():
+            if not isinstance(k, str) or k not in RRWEB_ALLOWED_STRUCTURAL_KEYS:
+                continue
             if k == "attributes" and isinstance(v, dict):
                 out[k] = _scrub_rrweb_attributes(v)
             elif k == "text" and event_type == 3 and obj.get("source") == 5 and isinstance(v, str):
@@ -1204,11 +1316,13 @@ def classify_funnel_from_counts(
     reached_price=0,
     reached_book=0,
     lead_actions=0,
+    book_attempts=0,
 ):
     """Compute canonical funnel progress from full-session stage counts."""
+    attempts_count = int(book_attempts or 0)
     if int(reached_book or 0) > 0:
         highest_rank = FUNNEL_STAGE_RANK["book"]
-    elif int(reached_price or 0) > 0:
+    elif int(reached_price or 0) > 0 or attempts_count > 0:
         highest_rank = FUNNEL_STAGE_RANK["price"]
     elif int(reached_fault or 0) > 0:
         highest_rank = FUNNEL_STAGE_RANK["fault"]
@@ -1228,6 +1342,8 @@ def classify_funnel_from_counts(
             "reached_stages": [],
             "lead_action": lead_count > 0,
             "lead_actions": lead_count,
+            "book_attempts": attempts_count,
+            "attempted_book": attempts_count > 0,
         }
 
     max_step = FUNNEL_STAGES[highest_rank - 1]
@@ -1241,6 +1357,8 @@ def classify_funnel_from_counts(
         "reached_stages": reached_stages,
         "lead_action": lead_count > 0,
         "lead_actions": lead_count,
+        "book_attempts": attempts_count,
+        "attempted_book": attempts_count > 0,
     }
 
 
@@ -1251,9 +1369,13 @@ def classify_funnel_progress(events_list):
 
     Accepts a list of event dicts:
       {"event": str, "step": Any, "action": Any, "reason": Any, "properties": dict}
-    `wizard_conversion` only counts as `book` when action is in
-    ('book_repair', 'book_diagnostic'). `email_quote`, `question_submit`, and
-    `contact_submit` are tracked as `lead_action` (not booking).
+    Only confirmed checkout events (`checkout_redirected`, `Checkout Started`,
+    `Order Completed`, `purchase_completed`) count as `book` (`converted=True`).
+    Pre-checkout click events (`book_now_clicked`, `proceed_to_checkout_clicked`,
+    `wizard_proceed`, and `wizard_conversion` with action in
+    ('book_repair', 'book_diagnostic')) are tracked separately as `book_attempts`
+    so failed cart/checkout attempts remain visible in the `price` drop-off report.
+    `email_quote`, `question_submit`, and `contact_submit` are tracked as `lead_action`.
     """
     reached_device = 0
     reached_model = 0
@@ -1261,7 +1383,6 @@ def classify_funnel_progress(events_list):
     reached_price = 0
     checkout_confirmed = 0
     book_attempts = 0
-    validation_failures = 0
     lead_actions = 0
 
     for item in events_list:
@@ -1287,7 +1408,6 @@ def classify_funnel_progress(events_list):
                 reached_device += 1
                 lead_actions += 1
         elif ev_name == "book_now_validation_failed":
-            validation_failures += 1
             reached_price += 1
         elif ev_name in ("wizard_resolution", "wizard_resolution_abandoned", "wizard_postcode_entered", "email_quote_clicked"):
             reached_fault += 1
@@ -1308,14 +1428,14 @@ def classify_funnel_progress(events_list):
         elif ev_name == "wizard_abandoned":
             reached_device += 1
 
-    reached_book = checkout_confirmed if checkout_confirmed > 0 else (book_attempts if validation_failures == 0 else 0)
     return classify_funnel_from_counts(
         reached_device=reached_device,
         reached_model=reached_model,
         reached_fault=reached_fault,
         reached_price=reached_price,
-        reached_book=reached_book,
+        reached_book=checkout_confirmed,
         lead_actions=lead_actions,
+        book_attempts=book_attempts,
     )
 
 
@@ -1326,6 +1446,8 @@ def score_session_friction(session):
     score += int(session.get("dead_clicks", 0)) * 15
     score += int(session.get("validation_failures", 0)) * 25
     score += int(session.get("out_of_area_hits", 0)) * 12
+    if int(session.get("book_attempts", 0)) > 0 and not session.get("converted"):
+        score += 22
 
     drop = session.get("drop_off_step", "pre_wizard")
     if drop == "price":
@@ -1369,7 +1491,7 @@ def _safe_hogql_int(val):
 
 
 def _unpack_hogql_session_row(row):
-    if not isinstance(row, (list, tuple)) or len(row) != 21:
+    if not isinstance(row, (list, tuple)) or len(row) != 22:
         raise RuntimeError("PostHog HogQL row parse failed")
     return row
 
@@ -1429,7 +1551,8 @@ def query_recent_sessions(ph, days=1, max_sessions=25):
         event IN (
           'wizard_service_selected', 'wizard_courier_quoted',
           'wizard_mailin_confirmed', 'wizard_out_of_area',
-          'wizard_slot_selected', 'book_now_validation_failed'
+          'wizard_slot_selected', 'book_now_validation_failed',
+          'book_now_clicked', 'proceed_to_checkout_clicked', 'wizard_proceed'
         )
         OR (
           event = 'wizard_step'
@@ -1437,24 +1560,19 @@ def query_recent_sessions(ph, days=1, max_sessions=25):
         )
         OR (
           event = 'wizard_conversion'
-          AND lower(coalesce(toString(properties.action), '')) = 'email_quote'
+          AND lower(coalesce(toString(properties.action), '')) IN ('email_quote', 'book_repair', 'book_diagnostic')
         )
       ) AS reached_price,
-      if(
-        countIf(event IN ('checkout_redirected', 'Checkout Started', 'Order Completed', 'purchase_completed')) > 0,
-        countIf(event IN ('checkout_redirected', 'Checkout Started', 'Order Completed', 'purchase_completed')),
-        if(
-          countIf(event = 'book_now_validation_failed') = 0,
-          countIf(
-            event IN ('book_now_clicked', 'proceed_to_checkout_clicked', 'wizard_proceed')
-            OR (
-              event = 'wizard_conversion'
-              AND lower(coalesce(toString(properties.action), '')) IN ('book_repair', 'book_diagnostic')
-            )
-          ),
-          0
-        )
+      countIf(
+        event IN ('checkout_redirected', 'Checkout Started', 'Order Completed', 'purchase_completed')
       ) AS reached_book,
+      countIf(
+        event IN ('book_now_clicked', 'proceed_to_checkout_clicked', 'wizard_proceed')
+        OR (
+          event = 'wizard_conversion'
+          AND lower(coalesce(toString(properties.action), '')) IN ('book_repair', 'book_diagnostic')
+        )
+      ) AS book_attempts,
       countIf(
         event = 'wizard_conversion'
         AND lower(coalesce(toString(properties.action), '')) IN ('email_quote', 'question_submit', 'contact_submit')
@@ -1519,6 +1637,7 @@ def query_recent_sessions(ph, days=1, max_sessions=25):
             reached_fault,
             reached_price,
             reached_book,
+            book_attempts,
             lead_actions,
             has_out_of_area,
             has_rage_click,
@@ -1540,6 +1659,7 @@ def query_recent_sessions(ph, days=1, max_sessions=25):
         r_flt_i = _safe_hogql_int(reached_fault)
         r_prc_i = _safe_hogql_int(reached_price)
         r_bok_i = _safe_hogql_int(reached_book)
+        book_att_i = _safe_hogql_int(book_attempts)
         lead_i = _safe_hogql_int(lead_actions)
 
         landing = normalise_path(landing_path)
@@ -1563,6 +1683,7 @@ def query_recent_sessions(ph, days=1, max_sessions=25):
             reached_price=r_prc_i,
             reached_book=r_bok_i,
             lead_actions=lead_i,
+            book_attempts=book_att_i,
         )
         sess = {
             "session_id": str(sid),
