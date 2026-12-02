@@ -754,9 +754,28 @@
   }
 
   var POSTHOG_TOKEN_RE = /^phc_[a-zA-Z0-9_-]{8,128}$/;
-  var POSTHOG_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   var VIEWPORT_STR_RE = /^\d{1,5}x\d{1,5}$/;
   var LIB_VERSION_RE = /^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]{1,32})?$/;
+
+  function generateEphemeralCroId() {
+    try {
+      if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+        return 'cro-' + window.crypto.randomUUID();
+      }
+      if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+        var bytes = new Uint8Array(16);
+        window.crypto.getRandomValues(bytes);
+        var hex = '';
+        for (var i = 0; i < bytes.length; i += 1) {
+          hex += (bytes[i] + 256).toString(16).slice(1);
+        }
+        return 'cro-' + hex;
+      }
+    } catch (e) {}
+    return 'cro-ephemeral-' + Math.floor(Math.random() * 1e12).toString(16);
+  }
+
+  var CRO_EPHEMERAL_ID = generateEphemeralCroId();
 
   var ALLOWED_HEATMAP_TYPES = {
     click: true,
@@ -879,11 +898,6 @@
       if (typeof props.token === 'string' && POSTHOG_TOKEN_RE.test(props.token)) {
         safeProps.token = props.token;
       }
-      ['$session_id', '$window_id', '$device_id'].forEach(function (idKey) {
-        if (typeof props[idKey] === 'string' && POSTHOG_UUID_RE.test(props[idKey])) {
-          safeProps[idKey] = props[idKey];
-        }
-      });
       if (typeof props.$host === 'string' && hasOwn(ALLOWED_HOSTS, props.$host.toLowerCase())) {
         safeProps.$host = props.$host.toLowerCase();
       }
@@ -975,15 +989,10 @@
         safeProps.$heatmap_data = nextMap;
       }
 
-      var anonId = safeProps.$device_id || safeProps.$session_id || 'anon_cro';
-      if (typeof event.distinct_id === 'string' && !POSTHOG_UUID_RE.test(event.distinct_id)) {
-        event.distinct_id = anonId;
-      }
-      if (hasOwn(props, 'distinct_id')) {
-        safeProps.distinct_id = (typeof props.distinct_id === 'string' && POSTHOG_UUID_RE.test(props.distinct_id))
-          ? props.distinct_id
-          : anonId;
-      }
+      // Isolate CRO/heatmap telemetry from identified customer profiles & shared device/session IDs
+      event.distinct_id = CRO_EPHEMERAL_ID;
+      safeProps.distinct_id = CRO_EPHEMERAL_ID;
+      safeProps.$process_person_profile = false;
       if ('$set' in event) delete event.$set;
       if ('$set_once' in event) delete event.$set_once;
       event.properties = safeProps;

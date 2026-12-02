@@ -97,17 +97,13 @@ VALIDATION_REASON_PLAIN_ENGLISH = {
 
 PRICE_EVENTS = frozenset({
     "wizard_service_selected",
-    "wizard_postcode_entered",
     "wizard_courier_quoted",
     "wizard_mailin_confirmed",
     "wizard_out_of_area",
     "wizard_slot_selected",
-    "wizard_resolution_abandoned",
     "book_now_validation_failed",
     "email_quote_clicked",
 })
-
-PRICE_RESOLUTION_ROUTES = frozenset({"repair", "diagnostic"})
 
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 ENCODED_EMAIL_RE = re.compile(
@@ -268,10 +264,10 @@ def redact_payload(obj):
 
 
 def sanitise_plain_english(text):
-    """Guarantee plain-English copy: no PII, no ASCII arrows, no em/en dashes."""
+    """Guarantee plain-English copy: no PII, no em/en dashes, and no ASCII arrows."""
     cleaned = redact_pii(text)
-    cleaned = re.sub(r"\s*->\s*", " to ", cleaned)
     cleaned = EM_EN_DASH_RE.sub("-", cleaned)
+    cleaned = re.sub(r"\s*-+>\s*", " to ", cleaned)
     return cleaned
 
 
@@ -523,6 +519,7 @@ class PostHogClient:
             return [], {}
         selected_keys = blob_keys[:max_blobs]
         chunks = []
+        partial = False
         # PostHog limits each blob_v2 range request to ~20 blobs; fetch in chunks of 15.
         batch_size = 15
         for start in range(0, len(selected_keys), batch_size):
@@ -539,13 +536,19 @@ class PostHogClient:
                 )
             except urllib.error.HTTPError as exc:
                 if exc.code == 404:
+                    if chunks:
+                        partial = True
+                        break
                     return [], {}
                 raise RuntimeError(f"PostHog replay request failed (HTTP {exc.code})") from None
             except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError):
                 raise RuntimeError("PostHog replay request failed (transport_error)") from None
             chunks.append(raw)
         combined = b"\n".join(chunks)
-        return unpack_blob_v2_bytes(combined)
+        events, stats = unpack_blob_v2_bytes(combined)
+        if stats:
+            stats["partial"] = partial
+        return events, stats
 
 
 def decompress_rrweb_event(ev):
@@ -731,16 +734,20 @@ RRWEB_ALLOWED_DOM_IDS = frozenset({
     "main-content", "qw-s1", "qw-s2", "qw-s3", "qw-s4", "qwrescard",
     "qwwalkinerr", "qwpostcode", "mobile-sticky-cta", "icp-mobile-sticky-cta",
 })
-RRWEB_ALLOWED_CLASS_PREFIXES = (
-    "qw-", "ico11-", "icp-", "ic-", "btn", "price-chip", "wizard-", "shopify-",
-    "section-", "page-width", "grid", "flex", "hidden", "active", "open",
-    "selected", "disabled", "container", "wrapper", "header", "footer", "nav",
-    "hero", "card", "modal", "accordion", "faq", "review", "badge", "tag",
-    "title", "subtitle", "button", "link", "icon", "img", "image", "form",
-    "input", "field", "error", "label", "row", "col", "list", "item", "step",
-    "tab", "panel", "banner", "strip", "cta", "replayer-",
-)
-RRWEB_SAFE_CLASS_TOKEN_RE = re.compile(r"^[a-z][a-z0-9_-]{0,48}$")
+RRWEB_ALLOWED_CLASSES = frozenset({
+    "qw-step", "qw-input", "qw-btn", "qw-btn-prompt", "qw-card", "qw-dev",
+    "qw-loading", "qw-spinner", "qw-price-total-wrap", "qw-urgent",
+    "ico11-shopify", "icp-page", "ic-repair-section", "ic-cta-link",
+    "btn-dark", "btn-ghost", "hero-primary-cta", "icp-btn-dark",
+    "icp-btn-ghost", "icp-btn-white", "icp-hero-primary-cta",
+    "price-chip", "price-chip-top", "price-chip-model", "price-chip-val",
+    "icp-price-chip", "icp-price-chip-model", "icp-price-chip-val",
+    "icp-price-chip-sub", "wizard-intro-help", "replayer-wrapper",
+    "replayer-mouse", "page-width", "hidden", "active", "open",
+    "selected", "sel", "disabled", "grid", "flex", "container", "wrapper",
+})
+RRWEB_CSS_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
+RRWEB_CSS_QUOTED_STR_RE = re.compile(r"\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'")
 RRWEB_CSS_URL_RE = re.compile(r"url\(\s*(?:\"([^\"]*)\"|'([^']*)'|([^)\s\"']+))\s*\)", re.IGNORECASE)
 RRWEB_CSS_IMPORT_RE = re.compile(r"@import\s+[^;]+;?", re.IGNORECASE)
 RRWEB_ALLOWED_URL_HOSTS = frozenset({"icorrect.co.uk", "www.icorrect.co.uk", "cdn.shopify.com"})
@@ -759,27 +766,17 @@ def _mask_rrweb_visible_text(text):
 
 
 def _is_approved_class_token(tok):
-    if not RRWEB_SAFE_CLASS_TOKEN_RE.match(tok) or _segment_has_pii(tok):
-        return False
-    return any(tok == p or tok.startswith(p) for p in RRWEB_ALLOWED_CLASS_PREFIXES)
+    return tok in RRWEB_ALLOWED_CLASSES
 
 
 def _scrub_rrweb_css(css_text):
-    """Sanitize inline style or <style> CSS by dropping @import and scrubbing embedded url(...)."""
+    """Sanitize inline style or <style> CSS: strip comments, @import, embedded url(...), and free-text CSS strings."""
     if not css_text:
         return ""
-    cleaned = RRWEB_CSS_IMPORT_RE.sub("", str(css_text))
-
-    def _replace_url(match):
-        raw_inner = next((g for g in match.groups() if g is not None), "").strip()
-        if not raw_inner:
-            return "url()"
-        safe_url = scrub_rrweb_url(raw_inner, strip_query=False)
-        if not safe_url or "[external-origin]" in safe_url or "[asset]" in safe_url or "[redacted]" in safe_url:
-            return "url()"
-        return f'url("{safe_url}")'
-
-    cleaned = RRWEB_CSS_URL_RE.sub(_replace_url, cleaned)
+    cleaned = RRWEB_CSS_COMMENT_RE.sub("", str(css_text))
+    cleaned = RRWEB_CSS_IMPORT_RE.sub("", cleaned)
+    cleaned = RRWEB_CSS_URL_RE.sub("url()", cleaned)
+    cleaned = RRWEB_CSS_QUOTED_STR_RE.sub('""', cleaned)
     return scrub_rrweb_text(cleaned)
 
 
@@ -1077,13 +1074,8 @@ def classify_funnel_progress(events_list):
             elif action in LEAD_CONVERSION_ACTIONS:
                 reached_device += 1
                 lead_actions += 1
-        elif ev_name == "wizard_resolution":
-            raw_route = item.get("route") if item.get("route") is not None else props.get("route")
-            route = str(raw_route or "").strip().lower()
-            if route in PRICE_RESOLUTION_ROUTES:
-                reached_price += 1
-            else:
-                reached_fault += 1
+        elif ev_name in ("wizard_resolution", "wizard_resolution_abandoned", "wizard_postcode_entered"):
+            reached_fault += 1
         elif ev_name in PRICE_EVENTS:
             reached_price += 1
             if ev_name == "email_quote_clicked":
@@ -1191,25 +1183,18 @@ def query_recent_sessions(ph, days=1, max_sessions=25):
         )
       ) AS reached_model,
       countIf(
-        (
+        event IN ('wizard_resolution', 'wizard_resolution_abandoned', 'wizard_postcode_entered')
+        OR (
           event = 'wizard_step'
           AND lower(coalesce(toString(properties.step), '')) IN ('3', '3.0', '4', '4.0', 'fault', 'issue', 'resolution')
-        )
-        OR (
-          event = 'wizard_resolution'
-          AND lower(coalesce(toString(properties.route), '')) NOT IN ('repair', 'diagnostic')
         )
       ) AS reached_fault,
       countIf(
         event IN (
-          'wizard_service_selected', 'wizard_postcode_entered',
-          'wizard_courier_quoted', 'wizard_mailin_confirmed', 'wizard_out_of_area',
-          'wizard_slot_selected', 'wizard_resolution_abandoned',
-          'book_now_validation_failed', 'email_quote_clicked'
-        )
-        OR (
-          event = 'wizard_resolution'
-          AND lower(coalesce(toString(properties.route), '')) IN ('repair', 'diagnostic')
+          'wizard_service_selected', 'wizard_courier_quoted',
+          'wizard_mailin_confirmed', 'wizard_out_of_area',
+          'wizard_slot_selected', 'book_now_validation_failed',
+          'email_quote_clicked'
         )
         OR (
           event = 'wizard_step'
