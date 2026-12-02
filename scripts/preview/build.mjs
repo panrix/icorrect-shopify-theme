@@ -39,6 +39,12 @@ fs.cpSync(path.join(ROOT, 'assets'), path.join(OUT, 'assets'), {
   filter: (src) => fs.statSync(src).isDirectory() || !/\.liquid$/.test(src),
 });
 
+/* ---- Static UI Previews ---- */
+const ico214PreviewDir = path.join(ROOT, 'docs/previews/ico-214-quote-wizard');
+if (fs.existsSync(ico214PreviewDir)) {
+  fs.cpSync(ico214PreviewDir, path.join(OUT, 'ico-214'), { recursive: true });
+}
+
 /* ---- Catalogue: models for the wizard menus, products for /products/<handle>.json ---- */
 const cat = JSON.parse(read('assets/repair-catalogue-map.json'));
 const products = new Map();
@@ -326,6 +332,7 @@ write('index.html', `<!doctype html><html lang="en-GB"><head><meta charset="utf-
 <body>${banner('Start')}<div class="pv-wrap"><h1>3-Video Panel Redesign &amp; SEO Preview</h1>
 <p>Branch <b>${branch}</b>${sha ? ' at ' + sha : ''}.</p>
 <div class="pv-links">
+  ${fs.existsSync(ico214PreviewDir) ? '<a href="/ico-214/">ICO-214 Simplified Quote Wizard Preview (Chipset Picker, Turnaround &amp; Option C)</a>' : ''}
   <a href="/video-panels/">All 5 Redesigned 3-Video Panels (Homepage, MacBook, iPhone, iPad, Watch)</a>
   <a href="/macbook-screen/">MacBook screen repair page</a>
   <a href="/quote/">All devices quote wizard</a>

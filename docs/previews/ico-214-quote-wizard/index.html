@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>ICO-214 Simplified Quote Wizard Preview | iCorrect London</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2338598C'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='sans-serif' font-size='16' font-weight='700' fill='white'%3EiC%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <!-- Slim Preview Switcher Bar -->
+  <aside class="pv-switcher" aria-label="Interactive prototype controls">
+    <div class="pv-switcher-inner">
+      <div class="pv-brand-pill">
+        <span class="pv-dot" aria-hidden="true"></span>
+        <span>ICO-214 Preview</span>
+        <button type="button" class="pv-mobile-toggle" id="pvMobileToggle" aria-expanded="false" aria-controls="pvControlsWrap">
+          Controls
+        </button>
+      </div>
+
+      <div class="pv-controls" id="pvControlsWrap">
+        <div class="pv-group" role="group" aria-label="Funnel mode">
+          <span class="pv-label">Funnel</span>
+          <div class="pv-seg">
+            <button type="button" class="pv-btn is-active" data-ctrl="funnel" data-val="control">Control (Direct Exact Price)</button>
+            <button type="button" class="pv-btn" data-ctrl="funnel" data-val="option-c">Option C (From £X &rarr; Data Wall &rarr; Exact Price)</button>
+          </div>
+        </div>
+
+        <div class="pv-group" role="group" aria-label="London clock simulation">
+          <span class="pv-label">Clock</span>
+          <div class="pv-seg">
+            <button type="button" class="pv-btn is-active" data-ctrl="clock" data-val="10:30">10:30 AM London (Same-Day Open)</button>
+            <button type="button" class="pv-btn" data-ctrl="clock" data-val="13:15">1:15 PM London (Past 12:00 PM Cutoff &rarr; Next Working Day)</button>
+          </div>
+        </div>
+
+        <div class="pv-group" role="group" aria-label="Expedited capacity simulation">
+          <span class="pv-label">Capacity</span>
+          <div class="pv-seg">
+            <button type="button" class="pv-btn is-active" data-ctrl="capacity" data-val="2">2 Expedited Slots Left</button>
+            <button type="button" class="pv-btn" data-ctrl="capacity" data-val="0">Expedited Full Today (0/2 left)</button>
+          </div>
+        </div>
+
+        <div class="pv-group" role="group" aria-label="Postcode quick fill">
+          <span class="pv-label">Postcode</span>
+          <div class="pv-seg">
+            <button type="button" class="pv-btn" data-ctrl="postcode" data-val="W1W 8JQ">W1W 8JQ (Central London B1)</button>
+            <button type="button" class="pv-btn" data-ctrl="postcode" data-val="M1 4BT">M1 4BT (UK Mail-in)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Minimal iCorrect Header -->
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a href="#top" class="brand-lockup" id="brandReset" aria-label="iCorrect Home">
+        <span class="brand-wordmark">iCorrect</span>
+        <span class="brand-sub">Fitzrovia W1W · Apple Specialists</span>
+      </a>
+      <div class="header-meta">
+        <span class="header-meta-pill">4.8 from 750+ Google reviews</span>
+        <span class="header-meta-hours">Mon to Fri 9am to 6pm</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Quote Wizard Container -->
+  <main class="page-main" id="top">
+    <section class="wizard-shell" aria-label="Repair quote wizard">
+      <div class="wizard-intro">
+        <div class="wizard-intro-top">
+          <span class="eyebrow">Instant Apple Repair Quote</span>
+          <span class="clock-pill" id="liveClockPill">London time: 10:30 AM · Same-day open until 12:00 PM</span>
+        </div>
+        <h1 class="wizard-title">Fixed-price Apple repairs, calibrated in Fitzrovia.</h1>
+        <p class="wizard-subtitle">Select your model by chip and year, pick what needs fixing, and see your fixed price with live London courier or free UK mail-in dates.</p>
+      </div>
+
+      <!-- Breadcrumb / Step Bar -->
+      <nav class="step-rail" id="stepRail" aria-label="Quote progress"></nav>
+
+      <!-- Active Step Surface -->
+      <div class="wizard-stage" id="wizardStage" aria-live="polite"></div>
+
+      <!-- Compact Footer Trust Line -->
+      <footer class="wizard-footer-note">
+        <span>12 Margaret Street, Audley House, Fitzrovia, London W1W 8JQ</span>
+        <span class="dot-sep" aria-hidden="true">·</span>
+        <span>Mon to Fri 9am to 6pm</span>
+        <span class="dot-sep" aria-hidden="true">·</span>
+        <span>4.8 from 750+ Google reviews</span>
+      </footer>
+    </section>
+  </main>
+
+  <!-- Interactive Preview Modal (Booking Confirmation / WhatsApp Preview) -->
+  <div class="modal-backdrop" id="previewModal" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <div>
+          <span class="modal-kicker" id="modalKicker">Preview Action</span>
+          <h2 class="modal-title" id="modalTitle">Booking summary</h2>
+        </div>
+        <button type="button" class="modal-close" id="modalClose" aria-label="Close dialog">&times;</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
