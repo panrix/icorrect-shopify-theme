@@ -1,30 +1,24 @@
 #!/usr/bin/env python3
 """
-Daily Google Search Console Stock-Surge & SEO Regression Alerter (ICO-213).
+Daily Google Search Console Stock-Watch & SEO Action Alerter (ICO-213).
 
-Queries sc-domain:icorrect.co.uk (dataState="all") across all money URLs
-(/collections/*, /pages/*, /products/*), compares the latest 7 days against
-the prior 7 days, and posts actionable alerts to Slack (#icorrect-seo, C0CNP1NQ490):
+Queries sc-domain:icorrect.co.uk (dataState="all") across money URLs
+(/collections/*, /pages/*, /products/*, /), compares latest 7 days against
+prior 7 days, filters out low-volume noise, and posts a crisp Slack Block Kit
+digest to #icorrect-seo (C0CNP1NQ490) via the iCorrect Automations bot.
 
-  1. STOCK SURGE ALERTS (UP):
-     - Position improved >= 3.0 places (default), OR
-     - Newly entered Top 3 / #1 (cur_pos <= 3.0 and prev_pos > 3.0), OR
-     - Impressions or clicks jumped >= +50% WoW
-     Names the exact Device + Model + Repair so parts stock can be ordered early.
-
-  2. SEO REGRESSION ALERTS (DOWN):
-     - Position dropped >= 3.0 places, OR
-     - Impressions dropped > 25% WoW
+Only surfaces actionable items (max 4 Stock Watch + max 4 SEO Drops):
+  1. STOCK WATCH (UP - repair/model pages only):
+     - Entered Top 3 / #1 (pos <= 3.5 from > 3.5) with >= 40 impr or >= 5 clicks
+     - Page-1 jump (+4.0 pos into <= #8.0) with >= 100 impr and >= 3 clicks
+     - Traffic surge (>= 10 clicks & +50%+ clicks WoW, or >= 500 impr & +75%+ impr & >= 5 clicks)
+  2. SEO DROP (DOWN - pages with real traffic only, zero 0->0 click noise):
+     - Prev clicks >= 10 AND lost >= 20% clicks (min 4 lost clicks), OR
+     - Prev clicks >= 10 AND rank dropped >= 3.0 places while losing clicks or >= 25% impressions
 
 Usage:
     python3 scripts/analysis/gsc_rank_alerter.py --dry-run
     python3 scripts/analysis/gsc_rank_alerter.py --post-slack
-    python3 scripts/analysis/gsc_rank_alerter.py --post-slack --channel C0CNP1NQ490
-
-Credentials read from environment variables (or --env-file):
-    GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN
-    GOOGLE_SEARCH_CONSOLE_SITE (default: sc-domain:icorrect.co.uk)
-    SLACK_BOT_TOKEN (preferred if in channel) / SLACK_USER_TOKEN (fallback)
 """
 
 import argparse
@@ -33,6 +27,7 @@ import json
 import os
 import pathlib
 import re
+import subprocess
 import sys
 import urllib.error
 import urllib.parse
@@ -40,11 +35,25 @@ import urllib.request
 
 DEFAULT_SITE = "sc-domain:icorrect.co.uk"
 DEFAULT_SLACK_CHANNEL = "C0CNP1NQ490"  # #icorrect-seo
-MONEY_PREFIXES = ("/collections/", "/pages/", "/products/", "/")
+SITE_ORIGIN = "https://icorrect.co.uk"
+
+NON_STOCK_PAGES = {
+    "/",
+    "/pages/contact",
+    "/pages/about",
+    "/pages/prices",
+    "/pages/how-it-works",
+    "/pages/our-warranty",
+    "/pages/our-services",
+    "/pages/our-testing-process",
+    "/pages/corporate-service",
+    "/pages/privacy-policy",
+    "/pages/terms-and-conditions",
+}
 
 
 def load_env_file(path):
-    """Read key=value pairs into a dict without mutating os.environ or printing secrets."""
+    """Read key=value pairs without mutating os.environ or printing secrets."""
     out = {}
     p = pathlib.Path(path)
     if not p.exists():
@@ -77,14 +86,14 @@ def is_money_path(path):
 
 
 def parse_stock_label(path):
-    """Turn a Shopify repair URL into a human-readable Device / Model / Repair stock label."""
+    """Turn a Shopify URL slug into a clean human-readable page name."""
     if path == "/":
         return "Homepage"
     slug = path.rstrip("/").split("/")[-1].lower()
     if not slug:
         return path
 
-    # Strip boilerplate suffixes
+    # Strip URL suffix words
     slug = re.sub(r"-repair-prices$", "", slug)
     slug = re.sub(r"-replacement-london$", "-screen", slug)
     slug = re.sub(r"-repair-london$", "", slug)
@@ -92,7 +101,7 @@ def parse_stock_label(path):
     slug = re.sub(r"-prices$", "", slug)
 
     repair_map = [
-        ("screen-glass-only", "Glass Only"),
+        ("screen-glass-only", "Glass-Only Screen"),
         ("glass-screen", "Glass Screen"),
         ("rear-camera-lens", "Rear Camera Lens"),
         ("rear-camera", "Rear Camera"),
@@ -101,7 +110,7 @@ def parse_stock_label(path):
         ("rear-glass", "Rear Glass"),
         ("liquid-damage", "Liquid Damage"),
         ("logic-board", "Logic Board"),
-        ("no-power", "No Power / Logic Board"),
+        ("no-power", "Logic Board / No Power"),
         ("touch-bar", "Touch Bar"),
         ("touchbar", "Touch Bar"),
         ("display", "Display"),
@@ -117,15 +126,13 @@ def parse_stock_label(path):
         ("earpiece", "Earpiece"),
         ("microphone", "Microphone"),
     ]
-    repair = "General"
+    repair = ""
     model_slug = slug
     for key, label in repair_map:
         if slug.endswith("-" + key):
             repair = label
             model_slug = slug[: -(len(key) + 1)]
             break
-        elif key in slug.split("-") and repair == "General":
-            repair = label
 
     tokens = model_slug.split("-")
     pretty = []
@@ -149,15 +156,17 @@ def parse_stock_label(path):
         else:
             pretty.append(tok.capitalize())
 
-    model_name = " ".join(pretty).replace("Apple Apple Watch", "Apple Watch")
-    return f"{model_name} | {repair}"
+    base = " ".join(pretty).replace("Apple Apple Watch", "Apple Watch")
+    if repair:
+        return f"{base} {repair} Repair"
+    if base.lower().endswith("repairs"):
+        return base
+    return f"{base} Repairs" if path.startswith("/collections/") else base
 
 
 def get_google_access_token(file_creds, token_helper="/home/ricky/config/api-keys/google-token.sh"):
-    # Prefer the VPS's sanctioned Google token helper when present (handles GSC service/OAuth scope cleanly)
     helper = pathlib.Path(token_helper)
     if helper.exists():
-        import subprocess
         env = dict(os.environ)
         for k, v in file_creds.items():
             env.setdefault(k, v)
@@ -184,7 +193,7 @@ def get_google_access_token(file_creds, token_helper="/home/ricky/config/api-key
     raise RuntimeError("Missing Google Search Console credentials")
 
 
-def gsc_query(access_token, site, start_date, end_date, dimensions, row_limit=5000, filters=None):
+def gsc_query(access_token, site, start_date, end_date, dimensions, row_limit=5000):
     encoded_site = urllib.parse.quote(site, safe="")
     url = f"https://www.googleapis.com/webmasters/v3/sites/{encoded_site}/searchAnalytics/query"
     payload = {
@@ -194,8 +203,6 @@ def gsc_query(access_token, site, start_date, end_date, dimensions, row_limit=50
         "rowLimit": row_limit,
         "dataState": "all",
     }
-    if filters:
-        payload["dimensionFilterGroups"] = [{"filters": filters}]
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
@@ -209,7 +216,7 @@ def gsc_query(access_token, site, start_date, end_date, dimensions, row_limit=50
 
 
 def aggregate_pages(rows):
-    """Merge www / apex / trailing-slash duplicates into canonical paths using impression-weighted position."""
+    """Merge www / apex / trailing-slash duplicates into canonical paths."""
     acc = {}
     for row in rows:
         path = normalize_path(row["keys"][0])
@@ -231,26 +238,16 @@ def aggregate_pages(rows):
             "path": path,
             "clicks": int(round(d["clicks"])),
             "impressions": int(round(impr)),
-            "position": round(d["pos_weight"] / impr, 2) if impr > 0 else 99.0,
+            "position": round(d["pos_weight"] / impr, 1) if impr > 0 else 99.0,
         }
     return out
 
 
-def classify_movers(
-    cur_pages,
-    prev_pages,
-    pos_delta_threshold=3.0,
-    impr_surge_pct=50.0,
-    impr_drop_pct=25.0,
-    min_impr_surge=40,
-    min_impr_drop=80,
-):
+def classify_movers(cur_pages, prev_pages):
     """
-    Detect Stock Surges (UP) and SEO Regressions (DOWN) across all money URLs.
-
-    Noise floors prevent 2-impression random URLs from spamming Slack while still
-    catching individual product pages (e.g. MacBook Air 15" / iPhone 16 Pro) that
-    jump into Top 3 or surge in impressions.
+    Strict signal-over-noise classifier:
+    - Stock Watch (UP): only repair/model pages with real demand risk.
+    - SEO Drop (DOWN): only pages that actually had traffic (>= 10 prev clicks) and lost clicks or rank+impressions.
     """
     surges = []
     drops = []
@@ -263,85 +260,86 @@ def classify_movers(
         cur_impr, prev_impr = cur["impressions"], prev["impressions"]
         cur_clicks, prev_clicks = cur["clicks"], prev["clicks"]
         cur_pos, prev_pos = cur["position"], prev["position"]
-        pos_gain = round(prev_pos - cur_pos, 1)  # positive = improved rank (e.g. 9 -> 1 = +8.0)
+        pos_gain = round(prev_pos - cur_pos, 1)
 
-        impr_pct = round(100.0 * (cur_impr - prev_impr) / prev_impr, 1) if prev_impr > 0 else (100.0 if cur_impr >= min_impr_surge else 0.0)
-        clicks_pct = round(100.0 * (cur_clicks - prev_clicks) / prev_clicks, 1) if prev_clicks > 0 else (100.0 if cur_clicks >= 3 else 0.0)
+        impr_pct = round(100.0 * (cur_impr - prev_impr) / prev_impr, 1) if prev_impr > 0 else 0.0
+        clicks_pct = round(100.0 * (cur_clicks - prev_clicks) / prev_clicks, 1) if prev_clicks > 0 else 0.0
 
-        # --- STOCK SURGE (UP) ---
-        surge_reasons = []
-        is_new_url = prev_impr == 0 and cur_impr >= min_impr_surge and cur_pos <= 15.0
-        entered_top3 = not is_new_url and cur_pos <= 3.5 and prev_pos > 3.5 and cur_impr >= 20
-        jumped_pos = not is_new_url and pos_gain >= pos_delta_threshold and cur_pos <= 15.0 and cur_impr >= min_impr_surge
-        impr_spike = not is_new_url and impr_pct >= impr_surge_pct and cur_impr >= min_impr_surge and (cur_impr - prev_impr) >= 30
-        click_spike = not is_new_url and clicks_pct >= impr_surge_pct and cur_clicks >= 5 and (cur_clicks - prev_clicks) >= 3
+        # --- 1. STOCK WATCH (UP — repair/model pages only) ---
+        if path not in NON_STOCK_PAGES:
+            entered_top3 = prev_impr > 0 and cur_pos <= 3.5 and prev_pos > 3.5 and (cur_impr >= 40 or cur_clicks >= 5)
+            page1_jump = prev_impr > 0 and pos_gain >= 4.0 and cur_pos <= 8.0 and cur_impr >= 100 and cur_clicks >= 3
+            click_surge = cur_clicks >= 10 and prev_clicks > 0 and clicks_pct >= 50.0 and (cur_clicks - prev_clicks) >= 4
+            impr_surge = cur_impr >= 500 and prev_impr > 0 and impr_pct >= 75.0 and cur_clicks >= 5
 
-        if is_new_url:
-            surge_reasons.append(f"NEW in GSC (#{cur_pos:.1f}, 0 -> {cur_impr} impr)")
-        if entered_top3:
-            surge_reasons.append(f"Entered Top 3 (#{cur_pos:.1f} from #{prev_pos:.1f})")
-        if jumped_pos and not entered_top3:
-            surge_reasons.append(f"Rank +{pos_gain:.1f} (#{prev_pos:.1f} -> #{cur_pos:.1f})")
-        if impr_spike:
-            surge_reasons.append(f"Impr +{impr_pct:.0f}% ({prev_impr} -> {cur_impr})")
-        if click_spike:
-            surge_reasons.append(f"Clicks +{clicks_pct:.0f}% ({prev_clicks} -> {cur_clicks})")
+            reasons = []
+            if entered_top3:
+                reasons.append(f"Entered Top 3 (#{prev_pos:.1f} -> #{cur_pos:.1f})")
+            elif page1_jump:
+                reasons.append(f"Jumped to Page 1 (#{prev_pos:.1f} -> #{cur_pos:.1f})")
+            if click_surge:
+                reasons.append(f"Clicks +{clicks_pct:.0f}% ({prev_clicks} -> {cur_clicks})")
+            if impr_surge:
+                reasons.append(f"Impressions +{impr_pct:.0f}% ({prev_impr:,} -> {cur_impr:,})")
 
-        if surge_reasons:
-            priority_score = (
-                (100 if cur_pos <= 3.5 else 0)
-                + (40 if "macbook" in path else 15)
-                + (25 if is_new_url else max(0.0, pos_gain) * 5)
-                + min(cur_impr, 2000) / 50.0
-                + cur_clicks * 3
-            )
-            surges.append({
-                "path": path,
-                "stock_label": parse_stock_label(path),
-                "prev_pos": prev_pos,
-                "cur_pos": cur_pos,
-                "pos_gain": pos_gain,
-                "prev_impr": prev_impr,
-                "cur_impr": cur_impr,
-                "impr_pct": impr_pct,
-                "prev_clicks": prev_clicks,
-                "cur_clicks": cur_clicks,
-                "reasons": surge_reasons,
-                "score": round(priority_score, 1),
-            })
-            continue
+            if reasons:
+                score = (
+                    (120 if entered_top3 else 0)
+                    + (50 if "macbook" in path else 15)
+                    + (cur_clicks - prev_clicks) * 6
+                    + max(0.0, pos_gain) * 4
+                )
+                label = parse_stock_label(path)
+                surges.append({
+                    "path": path,
+                    "label": label,
+                    "prev_pos": prev_pos,
+                    "cur_pos": cur_pos,
+                    "pos_gain": pos_gain,
+                    "prev_impr": prev_impr,
+                    "cur_impr": cur_impr,
+                    "prev_clicks": prev_clicks,
+                    "cur_clicks": cur_clicks,
+                    "reasons": reasons,
+                    "next_step": f"Check workshop stock for {label}; tell me 'drill down {path}' to see exact models & queries.",
+                    "score": round(score, 1),
+                })
+                continue
 
-        # --- SEO REGRESSION (DOWN) ---
-        drop_reasons = []
-        if prev_impr >= min_impr_drop:
-            if pos_gain <= -pos_delta_threshold and prev_pos <= 20.0:
-                drop_reasons.append(f"Rank {pos_gain:.1f} (#{prev_pos:.1f} -> #{cur_pos:.1f})")
-            if impr_pct <= -impr_drop_pct and (prev_impr - cur_impr) >= 50:
-                drop_reasons.append(f"Impr {impr_pct:.0f}% ({prev_impr} -> {cur_impr})")
-            if prev_clicks >= 8 and cur_clicks <= prev_clicks * 0.65:
-                drop_reasons.append(f"Clicks {prev_clicks} -> {cur_clicks}")
+        # --- 2. SEO DROP (DOWN — real traffic pages only, zero 0->0 noise) ---
+        if prev_clicks >= 10:
+            lost_clicks = prev_clicks - cur_clicks
+            click_drop = lost_clicks >= 4 and clicks_pct <= -20.0
+            rank_drop = pos_gain <= -3.0 and (lost_clicks >= 2 or impr_pct <= -25.0)
+            if click_drop or rank_drop:
+                reasons = []
+                if pos_gain <= -3.0:
+                    reasons.append(f"Rank dropped #{prev_pos:.1f} -> #{cur_pos:.1f}")
+                if click_drop:
+                    reasons.append(f"Clicks {prev_clicks} -> {cur_clicks} ({clicks_pct:.0f}%)")
+                if impr_pct <= -25.0:
+                    reasons.append(f"Impressions {prev_impr:,} -> {cur_impr:,} ({impr_pct:.0f}%)")
 
-        if drop_reasons:
-            sev_score = (
-                (40 if "macbook" in path else 15)
-                + abs(min(0.0, pos_gain)) * 5
-                + (prev_impr - cur_impr) / 25.0
-                + max(0, prev_clicks - cur_clicks) * 5
-            )
-            drops.append({
-                "path": path,
-                "stock_label": parse_stock_label(path),
-                "prev_pos": prev_pos,
-                "cur_pos": cur_pos,
-                "pos_gain": pos_gain,
-                "prev_impr": prev_impr,
-                "cur_impr": cur_impr,
-                "impr_pct": impr_pct,
-                "prev_clicks": prev_clicks,
-                "cur_clicks": cur_clicks,
-                "reasons": drop_reasons,
-                "score": round(sev_score, 1),
-            })
+                score = (
+                    (50 if path == "/" or "macbook" in path else 15)
+                    + max(0, lost_clicks) * 5
+                    + abs(min(0.0, pos_gain)) * 4
+                )
+                label = parse_stock_label(path)
+                drops.append({
+                    "path": path,
+                    "label": label,
+                    "prev_pos": prev_pos,
+                    "cur_pos": cur_pos,
+                    "pos_gain": pos_gain,
+                    "prev_impr": prev_impr,
+                    "cur_impr": cur_impr,
+                    "prev_clicks": prev_clicks,
+                    "cur_clicks": cur_clicks,
+                    "reasons": reasons,
+                    "next_step": f"Tell me 'audit {path}' to check which queries dropped and whether a recent PR touched meta/H1.",
+                    "score": round(score, 1),
+                })
 
     surges.sort(key=lambda x: x["score"], reverse=True)
     drops.sort(key=lambda x: x["score"], reverse=True)
@@ -349,7 +347,6 @@ def classify_movers(
 
 
 def attach_top_queries(access_token, site, start_date, end_date, items, max_items=10):
-    """Fetch the single highest-impression query for each top alerting URL."""
     if not items:
         return
     rows = gsc_query(access_token, site, start_date, end_date, ["page", "query"], row_limit=5000)
@@ -367,48 +364,99 @@ def attach_top_queries(access_token, site, start_date, end_date, items, max_item
             item["top_query_pos"] = hit[2]
 
 
-def format_slack_message(cur_range, prev_range, surges, drops, max_rows=8):
+def build_slack_payload(cur_range, prev_range, surges, drops, max_rows=4):
     cur_s, cur_e = cur_range
     prev_s, prev_e = prev_range
-    lines = [
-        f"*Daily GSC Stock-Surge & SEO Alert (`sc-domain:icorrect.co.uk`)*",
-        f"Window: `{cur_s}` to `{cur_e}` vs prior `{prev_s}` to `{prev_e}`",
-        "",
+    top_surges = surges[:max_rows]
+    top_drops = drops[:max_rows]
+
+    blocks = [
+        {
+            "type": "header",
+            "text": {"type": "plain_text", "text": "Daily Search & Stock Watch (icorrect.co.uk)", "emoji": True},
+        },
+        {
+            "type": "context",
+            "elements": [
+                {
+                    "type": "mrkdwn",
+                    "text": f"7d window `{cur_s}` to `{cur_e}` vs `{prev_s}` to `{prev_e}` | Filtered to actionable movers only",
+                }
+            ],
+        },
+        {"type": "divider"},
     ]
 
-    if surges:
-        lines.append(f":chart_with_upwards_trend: *STOCK SURGE ALERTS (UP - check parts stock):* ({len(surges)} URLs)")
-        for it in surges[:max_rows]:
-            q_txt = f" | top query: _{it['top_query']}_ (#{it['top_query_pos']})" if it.get("top_query") else ""
-            cl_word = "click" if it["cur_clicks"] == 1 else "clicks"
-            cl_txt = "" if any(r.startswith("Clicks ") for r in it["reasons"]) else f" | {it['cur_clicks']} {cl_word}"
-            lines.append(
-                f"- *{it['stock_label']}* (`{it['path']}`): "
-                f"{'; '.join(it['reasons'])}{cl_txt}{q_txt}"
-            )
+    # Stock Watch section
+    if top_surges:
+        blocks.append({
+            "type": "section",
+            "text": {"type": "mrkdwn", "text": f"*:rotating_light: Stock Watch — Demand Moving Up ({len(top_surges)} priority)*"},
+        })
+        for it in top_surges:
+            url = f"{SITE_ORIGIN}{it['path']}"
+            q_line = f"\nTop search: _{it['top_query']}_ (pos #{it['top_query_pos']})" if it.get("top_query") else ""
+            blocks.append({
+                "type": "section",
+                "text": {
+                    "type": "mrkdwn",
+                    "text": (
+                        f"*<{url}|{it['label']}>* (`{it['path']}`)\n"
+                        f"• *What moved:* {' · '.join(it['reasons'])}{q_line}\n"
+                        f"• *Next step:* {it['next_step']}"
+                    ),
+                },
+            })
     else:
-        lines.append(":white_check_mark: *STOCK SURGE ALERTS (UP):* None above threshold today.")
+        blocks.append({
+            "type": "section",
+            "text": {"type": "mrkdwn", "text": ":white_check_mark: *Stock Watch:* No sudden ranking or demand spikes today."},
+        })
 
-    lines.append("")
+    blocks.append({"type": "divider"})
 
-    if drops:
-        lines.append(f":warning: *SEO REGRESSION ALERTS (DOWN - check recent PRs/meta):* ({len(drops)} URLs)")
-        for it in drops[:max_rows]:
-            q_txt = f" | top query: _{it['top_query']}_" if it.get("top_query") else ""
-            cl_txt = "" if any(r.startswith("Clicks ") for r in it["reasons"]) else f" | {it['prev_clicks']} -> {it['cur_clicks']} clicks"
-            lines.append(
-                f"- *{it['stock_label']}* (`{it['path']}`): "
-                f"{'; '.join(it['reasons'])}{cl_txt}{q_txt}"
-            )
+    # SEO Action section
+    if top_drops:
+        blocks.append({
+            "type": "section",
+            "text": {"type": "mrkdwn", "text": f"*:warning: SEO Drops — Needs a Look ({len(top_drops)} priority)*"},
+        })
+        for it in top_drops:
+            url = f"{SITE_ORIGIN}{it['path']}"
+            q_line = f"\nTop search: _{it['top_query']}_" if it.get("top_query") else ""
+            blocks.append({
+                "type": "section",
+                "text": {
+                    "type": "mrkdwn",
+                    "text": (
+                        f"*<{url}|{it['label']}>* (`{it['path']}`)\n"
+                        f"• *What dropped:* {' · '.join(it['reasons'])}{q_line}\n"
+                        f"• *Next step:* {it['next_step']}"
+                    ),
+                },
+            })
     else:
-        lines.append(":white_check_mark: *SEO REGRESSION ALERTS (DOWN):* None above threshold today.")
+        blocks.append({
+            "type": "section",
+            "text": {"type": "mrkdwn", "text": ":white_check_mark: *SEO Health:* No significant traffic or ranking drops today."},
+        })
 
-    return "\n".join(lines)
+    # Plain-text fallback for notifications & terminal dry-run
+    fallback_lines = [f"Daily Search & Stock Watch ({cur_s} to {cur_e} vs {prev_s} to {prev_e})"]
+    fallback_lines.append(f"Stock Watch ({len(top_surges)}):")
+    for it in top_surges:
+        fallback_lines.append(f"  - {it['label']} ({it['path']}): {' | '.join(it['reasons'])} -> {it['next_step']}")
+    fallback_lines.append(f"SEO Drops ({len(top_drops)}):")
+    for it in top_drops:
+        fallback_lines.append(f"  - {it['label']} ({it['path']}): {' | '.join(it['reasons'])} -> {it['next_step']}")
+
+    return "\n".join(fallback_lines), blocks
 
 
-def post_to_slack(text, channel, file_creds):
-    """Post message using SLACK_BOT_TOKEN (preferred if in channel) or SLACK_USER_TOKEN fallback."""
+def post_to_slack(text, blocks, channel, file_creds):
+    """Prefer iCorrect Automations bot token, then Jarvis bot, then user fallback."""
     tokens = [
+        ("SLACK_AUTOMATIONS_BOT_TOKEN", get_cred("SLACK_AUTOMATIONS_BOT_TOKEN", file_creds)),
         ("SLACK_BOT_TOKEN", get_cred("SLACK_BOT_TOKEN", file_creds)),
         ("SLACK_USER_TOKEN", get_cred("SLACK_USER_TOKEN", file_creds)),
     ]
@@ -419,6 +467,7 @@ def post_to_slack(text, channel, file_creds):
         payload = json.dumps({
             "channel": channel,
             "text": text,
+            "blocks": blocks,
             "unfurl_links": False,
             "unfurl_media": False,
         }).encode("utf-8")
@@ -439,7 +488,7 @@ def post_to_slack(text, channel, file_creds):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Daily GSC Stock-Surge & SEO Regression Alerter")
+    ap = argparse.ArgumentParser(description="Daily GSC Stock-Watch & SEO Action Alerter")
     ap.add_argument("--env-file", default="/home/ricky/config/api-keys/.env", help="Optional .env file path")
     ap.add_argument("--site", default=DEFAULT_SITE, help="GSC property")
     ap.add_argument("--channel", default=DEFAULT_SLACK_CHANNEL, help="Slack channel ID (#icorrect-seo)")
@@ -465,10 +514,10 @@ def main(argv=None):
     cur_pages = aggregate_pages(cur_rows)
     prev_pages = aggregate_pages(prev_rows)
     surges, drops = classify_movers(cur_pages, prev_pages)
-    attach_top_queries(token, site, cur_start, cur_end, surges + drops, max_items=16)
+    attach_top_queries(token, site, cur_start, cur_end, surges[:4] + drops[:4], max_items=8)
 
-    msg = format_slack_message((cur_start, cur_end), (prev_start, prev_end), surges, drops)
-    print(msg)
+    fallback_text, blocks = build_slack_payload((cur_start, cur_end), (prev_start, prev_end), surges, drops)
+    print(fallback_text)
 
     if args.save_snapshot:
         out = pathlib.Path(args.save_snapshot)
@@ -484,7 +533,7 @@ def main(argv=None):
         print(f"\nSaved snapshot -> {out}")
 
     if args.post_slack and not args.dry_run:
-        used_tok, ts = post_to_slack(msg, args.channel, file_creds)
+        used_tok, ts = post_to_slack(fallback_text, blocks, args.channel, file_creds)
         print(f"\nPosted to Slack channel {args.channel} via {used_tok} (ts={ts})")
 
     return 0

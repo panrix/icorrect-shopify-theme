@@ -10,19 +10,19 @@ class TestGscRankAlerter(unittest.TestCase):
     def test_parse_stock_label_macbook_product(self):
         self.assertEqual(
             gsc.parse_stock_label("/products/macbook-air-15-m3-a3114-2024-screen-repair"),
-            "MacBook Air 15 M3 A3114 2024 | Screen",
+            "MacBook Air 15 M3 A3114 2024 Screen Repair",
         )
 
     def test_parse_stock_label_iphone_collection(self):
         self.assertEqual(
             gsc.parse_stock_label("/collections/iphone-16-pro-screen-repair-prices"),
-            "iPhone 16 Pro | Screen",
+            "iPhone 16 Pro Screen Repair",
         )
 
     def test_parse_stock_label_logic_board_page(self):
         self.assertEqual(
             gsc.parse_stock_label("/pages/macbook-logic-board-repair"),
-            "MacBook | Logic Board",
+            "MacBook Logic Board Repair",
         )
 
     def test_classify_stock_surge_top3_jump(self):
@@ -46,16 +46,22 @@ class TestGscRankAlerter(unittest.TestCase):
         self.assertEqual(len(surges), 1)
         self.assertEqual(len(drops), 0)
         self.assertIn("Entered Top 3", surges[0]["reasons"][0])
-        self.assertEqual(surges[0]["stock_label"], "MacBook Air 15 M3 A3114 2024 | Screen")
+        self.assertEqual(surges[0]["label"], "MacBook Air 15 M3 A3114 2024 Screen Repair")
 
-    def test_classify_seo_regression_drop(self):
+    def test_classify_seo_regression_drop_requires_real_traffic(self):
         prev = {
             "/collections/macbook-screen-repair-prices": {
                 "path": "/collections/macbook-screen-repair-prices",
                 "clicks": 95,
                 "impressions": 5800,
                 "position": 5.2,
-            }
+            },
+            "/products/apple-watch-series-5-44mm-display-screen-repair": {
+                "path": "/products/apple-watch-series-5-44mm-display-screen-repair",
+                "clicks": 0,
+                "impressions": 138,
+                "position": 12.0,
+            },
         }
         cur = {
             "/collections/macbook-screen-repair-prices": {
@@ -63,19 +69,24 @@ class TestGscRankAlerter(unittest.TestCase):
                 "clicks": 50,
                 "impressions": 3600,
                 "position": 9.5,
-            }
+            },
+            "/products/apple-watch-series-5-44mm-display-screen-repair": {
+                "path": "/products/apple-watch-series-5-44mm-display-screen-repair",
+                "clicks": 0,
+                "impressions": 75,
+                "position": 15.0,
+            },
         }
         surges, drops = gsc.classify_movers(cur, prev)
         self.assertEqual(len(surges), 0)
         self.assertEqual(len(drops), 1)
-        self.assertTrue(any("Rank -4.3" in r for r in drops[0]["reasons"]))
+        self.assertEqual(drops[0]["path"], "/collections/macbook-screen-repair-prices")
 
-    def test_noise_floor_ignores_tiny_urls(self):
-        prev = {"/products/old-watch": {"path": "/products/old-watch", "clicks": 0, "impressions": 2, "position": 20.0}}
-        cur = {"/products/old-watch": {"path": "/products/old-watch", "clicks": 0, "impressions": 4, "position": 2.0}}
+    def test_non_stock_pages_excluded_from_stock_watch(self):
+        prev = {"/pages/prices": {"path": "/pages/prices", "clicks": 9, "impressions": 500, "position": 5.0}}
+        cur = {"/pages/prices": {"path": "/pages/prices", "clicks": 20, "impressions": 1200, "position": 2.0}}
         surges, drops = gsc.classify_movers(cur, prev)
         self.assertEqual(len(surges), 0)
-        self.assertEqual(len(drops), 0)
 
     def test_aggregate_merges_www_and_apex(self):
         rows = [
