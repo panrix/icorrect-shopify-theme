@@ -1,0 +1,1294 @@
+#!/usr/bin/env python3
+"""
+Automated Daily PostHog Session Replay & CRO Friction Swarm Runner (ICO-212).
+
+Queries PostHog project 296651 (https://us.posthog.com) for recent non-internal
+sessions (duration >= 10s, prioritising MacBook, iPhone, pricing, and homepage
+journeys), analyses quote-wizard funnel progress and user friction signals
+(rage clicks, dead clicks, validation failures, scroll depth, and drop-off step),
+optionally renders keyframes and MP4 clips for top friction sessions via local
+Chromium + rrweb Replayer + ffmpeg, and builds a plain-English Slack Block Kit
+digest for #icorrect-seo (C0CNP1NQ490).
+
+Privacy guardrails:
+  - Never queries, logs, or prints customer names, emails, phone numbers, or postcodes.
+  - Redacts any accidental PII patterns before printing or posting to Slack.
+
+Usage:
+    python3 scripts/analysis/daily_replay_swarm.py --days 1 --max-sessions 25 --dry-run
+    python3 scripts/analysis/daily_replay_swarm.py --days 1 --max-sessions 25 --render-top 2 --dry-run
+    python3 scripts/analysis/daily_replay_swarm.py --days 1 --max-sessions 25 --post-slack
+"""
+
+import argparse
+import datetime as dt
+import gzip
+import http.server
+import json
+import os
+import pathlib
+import re
+import socketserver
+import subprocess
+import sys
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+DEFAULT_POSTHOG_HOST = "https://us.posthog.com"
+DEFAULT_POSTHOG_PROJECT_ID = "296651"
+DEFAULT_SLACK_CHANNEL = "C0CNP1NQ490"  # #icorrect-seo
+DEFAULT_ENV_FILE = "/home/ricky/config/api-keys/.env"
+DEFAULT_OUTPUT_DIR = "/tmp/icorrect-replay-swarm"
+SITE_ORIGIN = "https://icorrect.co.uk"
+
+FUNNEL_STAGES = ("device", "model", "fault", "price", "book")
+FUNNEL_STAGE_RANK = {stage: idx + 1 for idx, stage in enumerate(FUNNEL_STAGES)}
+
+STAGE_LABELS = {
+    "pre_wizard": "Before starting the quote tool",
+    "device": "Device selection",
+    "model": "Model selection",
+    "fault": "Fault and issue selection",
+    "price": "Price and service screen",
+    "book": "Booking and checkout",
+}
+
+BOOK_EVENTS = frozenset({
+    "book_now_clicked",
+    "proceed_to_checkout_clicked",
+    "wizard_conversion",
+    "Checkout Started",
+    "Order Completed",
+    "purchase_completed",
+})
+
+PRICE_EVENTS = frozenset({
+    "wizard_resolution",
+    "wizard_service_selected",
+    "wizard_postcode_entered",
+    "wizard_courier_quoted",
+    "wizard_mailin_confirmed",
+    "wizard_out_of_area",
+    "wizard_slot_selected",
+    "wizard_resolution_abandoned",
+    "book_now_validation_failed",
+    "email_quote_clicked",
+})
+
+EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+UK_POSTCODE_RE = re.compile(
+    r"\b([A-Za-z]{1,2}\d[A-Za-z\d]?\s*\d[A-Za-z]{2})\b"
+)
+PHONE_RE = re.compile(
+    r"(?<!\w)(?:\+44\s?7\d{3}|\+44\s?\d{2,4}|07\d{3}|0[1238]\d{2,3})[\s.-]?\d{3}[\s.-]?\d{3,4}(?!\w)"
+)
+RAW_LONG_DIGITS_RE = re.compile(r"(?<!\w)(?:\+\d{1,3}[\s.-]?)?(?:\d[\s.-]?){10,13}(?!\w)")
+EM_EN_DASH_RE = re.compile(r"[\u2014\u2013]")
+
+
+def load_env_file(path):
+    """Read key=value pairs from a local .env file without printing secrets."""
+    out = {}
+    p = pathlib.Path(path)
+    if not p.exists():
+        return out
+    for raw in p.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        out[k.strip()] = v.strip().strip('"').strip("'")
+    return out
+
+
+def get_cred(name, file_creds, default=""):
+    return os.environ.get(name) or file_creds.get(name) or default
+
+
+def redact_pii(text):
+    """Scrub emails, UK phone numbers, and UK postcodes from any text."""
+    if not text:
+        return ""
+    cleaned = str(text)
+    cleaned = EMAIL_RE.sub("[email redacted]", cleaned)
+    cleaned = UK_POSTCODE_RE.sub("[postcode redacted]", cleaned)
+    cleaned = PHONE_RE.sub("[phone redacted]", cleaned)
+    cleaned = RAW_LONG_DIGITS_RE.sub("[number redacted]", cleaned)
+    return cleaned
+
+
+def sanitise_plain_english(text):
+    """Guarantee plain-English copy: no PII, no ASCII arrows, no em/en dashes."""
+    cleaned = redact_pii(text)
+    cleaned = cleaned.replace("->", "to")
+    cleaned = EM_EN_DASH_RE.sub("-", cleaned)
+    return cleaned
+
+
+def normalise_path(path):
+    if not path:
+        return "/"
+    p = str(path).split("?", 1)[0].split("#", 1)[0].strip()
+    if not p.startswith("/"):
+        p = "/" + p
+    if len(p) > 1 and p.endswith("/"):
+        p = p[:-1]
+    return p
+
+
+def path_priority_tier(path):
+    """Return numeric priority tier (1 = highest priority commercial pages)."""
+    p = normalise_path(path).lower()
+    if p.startswith("/collections/macbook-") or p.startswith("/pages/macbook-"):
+        return 1
+    if p.startswith("/collections/iphone-") or p.startswith("/pages/iphone-"):
+        return 2
+    if p in ("/pages/prices", "/"):
+        return 3
+    if p.startswith(("/collections/", "/pages/", "/products/")):
+        return 4
+    return 5
+
+
+def friendly_page_name(path):
+    """Turn a Shopify path into a clean human-readable page title."""
+    p = normalise_path(path)
+    if p == "/":
+        return "Homepage"
+    if p == "/pages/prices":
+        return "All Repair Prices"
+    slug = p.rsplit("/", 1)[-1].lower()
+    if not slug:
+        return p
+    tokens = slug.split("-")
+    pretty = []
+    for tok in tokens:
+        if not tok:
+            continue
+        if tok == "macbook":
+            pretty.append("MacBook")
+        elif tok == "iphone":
+            pretty.append("iPhone")
+        elif tok == "ipad":
+            pretty.append("iPad")
+        elif re.match(r"^a\d{4}$", tok) or re.match(r"^m\d+$", tok):
+            pretty.append(tok.upper())
+        elif tok in ("se", "xr", "xs", "uk"):
+            pretty.append(tok.upper())
+        else:
+            pretty.append(tok.capitalize())
+    return " ".join(pretty)
+
+
+def normalise_device_type(raw_device):
+    val = str(raw_device or "").strip().lower()
+    if "mobile" in val or "phone" in val:
+        return "mobile"
+    if "tablet" in val or "ipad" in val:
+        return "tablet"
+    if "desktop" in val or "mac" in val or "windows" in val:
+        return "desktop"
+    return "desktop" if val == "web" else "unknown"
+
+
+# ---------------------------------------------------------------------------
+# PostHog API & blob_v2 unpacking
+# ---------------------------------------------------------------------------
+
+class PostHogClient:
+    def __init__(self, api_key, project_id=DEFAULT_POSTHOG_PROJECT_ID, host=DEFAULT_POSTHOG_HOST):
+        self.api_key = api_key
+        self.project_id = str(project_id)
+        self.host = host.rstrip("/")
+        self.base = f"{self.host}/api/projects/{self.project_id}"
+
+    def _headers(self, content_type=None):
+        h = {"Authorization": f"Bearer {self.api_key}"}
+        if content_type:
+            h["Content-Type"] = content_type
+        return h
+
+    def hogql(self, sql, timeout=60):
+        body = json.dumps({"query": {"kind": "HogQLQuery", "query": sql}}).encode("utf-8")
+        req = urllib.request.Request(
+            f"{self.base}/query/",
+            data=body,
+            headers=self._headers("application/json"),
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")[:300]
+            raise RuntimeError(f"PostHog HogQL HTTP {exc.code}: {redact_pii(detail)}") from None
+        if data.get("error"):
+            raise RuntimeError(f"PostHog HogQL error: {redact_pii(data['error'])}")
+        return data.get("results") or []
+
+    def get_bytes(self, path, params=None, timeout=45):
+        url = f"{self.base}{path}"
+        if params:
+            url += "?" + urllib.parse.urlencode(params)
+        req = urllib.request.Request(url, headers=self._headers())
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.read()
+
+    def fetch_session_blob_keys(self, session_id):
+        try:
+            raw = self.get_bytes(f"/session_recordings/{session_id}/snapshots/", {"blob_v2": "true"})
+            payload = json.loads(raw.decode("utf-8"))
+            sources = payload.get("sources") or []
+            return [
+                s["blob_key"]
+                for s in sources
+                if s.get("source") == "blob_v2" and "blob_key" in s
+            ]
+        except Exception:
+            return []
+
+    def fetch_session_rrweb_events(self, session_id, max_blobs=24):
+        blob_keys = self.fetch_session_blob_keys(session_id)
+        if not blob_keys:
+            return [], {}
+        selected_keys = blob_keys[:max_blobs]
+        chunks = []
+        # PostHog limits each blob_v2 range request to ~20 blobs; fetch in chunks of 15.
+        batch_size = 15
+        for start in range(0, len(selected_keys), batch_size):
+            batch = selected_keys[start : start + batch_size]
+            raw = self.get_bytes(
+                f"/session_recordings/{session_id}/snapshots/",
+                {
+                    "source": "blob_v2",
+                    "start_blob_key": batch[0],
+                    "end_blob_key": batch[-1],
+                },
+                timeout=60,
+            )
+            chunks.append(raw)
+        combined = b"\n".join(chunks)
+        return unpack_blob_v2_bytes(combined)
+
+
+def decompress_rrweb_event(ev):
+    """Decompress PostHog blob_v2 cv='2024-10' latin-1 gzip payloads into standard rrweb JSON."""
+    if not isinstance(ev, dict):
+        return ev
+    if ev.get("cv") == "2024-10":
+        ev = dict(ev)
+        ev.pop("cv", None)
+        data = ev.get("data")
+        if isinstance(data, str):
+            raw_bytes = data.encode("latin-1")
+            ev["data"] = json.loads(gzip.decompress(raw_bytes).decode("utf-8"))
+        elif isinstance(data, dict):
+            new_data = dict(data)
+            for key, val in data.items():
+                if (
+                    isinstance(val, str)
+                    and len(val) >= 2
+                    and ord(val[0]) == 0x1F
+                    and ord(val[1]) == 0x8B
+                ):
+                    new_data[key] = json.loads(
+                        gzip.decompress(val.encode("latin-1")).decode("utf-8")
+                    )
+            ev["data"] = new_data
+    return ev
+
+
+def unpack_blob_v2_bytes(raw_bytes):
+    """
+    Unpack raw PostHog blob_v2 NDJSON bytes into main-window rrweb events.
+
+    Always splits raw bytes on b"\\n" (never str.splitlines()) so latin-1 gzip
+    bytes containing 0x85 (NEL) or 0x0B/0x0C never corrupt line boundaries.
+    """
+    windows = {}
+    parse_errors = 0
+
+    for raw_line in raw_bytes.split(b"\n"):
+        raw_line = raw_line.strip()
+        if not raw_line:
+            continue
+        try:
+            obj = json.loads(raw_line.decode("utf-8"))
+        except Exception:
+            parse_errors += 1
+            continue
+
+        wid = "default"
+        candidates = []
+
+        if isinstance(obj, list) and len(obj) == 2 and isinstance(obj[0], str):
+            wid, payload = obj[0], obj[1]
+            if isinstance(payload, str):
+                try:
+                    payload = json.loads(payload)
+                except Exception:
+                    parse_errors += 1
+                    continue
+            if isinstance(payload, list):
+                candidates.extend(payload)
+            else:
+                candidates.append(payload)
+        elif isinstance(obj, dict) and "window_id" in obj and "data" in obj:
+            wid = str(obj["window_id"])
+            payload = obj["data"]
+            if isinstance(payload, list):
+                candidates.extend(payload)
+            else:
+                candidates.append(payload)
+        elif isinstance(obj, dict):
+            candidates.append(obj)
+
+        for item in candidates:
+            if isinstance(item, str):
+                try:
+                    item = json.loads(item)
+                except Exception:
+                    parse_errors += 1
+                    continue
+            try:
+                ev = decompress_rrweb_event(item)
+            except Exception:
+                parse_errors += 1
+                continue
+            if isinstance(ev, dict) and "type" in ev and "timestamp" in ev:
+                windows.setdefault(wid, []).append(ev)
+
+    if not windows:
+        return [], {"window_count": 0, "parse_errors": parse_errors, "clicks": 0, "max_scroll_y": 0}
+
+    main_wid = max(windows.keys(), key=lambda w: len(windows[w]))
+    main_events = sorted(windows[main_wid], key=lambda e: e["timestamp"])
+
+    clicks = [
+        e
+        for e in main_events
+        if e.get("type") == 3
+        and isinstance(e.get("data"), dict)
+        and e["data"].get("source") == 2
+        and e["data"].get("type") == 2
+    ]
+    scrolls = [
+        e
+        for e in main_events
+        if e.get("type") == 3
+        and isinstance(e.get("data"), dict)
+        and e["data"].get("source") == 3
+    ]
+    max_scroll_y = max((e["data"].get("y") or 0 for e in scrolls), default=0)
+
+    stats = {
+        "window_count": len(windows),
+        "main_window": main_wid,
+        "event_count": len(main_events),
+        "parse_errors": parse_errors,
+        "clicks": len(clicks),
+        "scroll_events": len(scrolls),
+        "max_scroll_y": int(max_scroll_y),
+    }
+    return main_events, stats
+
+
+# ---------------------------------------------------------------------------
+# Funnel & friction classification
+# ---------------------------------------------------------------------------
+
+def classify_funnel_progress(events_list):
+    """
+    Classify quote-wizard funnel progress across:
+    device, model, fault, price, book.
+
+    Accepts a list of event dicts: {"event": str, "step": Any, "reason": Any}.
+    Returns:
+      {
+        "max_step": "pre_wizard" | "device" | "model" | "fault" | "price" | "book",
+        "drop_off_step": "none" | "pre_wizard" | "device" | "model" | "fault" | "price",
+        "converted": bool,
+        "reached_stages": list[str],
+      }
+    """
+    highest_rank = 0
+
+    for item in events_list:
+        ev_name = str(item.get("event") or "").strip()
+        step_val = item.get("step")
+
+        if ev_name in BOOK_EVENTS:
+            highest_rank = max(highest_rank, FUNNEL_STAGE_RANK["book"])
+        elif ev_name in PRICE_EVENTS:
+            highest_rank = max(highest_rank, FUNNEL_STAGE_RANK["price"])
+        elif ev_name == "wizard_step":
+            step_str = str(step_val).strip().lower() if step_val is not None else ""
+            if step_str in ("resolution", "price", "quote"):
+                highest_rank = max(highest_rank, FUNNEL_STAGE_RANK["price"])
+            elif step_str in ("3", "3.0", "4", "4.0", "fault", "issue"):
+                highest_rank = max(highest_rank, FUNNEL_STAGE_RANK["fault"])
+            elif step_str in ("2", "2.0", "model"):
+                highest_rank = max(highest_rank, FUNNEL_STAGE_RANK["model"])
+            else:
+                highest_rank = max(highest_rank, FUNNEL_STAGE_RANK["device"])
+        elif ev_name in ("wizard_entry", "wizard_abandoned"):
+            highest_rank = max(highest_rank, FUNNEL_STAGE_RANK["device"])
+
+    if highest_rank == 0:
+        return {
+            "max_step": "pre_wizard",
+            "drop_off_step": "pre_wizard",
+            "converted": False,
+            "reached_stages": [],
+        }
+
+    max_step = FUNNEL_STAGES[highest_rank - 1]
+    converted = max_step == "book"
+    drop_off_step = "none" if converted else max_step
+    reached_stages = list(FUNNEL_STAGES[:highest_rank])
+    return {
+        "max_step": max_step,
+        "drop_off_step": drop_off_step,
+        "converted": converted,
+        "reached_stages": reached_stages,
+    }
+
+
+def score_session_friction(session):
+    """Compute a deterministic friction priority score so --render-top picks high-signal replays."""
+    score = 0
+    score += int(session.get("rage_clicks", 0)) * 30
+    score += int(session.get("dead_clicks", 0)) * 15
+    score += int(session.get("validation_failures", 0)) * 25
+    score += int(session.get("out_of_area_hits", 0)) * 12
+
+    drop = session.get("drop_off_step", "pre_wizard")
+    if drop == "price":
+        score += 28
+    elif drop == "fault":
+        score += 20
+    elif drop == "model":
+        score += 16
+    elif drop == "device":
+        score += 12
+
+    tier = session.get("priority_tier", 5)
+    if tier == 1:
+        score += 18
+    elif tier == 2:
+        score += 12
+    elif tier == 3:
+        score += 8
+
+    if session.get("device_type") == "mobile" and score > 0:
+        score += 6
+
+    return score
+
+
+def query_recent_sessions(ph, days=1, max_sessions=25):
+    """
+    Query recent non-internal sessions (duration >= 10s), prioritising key
+    commercial journeys (/collections/macbook-*, /pages/macbook-*,
+    /collections/iphone-*, /pages/prices, /).
+    """
+    candidate_limit = max(max_sessions * 4, 80)
+    sql = f"""
+    SELECT
+      properties.$session_id AS sid,
+      min(timestamp) AS first_ts,
+      dateDiff('second', min(timestamp), max(timestamp)) AS dur_s,
+      argMin(properties.$pathname, timestamp) AS landing_path,
+      groupUniqArray(12)(properties.$pathname) AS visited_paths,
+      any(coalesce(properties.device_type, lower(properties.$device_type), 'unknown')) AS dev_type,
+      countIf(event = '$rageclick') AS rage_clicks,
+      countIf(event = '$dead_click') AS dead_clicks,
+      max(
+        multiIf(
+          event = 'scroll_depth_75', 75,
+          event = 'scroll_depth_50', 50,
+          event = 'scroll_depth_25', 25,
+          0
+        )
+      ) AS max_scroll_pct,
+      countIf(event = 'book_now_validation_failed') AS validation_failures,
+      countIf(event = 'wizard_out_of_area') AS out_of_area_hits,
+      countIf(event = 'cro_cta_clicked') AS cta_clicks,
+      groupArray(60)(
+        tuple(
+          event,
+          coalesce(toString(properties.step), ''),
+          coalesce(toString(properties.reason), '')
+        )
+      ) AS funnel_events
+    FROM events
+    WHERE timestamp >= now() - INTERVAL {int(days)} DAY
+      AND properties.$session_id IS NOT NULL
+      AND properties.$host IN ('icorrect.co.uk', 'www.icorrect.co.uk')
+      AND coalesce(properties.$current_url, '') NOT LIKE '%preview_theme_id%'
+      AND coalesce(properties.$current_url, '') NOT LIKE '%_ab=0%'
+      AND distinct_id NOT LIKE '%@icorrect.co.uk%'
+      AND event IN (
+        '$pageview', '$pageleave', '$rageclick', '$dead_click',
+        'scroll_depth_25', 'scroll_depth_50', 'scroll_depth_75',
+        'section_viewed', 'cro_cta_clicked', 'faq_expanded',
+        'wizard_entry', 'wizard_step', 'wizard_resolution',
+        'wizard_service_selected', 'wizard_postcode_entered',
+        'wizard_courier_quoted', 'wizard_mailin_confirmed',
+        'wizard_out_of_area', 'wizard_slot_selected',
+        'wizard_abandoned', 'wizard_resolution_abandoned',
+        'book_now_validation_failed', 'email_quote_clicked',
+        'book_now_clicked', 'proceed_to_checkout_clicked',
+        'wizard_conversion', 'Checkout Started',
+        'Order Completed', 'purchase_completed'
+      )
+    GROUP BY sid
+    HAVING dur_s >= 10
+    ORDER BY first_ts DESC
+    LIMIT {int(candidate_limit)}
+    """
+    rows = ph.hogql(sql)
+    sessions = []
+
+    for row in rows:
+        (
+            sid,
+            first_ts,
+            dur_s,
+            landing_path,
+            visited_paths,
+            dev_type,
+            rage_clicks,
+            dead_clicks,
+            max_scroll_pct,
+            validation_failures,
+            out_of_area_hits,
+            cta_clicks,
+            raw_funnel_events,
+        ) = row
+
+        landing = normalise_path(landing_path)
+        paths = [normalise_path(p) for p in (visited_paths or []) if p]
+        if landing not in paths:
+            paths.insert(0, landing)
+
+        best_tier = min((path_priority_tier(p) for p in paths), default=5)
+        focus_path = min(paths, key=lambda p: (path_priority_tier(p), paths.index(p)))
+
+        ev_dicts = []
+        val_reasons = []
+        for entry in raw_funnel_events or []:
+            if isinstance(entry, (list, tuple)) and len(entry) >= 3:
+                ev_name, step_val, reason_val = entry[0], entry[1], entry[2]
+                ev_dicts.append({"event": ev_name, "step": step_val or None, "reason": reason_val or None})
+                if ev_name == "book_now_validation_failed" and reason_val:
+                    val_reasons.append(redact_pii(reason_val))
+
+        funnel = classify_funnel_progress(ev_dicts)
+        sess = {
+            "session_id": str(sid),
+            "short_id": str(sid)[:8],
+            "first_ts": str(first_ts),
+            "duration_s": int(dur_s or 0),
+            "landing_path": landing,
+            "focus_path": focus_path,
+            "priority_tier": best_tier,
+            "device_type": normalise_device_type(dev_type),
+            "rage_clicks": int(rage_clicks or 0),
+            "dead_clicks": int(dead_clicks or 0),
+            "max_scroll_pct": int(max_scroll_pct or 0),
+            "validation_failures": int(validation_failures or 0),
+            "validation_reasons": val_reasons,
+            "out_of_area_hits": int(out_of_area_hits or 0),
+            "cta_clicks": int(cta_clicks or 0),
+            **funnel,
+        }
+        sess["friction_score"] = score_session_friction(sess)
+        sessions.append(sess)
+
+    # Prioritise commercial tier first, then friction score, then recency
+    sessions.sort(
+        key=lambda s: (s["priority_tier"], -s["friction_score"], s["first_ts"]),
+    )
+    return sessions[:max_sessions]
+
+
+def summarise_sessions(sessions):
+    """Aggregate funnel counts, device splits, top drop-off step, and max 4 top friction patterns."""
+    total = len(sessions)
+    device_counts = {"mobile": 0, "desktop": 0, "tablet": 0, "unknown": 0}
+    funnel_counts = {stage: 0 for stage in FUNNEL_STAGES}
+    drop_counts = {stage: 0 for stage in ("device", "model", "fault", "price")}
+    pre_wizard_count = 0
+
+    for s in sessions:
+        dev = s.get("device_type", "unknown")
+        device_counts[dev] = device_counts.get(dev, 0) + 1
+        for st in s.get("reached_stages", []):
+            if st in funnel_counts:
+                funnel_counts[st] += 1
+        drop = s.get("drop_off_step", "pre_wizard")
+        if drop in drop_counts:
+            drop_counts[drop] += 1
+        elif drop == "pre_wizard":
+            pre_wizard_count += 1
+
+    top_drop_step = None
+    top_drop_count = 0
+    for stage in ("price", "fault", "model", "device"):
+        if drop_counts[stage] > top_drop_count:
+            top_drop_step = stage
+            top_drop_count = drop_counts[stage]
+
+    if top_drop_step is None and pre_wizard_count > 0:
+        top_drop_step = "pre_wizard"
+        top_drop_count = pre_wizard_count
+
+    patterns = []
+
+    def _top_page(subset):
+        counts = {}
+        for item in subset:
+            p = item.get("focus_path") or item.get("landing_path") or "/"
+            counts[p] = counts.get(p, 0) + 1
+        if not counts:
+            return "/", 0
+        best_p = max(counts.keys(), key=lambda k: counts[k])
+        return best_p, counts[best_p]
+
+    def _dev_split(subset):
+        m = sum(1 for item in subset if item.get("device_type") == "mobile")
+        d = sum(1 for item in subset if item.get("device_type") == "desktop")
+        return f"{m} mobile, {d} desktop"
+
+    def _plural(count, singular):
+        return f"{count} {singular}" if count == 1 else f"{count} {singular}s"
+
+    # Pattern 1: Price screen abandonment (saw quote, did not book)
+    price_drops = [s for s in sessions if s.get("drop_off_step") == "price"]
+    if price_drops:
+        pg, pg_cnt = _top_page(price_drops)
+        ooa = sum(1 for s in price_drops if s.get("out_of_area_hits", 0) > 0)
+        val_fail = sum(1 for s in price_drops if s.get("validation_failures", 0) > 0)
+        extra_bits = []
+        if ooa:
+            extra_bits.append(f"{ooa} hit London courier out-of-area")
+        if val_fail:
+            extra_bits.append(f"{val_fail} hit booking form validation errors")
+        extra_note = f" ({'; '.join(extra_bits)})" if extra_bits else ""
+        patterns.append({
+            "key": "price_drop_off",
+            "severity": len(price_drops) * 35 + val_fail * 20,
+            "count": len(price_drops),
+            "title": "Visitors saw their repair price and left without booking",
+            "detail": (
+                f"{_plural(len(price_drops), 'session')} ({_dev_split(price_drops)}) reached the price screen "
+                f"and stopped{extra_note}. Most common page: {friendly_page_name(pg)} ({pg}, {_plural(pg_cnt, 'session')})."
+            ),
+            "next_action": (
+                "Review the price screen trust proof, courier/mail-in clarity, and booking CTA contrast "
+                f"on {pg}."
+            ),
+        })
+
+    # Pattern 2: Rage clicks or dead clicks (broken/confusing tap targets)
+    frustrated = [
+        s for s in sessions if s.get("rage_clicks", 0) > 0 or s.get("dead_clicks", 0) > 0
+    ]
+    if frustrated:
+        pg, pg_cnt = _top_page(frustrated)
+        total_rage = sum(s.get("rage_clicks", 0) for s in frustrated)
+        total_dead = sum(s.get("dead_clicks", 0) for s in frustrated)
+        patterns.append({
+            "key": "rage_dead_clicks",
+            "severity": total_rage * 30 + total_dead * 18 + len(frustrated) * 15,
+            "count": len(frustrated),
+            "title": "Repeated clicks on unresponsive elements",
+            "detail": (
+                f"{_plural(len(frustrated), 'session')} ({_dev_split(frustrated)}) triggered "
+                f"{_plural(total_rage, 'rage click')} and {_plural(total_dead, 'dead click')}. "
+                f"Most affected page: {friendly_page_name(pg)} ({pg}, {_plural(pg_cnt, 'session')})."
+            ),
+            "next_action": (
+                f"Inspect the rendered replay keyframes for {pg} to see which card, tab, or button "
+                "users expected to respond."
+            ),
+        })
+
+    # Pattern 3: Booking validation errors
+    val_sessions = [s for s in sessions if s.get("validation_failures", 0) > 0]
+    if val_sessions:
+        pg, _ = _top_page(val_sessions)
+        reasons = {}
+        for s in val_sessions:
+            for r in s.get("validation_reasons", []):
+                reasons[r] = reasons.get(r, 0) + 1
+        top_reason = max(reasons.keys(), key=lambda k: reasons[k]) if reasons else "required field"
+        patterns.append({
+            "key": "booking_validation",
+            "severity": len(val_sessions) * 40,
+            "count": len(val_sessions),
+            "title": "Booking form validation blocked ready-to-book visitors",
+            "detail": (
+                f"{_plural(len(val_sessions), 'session')} ({_dev_split(val_sessions)}) hit booking validation failures "
+                f"(most common reason: {top_reason}) on {friendly_page_name(pg)} ({pg})."
+            ),
+            "next_action": (
+                f"Clarify inline field guidance for '{top_reason}' before the Book button so high-intent "
+                "users can complete checkout on the first attempt."
+            ),
+        })
+
+    # Pattern 4: Mid-wizard drop-off (model or fault step)
+    mid_drops = [s for s in sessions if s.get("drop_off_step") in ("model", "fault")]
+    if mid_drops:
+        pg, pg_cnt = _top_page(mid_drops)
+        model_cnt = sum(1 for s in mid_drops if s.get("drop_off_step") == "model")
+        fault_cnt = sum(1 for s in mid_drops if s.get("drop_off_step") == "fault")
+        patterns.append({
+            "key": "mid_wizard_drop",
+            "severity": len(mid_drops) * 24,
+            "count": len(mid_drops),
+            "title": "Shoppers stalled while picking their model or fault",
+            "detail": (
+                f"{_plural(len(mid_drops), 'session')} ({_dev_split(mid_drops)}) left mid-quote "
+                f"({model_cnt} at model selection, {fault_cnt} at fault selection). "
+                f"Top page: {friendly_page_name(pg)} ({pg}, {_plural(pg_cnt, 'session')})."
+            ),
+            "next_action": (
+                "Make the A-number model helper and common fault labels clearer above the fold "
+                f"on {pg}."
+            ),
+        })
+
+    # Pattern 5: Landing without starting quote tool (with shallow scroll)
+    pre_drops = [s for s in sessions if s.get("drop_off_step") == "pre_wizard"]
+    if pre_drops:
+        pg, pg_cnt = _top_page(pre_drops)
+        shallow = sum(1 for s in pre_drops if s.get("max_scroll_pct", 0) < 50)
+        patterns.append({
+            "key": "pre_wizard_bounce",
+            "severity": len(pre_drops) * 14,
+            "count": len(pre_drops),
+            "title": "Engaged visitors left without starting the quote tool",
+            "detail": (
+                f"{_plural(len(pre_drops), 'session')} ({_dev_split(pre_drops)}) stayed 10s+ without entering "
+                f"the quote tool ({shallow} scrolled under 50%). "
+                f"Most common landing page: {friendly_page_name(pg)} ({pg}, {_plural(pg_cnt, 'session')})."
+            ),
+            "next_action": (
+                f"Check hero price clarity and the primary quote button visibility on mobile for {pg}."
+            ),
+        })
+
+    patterns.sort(key=lambda p: p["severity"], reverse=True)
+    top_patterns = patterns[:4]
+
+    if top_patterns:
+        concrete_next_action = top_patterns[0]["next_action"]
+    else:
+        concrete_next_action = "No critical friction spikes detected today; continue monitoring quote conversion rate."
+
+    return {
+        "total_sessions": total,
+        "device_counts": device_counts,
+        "funnel_counts": funnel_counts,
+        "drop_counts": drop_counts,
+        "pre_wizard_count": pre_wizard_count,
+        "top_drop_off_step": top_drop_step or "none",
+        "top_drop_off_label": STAGE_LABELS.get(top_drop_step or "", "No single dominant drop-off"),
+        "top_drop_off_count": top_drop_count,
+        "top_patterns": top_patterns,
+        "concrete_next_action": concrete_next_action,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Slack Block Kit digest formatting & delivery
+# ---------------------------------------------------------------------------
+
+def build_slack_payload(days, summary, rendered_sessions=None):
+    """
+    Build a crisp, plain-English Slack Block Kit digest:
+      - Max 4 top friction patterns
+      - Top drop-off step
+      - Single concrete next action
+      - ZERO '->' arrows, ZERO em/en dashes, ZERO PII
+    """
+    rendered_sessions = rendered_sessions or []
+    total = summary.get("total_sessions", 0)
+    dev = summary.get("device_counts", {})
+    fc = summary.get("funnel_counts", {})
+    top_patterns = (summary.get("top_patterns") or [])[:4]
+    drop_label = sanitise_plain_english(summary.get("top_drop_off_label", "None"))
+    drop_count = int(summary.get("top_drop_off_count", 0))
+    next_action = sanitise_plain_english(summary.get("concrete_next_action", ""))
+
+    window_label = "Last 24 hours" if int(days) == 1 else f"Last {int(days)} days"
+    header_text = "Daily Session Replay & CRO Digest (icorrect.co.uk)"
+    context_text = sanitise_plain_english(
+        f"{window_label} | {total} sessions reviewed "
+        f"({dev.get('mobile', 0)} mobile, {dev.get('desktop', 0)} desktop, {dev.get('tablet', 0)} tablet) | "
+        "Non-internal visits 10s+"
+    )
+
+    funnel_text = sanitise_plain_english(
+        "*Quote Funnel Snapshot*\n"
+        f"• Entered quote tool: *{fc.get('device', 0)}*\n"
+        f"• Reached model picker: *{fc.get('model', 0)}*\n"
+        f"• Reached fault selection: *{fc.get('fault', 0)}*\n"
+        f"• Saw price screen: *{fc.get('price', 0)}*\n"
+        f"• Clicked book or checkout: *{fc.get('book', 0)}*\n"
+        f"• *Top drop-off step:* {drop_label} ({drop_count} sessions)"
+    )
+
+    blocks = [
+        {
+            "type": "header",
+            "text": {"type": "plain_text", "text": header_text, "emoji": True},
+        },
+        {
+            "type": "context",
+            "elements": [{"type": "mrkdwn", "text": context_text}],
+        },
+        {"type": "divider"},
+        {
+            "type": "section",
+            "text": {"type": "mrkdwn", "text": funnel_text},
+        },
+        {"type": "divider"},
+    ]
+
+    if top_patterns:
+        blocks.append({
+            "type": "section",
+            "text": {
+                "type": "mrkdwn",
+                "text": f"*:mag: Top Friction Patterns ({len(top_patterns)} priority)*",
+            },
+        })
+        for idx, pat in enumerate(top_patterns, start=1):
+            title = sanitise_plain_english(pat["title"])
+            detail = sanitise_plain_english(pat["detail"])
+            action = sanitise_plain_english(pat["next_action"])
+            blocks.append({
+                "type": "section",
+                "text": {
+                    "type": "mrkdwn",
+                    "text": (
+                        f"*{idx}. {title}*\n"
+                        f"• *What happened:* {detail}\n"
+                        f"• *Suggested fix:* {action}"
+                    ),
+                },
+            })
+    else:
+        blocks.append({
+            "type": "section",
+            "text": {
+                "type": "mrkdwn",
+                "text": ":white_check_mark: *Session Health:* No major friction patterns flagged today.",
+            },
+        })
+
+    blocks.append({"type": "divider"})
+    blocks.append({
+        "type": "section",
+        "text": {
+            "type": "mrkdwn",
+            "text": f"*:dart: Concrete Next Action*\n{next_action}",
+        },
+    })
+
+    if rendered_sessions:
+        render_lines = [
+            f"Session `{r['short_id']}` on `{r['focus_path']}` ({r['device_type']}, {r['keyframe_count']} keyframes)"
+            for r in rendered_sessions
+        ]
+        blocks.append({
+            "type": "context",
+            "elements": [
+                {
+                    "type": "mrkdwn",
+                    "text": sanitise_plain_english("Rendered locally for review: " + "; ".join(render_lines)),
+                }
+            ],
+        })
+
+    # Plain-text fallback for notifications and terminal dry-run output
+    fallback = [
+        header_text,
+        context_text,
+        "",
+        "Quote Funnel Snapshot:",
+        f"  - Entered quote tool: {fc.get('device', 0)}",
+        f"  - Reached model picker: {fc.get('model', 0)}",
+        f"  - Reached fault selection: {fc.get('fault', 0)}",
+        f"  - Saw price screen: {fc.get('price', 0)}",
+        f"  - Clicked book or checkout: {fc.get('book', 0)}",
+        f"  - Top drop-off step: {drop_label} ({drop_count} sessions)",
+        "",
+        f"Top Friction Patterns ({len(top_patterns)}):",
+    ]
+    for idx, pat in enumerate(top_patterns, start=1):
+        fallback.append(
+            f"  {idx}. {sanitise_plain_english(pat['title'])}: {sanitise_plain_english(pat['detail'])}"
+        )
+        fallback.append(f"     Suggested fix: {sanitise_plain_english(pat['next_action'])}")
+    fallback.append("")
+    fallback.append(f"Concrete Next Action: {next_action}")
+
+    return sanitise_plain_english("\n".join(fallback)), blocks
+
+
+def post_to_slack(text, blocks, channel, file_creds):
+    """Prefer SLACK_AUTOMATIONS_BOT_TOKEN, then SLACK_BOT_TOKEN, then SLACK_USER_TOKEN."""
+    tokens = [
+        ("SLACK_AUTOMATIONS_BOT_TOKEN", get_cred("SLACK_AUTOMATIONS_BOT_TOKEN", file_creds)),
+        ("SLACK_BOT_TOKEN", get_cred("SLACK_BOT_TOKEN", file_creds)),
+        ("SLACK_USER_TOKEN", get_cred("SLACK_USER_TOKEN", file_creds)),
+    ]
+    last_err = None
+    for name, tok in tokens:
+        if not tok:
+            continue
+        payload = json.dumps({
+            "channel": channel,
+            "text": text,
+            "blocks": blocks,
+            "unfurl_links": False,
+            "unfurl_media": False,
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            "https://slack.com/api/chat.postMessage",
+            data=payload,
+            headers={
+                "Authorization": f"Bearer {tok}",
+                "Content-Type": "application/json; charset=utf-8",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            res = json.load(resp)
+        if res.get("ok"):
+            return name, res.get("ts")
+        last_err = f"{name}: {res.get('error')}"
+    raise RuntimeError(f"Slack post failed ({last_err})")
+
+
+# ---------------------------------------------------------------------------
+# Local rrweb Replayer visual renderer (Playwright Chromium + ffmpeg)
+# ---------------------------------------------------------------------------
+
+REPLAYER_HTML = """<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/rrweb@2.0.0-alpha.14/dist/style.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/rrweb@2.0.0-alpha.14/dist/rrweb.min.js"></script>
+  <style>
+    html, body { margin: 0; padding: 0; background: #111; overflow: hidden; }
+    #stage { position: relative; transform-origin: top left; }
+    .replayer-wrapper { position: relative !important; width: fit-content; height: fit-content; }
+    .replayer-wrapper > iframe { display: block !important; border: 0 !important; background: #fff !important; }
+    .replayer-wrapper > canvas { position: absolute !important; top: 0 !important; left: 0 !important; pointer-events: none !important; z-index: 999990 !important; }
+    .replayer-mouse {
+      position: absolute !important;
+      width: 20px !important; height: 20px !important;
+      margin-left: -10px !important; margin-top: -10px !important;
+      background: rgba(255, 45, 85, 0.85) !important;
+      border: 2px solid #fff !important;
+      border-radius: 50% !important;
+      box-shadow: 0 0 8px rgba(0,0,0,0.6) !important;
+      z-index: 999999 !important;
+      pointer-events: none !important;
+    }
+    #hud {
+      position: fixed; top: 8px; right: 12px; z-index: 9999999;
+      background: rgba(17,24,39,0.88); color: #fff;
+      font: 600 13px/1.3 monospace; padding: 6px 10px; border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div id="hud">loading...</div>
+  <div id="stage"></div>
+  <script>
+    window.__ready = false;
+    window.__err = null;
+    (async () => {
+      try {
+        const res = await fetch('/events.json');
+        const events = await res.json();
+        const clean = events.filter(e => e && typeof e.type === 'number' && e.type >= 0 && e.type <= 5);
+        window.__t0 = clean[0].timestamp;
+        window.__t1 = clean[clean.length - 1].timestamp;
+        window.__dur = window.__t1 - window.__t0;
+        const meta = clean.find(e => e.type === 4)?.data || { width: 1280, height: 720 };
+        window.__meta = meta;
+        const stage = document.getElementById('stage');
+        const scale = Math.min(1280 / (meta.width || 1280), 720 / (meta.height || 720));
+        stage.style.transform = `scale(${scale})`;
+        window.__replayer = new rrweb.Replayer(clean, {
+          root: stage,
+          UNSAFE_replayCanvas: false,
+          mouseTail: { duration: 600, lineCap: 'round', lineWidth: 3, strokeStyle: 'rgba(255,45,85,0.6)' },
+          loadTimeout: 3000,
+          skipInactive: false,
+          insertStyleRules: [
+            '.qw-step { animation: none !important; opacity: 1 !important; transform: none !important; }',
+            '*, *::before, *::after { animation-duration: 0s !important; animation-delay: 0s !important; transition-duration: 0s !important; }'
+          ],
+        });
+        window.__replayer.pause(0);
+        window.__seek = (ms) => {
+          window.__replayer.pause(ms);
+          document.getElementById('hud').textContent = `t=${(ms/1000).toFixed(1)}s / ${(window.__dur/1000).toFixed(1)}s | ${meta.width}x${meta.height}`;
+        };
+        window.__ready = true;
+      } catch (e) {
+        window.__err = String(e && e.stack || e);
+      }
+    })();
+  </script>
+</body>
+</html>
+"""
+
+
+def render_rrweb_session(events, out_dir, short_id, max_mp4_seconds=45):
+    """
+    Render decompressed rrweb events into labelled keyframe PNGs and an MP4 video
+    using local Playwright Chromium + rrweb Replayer + ffmpeg.
+    """
+    from playwright.sync_api import sync_playwright
+
+    clean = [e for e in events if isinstance(e.get("type"), int) and 0 <= e["type"] <= 5]
+    has_full_snapshot = any(e.get("type") == 2 for e in clean)
+    if len(clean) < 2 or not has_full_snapshot:
+        raise RuntimeError("Recording does not contain a renderable FullSnapshot")
+
+    session_dir = pathlib.Path(out_dir) / f"session_{short_id}"
+    frames_dir = session_dir / "frames"
+    session_dir.mkdir(parents=True, exist_ok=True)
+    frames_dir.mkdir(parents=True, exist_ok=True)
+
+    events_path = session_dir / "events.json"
+    events_path.write_text(json.dumps(clean), encoding="utf-8")
+
+    t0, t1 = clean[0]["timestamp"], clean[-1]["timestamp"]
+    dur_ms = max(1000, int(t1 - t0))
+    clicks_ms = sorted(set(
+        int(e["timestamp"] - t0)
+        for e in clean
+        if e.get("type") == 3
+        and isinstance(e.get("data"), dict)
+        and e["data"].get("source") == 2
+        and e["data"].get("type") == 2
+    ))
+
+    class _Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path == "/":
+                body = REPLAYER_HTML.encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            elif self.path == "/events.json":
+                body = events_path.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            else:
+                self.send_response(404)
+                self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    httpd = socketserver.TCPServer(("127.0.0.1", 0), _Handler)
+    port = httpd.server_address[1]
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+
+    keyframes = []
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            page = browser.new_page(viewport={"width": 1280, "height": 720})
+            page.goto(f"http://127.0.0.1:{port}/", wait_until="networkidle")
+            page.wait_for_function("window.__ready === true || window.__err !== null", timeout=25000)
+            err = page.evaluate("window.__err")
+            if err:
+                raise RuntimeError(f"rrweb Replayer init error: {err}")
+            time.sleep(2.0)
+
+            # Capture 1fps frames up to max_mp4_seconds for compact MP4 playback
+            capped_ms = min(dur_ms, int(max_mp4_seconds * 1000))
+            step_ms = max(1000, int(capped_ms / max(1, max_mp4_seconds)))
+            times_ms = list(range(0, capped_ms + 1, step_ms))
+            if times_ms[-1] < capped_ms:
+                times_ms.append(capped_ms)
+
+            for idx, ms in enumerate(times_ms):
+                page.evaluate(f"window.__seek({ms})")
+                time.sleep(0.06)
+                page.screenshot(path=str(frames_dir / f"frame_{idx:03d}.png"))
+
+            # Save labelled keyframes: start, up to 6 clicks (+350ms), and end
+            key_moments = [("00_start", min(dur_ms, 500))]
+            for idx, cms in enumerate(clicks_ms[:6], start=1):
+                key_moments.append((f"click{idx}_{cms / 1000:.1f}s", min(dur_ms, cms + 350)))
+            key_moments.append(("99_end", dur_ms))
+
+            for label, ms in key_moments:
+                page.evaluate(f"window.__seek({ms})")
+                time.sleep(0.12)
+                png_path = session_dir / f"key_{label}.png"
+                page.screenshot(path=str(png_path))
+                keyframes.append(str(png_path))
+
+            browser.close()
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+    mp4_path = session_dir / f"replay_{short_id}.mp4"
+    mp4_created = None
+    try:
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-framerate", "2",
+                "-i", str(frames_dir / "frame_%03d.png"),
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+                str(mp4_path),
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        mp4_created = str(mp4_path)
+    except Exception:
+        mp4_created = None
+
+    return {
+        "session_dir": str(session_dir),
+        "keyframes": keyframes,
+        "keyframe_count": len(keyframes),
+        "mp4_path": mp4_created,
+        "duration_s": round(dur_ms / 1000.0, 1),
+    }
+
+
+def render_top_sessions(ph, sessions, render_top, output_dir):
+    """Render up to render_top highest-friction sessions that have valid blob_v2 snapshots."""
+    if render_top <= 0:
+        return []
+    ranked = sorted(
+        sessions,
+        key=lambda s: (-s.get("friction_score", 0), s.get("priority_tier", 5), -s.get("duration_s", 0)),
+    )
+    rendered = []
+    for sess in ranked:
+        if len(rendered) >= render_top:
+            break
+        sid = sess["session_id"]
+        short_id = sess["short_id"]
+        try:
+            events, stats = ph.fetch_session_rrweb_events(sid)
+            if not events:
+                continue
+            artifact = render_rrweb_session(events, output_dir, short_id)
+            rendered.append({
+                "short_id": short_id,
+                "focus_path": sess["focus_path"],
+                "device_type": sess["device_type"],
+                "drop_off_step": sess["drop_off_step"],
+                "friction_score": sess["friction_score"],
+                "rrweb_stats": stats,
+                **artifact,
+            })
+        except Exception as exc:
+            sys.stderr.write(
+                f"[render] skipped session {short_id}: {sanitise_plain_english(str(exc))}\n"
+            )
+    return rendered
+
+
+# ---------------------------------------------------------------------------
+# CLI entrypoint
+# ---------------------------------------------------------------------------
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(
+        description="Automated Daily PostHog Session Replay & CRO Friction Swarm Runner (ICO-212)"
+    )
+    ap.add_argument("--days", type=int, default=1, help="Lookback window in days (default: 1)")
+    ap.add_argument("--max-sessions", type=int, default=25, help="Max prioritised sessions to analyse (default: 25)")
+    ap.add_argument("--render-top", type=int, default=0, help="Render keyframes/MP4 for top N friction sessions (default: 0)")
+    ap.add_argument("--output-dir", default=DEFAULT_OUTPUT_DIR, help="Local output directory for rendered keyframes/MP4")
+    ap.add_argument("--env-file", default=DEFAULT_ENV_FILE, help="Optional .env file path")
+    ap.add_argument("--channel", default=DEFAULT_SLACK_CHANNEL, help="Slack channel ID (#icorrect-seo)")
+    ap.add_argument("--dry-run", action="store_true", help="Print digest without posting to Slack")
+    ap.add_argument("--post-slack", action="store_true", help="Post Slack Block Kit digest to Slack")
+    ap.add_argument("--save-report", default="", help="Optional path to save redacted JSON report")
+    args = ap.parse_args(argv)
+
+    file_creds = load_env_file(args.env_file)
+    api_key = get_cred("POSTHOG_API_KEY", file_creds)
+    project_id = get_cred("POSTHOG_PROJECT_ID", file_creds, DEFAULT_POSTHOG_PROJECT_ID)
+    host = get_cred("POSTHOG_HOST", file_creds, DEFAULT_POSTHOG_HOST)
+    if not api_key:
+        raise SystemExit("POSTHOG_API_KEY is required (set in environment or --env-file)")
+
+    ph = PostHogClient(api_key=api_key, project_id=project_id, host=host)
+    sessions = query_recent_sessions(ph, days=args.days, max_sessions=args.max_sessions)
+    summary = summarise_sessions(sessions)
+    rendered = render_top_sessions(ph, sessions, args.render_top, args.output_dir)
+
+    fallback_text, blocks = build_slack_payload(args.days, summary, rendered_sessions=rendered)
+    print(fallback_text)
+
+    if rendered:
+        print("\nRendered replay artefacts:")
+        for item in rendered:
+            print(
+                f"  - Session {item['short_id']} ({item['focus_path']}, {item['device_type']}, "
+                f"drop-off: {item['drop_off_step']}): "
+                f"{item['keyframe_count']} keyframes in {item['session_dir']}"
+                + (f", MP4: {item['mp4_path']}" if item.get("mp4_path") else "")
+            )
+
+    if args.save_report:
+        out = pathlib.Path(args.save_report)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        # Strip full session IDs from saved report and keep redacted short IDs
+        safe_sessions = [
+            {k: v for k, v in s.items() if k != "session_id"}
+            for s in sessions
+        ]
+        report_payload = {
+            "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+            "days": args.days,
+            "project_id": project_id,
+            "summary": summary,
+            "sessions": safe_sessions,
+            "rendered": rendered,
+        }
+        out.write_text(json.dumps(report_payload, indent=2), encoding="utf-8")
+        print(f"\nSaved report to {out}")
+
+    if args.post_slack and not args.dry_run:
+        used_tok, ts = post_to_slack(fallback_text, blocks, args.channel, file_creds)
+        print(f"\nPosted digest to Slack channel {args.channel} via {used_tok} (ts={ts})")
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
