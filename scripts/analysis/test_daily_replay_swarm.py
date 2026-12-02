@@ -101,13 +101,15 @@ class TestBlobV2Unpacking(unittest.TestCase):
             json.dumps(["win-1", valid_b]),
             json.dumps(["win-1", bad_null_ts]),
             json.dumps(["win-1", bad_bool_ts]),
+            '["win-1", {"type": 3, "timestamp": 1e309, "data": {"source": 2}}]',
+            '["win-1", {"type": 3, "timestamp": 1250, "data": {"source": 3, "y": 1e309}}]',
             json.dumps(["win-1", bad_scroll]),
             json.dumps(["win-1", good_scroll]),
             json.dumps(["win-1", valid_a]),
         ]).encode("utf-8")
         events, stats = drs.unpack_blob_v2_bytes(raw)
-        self.assertEqual([e["timestamp"] for e in events], [1000, 1200, 1300, 1500])
-        self.assertEqual(stats["parse_errors"], 2)
+        self.assertEqual([e["timestamp"] for e in events], [1000, 1200, 1250, 1300, 1500])
+        self.assertEqual(stats["parse_errors"], 3)
         self.assertEqual(stats["max_scroll_y"], 420)
 
 
@@ -339,8 +341,11 @@ class TestPiiRedactionAndPlainEnglish(unittest.TestCase):
                                 "id": 2,
                                 "tagName": "input",
                                 "attributes": {
+                                    "class": "qw-input",
                                     "value": "Jane Example",
                                     "placeholder": "Call 07700 900123",
+                                    "data-customer": "Jane Example",
+                                    "aria-description": "Account for José García",
                                 },
                             },
                             {
@@ -354,7 +359,7 @@ class TestPiiRedactionAndPlainEnglish(unittest.TestCase):
                             {
                                 "type": 3,
                                 "id": 3,
-                                "textContent": "Welcome Dr Alistair Vance, pickup from 12 Baker Street W1W 7BE or call 020 7946 0958 / +44 20 7946 0958 or email bob@example.com",
+                                "textContent": "Welcome Dr Alistair Vance & José García (Åsa Østergaard), pickup from 12 Baker Street W1W 7BE or call 020 7946 0958 / +44 20 7946 0958 or email bob@example.com",
                             },
                             {
                                 "type": 2,
@@ -396,16 +401,18 @@ class TestPiiRedactionAndPlainEnglish(unittest.TestCase):
         scrubbed = drs.scrub_rrweb_events(raw_events)
         blob = json.dumps(scrubbed)
         for leak in (
-            "secretpass", "user:", "Jane Example", "Alistair", "Vance", "evil.example",
+            "secretpass", "user:", "Jane Example", "Alistair", "Vance", "Jos", "Garc", "Østergaard", "Åsa",
+            "data-customer", "aria-description", "evil.example",
             "12 Baker Street", "42 High Road",
             "alice", "bob@example.com", "carol@example.com", "07700 900123", "7946", "W1W 7BE", "%40",
         ):
             self.assertNotIn(leak, blob)
-        # Verify structural keys and <style> CSS remain intact
+        # Verify structural keys, approved class attribute, and <style> CSS remain intact
         self.assertEqual(scrubbed[0]["type"], 4)
         self.assertEqual(scrubbed[0]["data"]["width"], 390)
         self.assertEqual(scrubbed[0]["data"]["href"], "https://icorrect.co.uk/pages/[redacted]")
         self.assertEqual(scrubbed[1]["data"]["node"]["childNodes"][0]["tagName"], "input")
+        self.assertEqual(scrubbed[1]["data"]["node"]["childNodes"][0]["attributes"], {"class": "qw-input"})
         self.assertEqual(scrubbed[1]["data"]["node"]["childNodes"][3]["attributes"]["href"], "https://[external-origin]")
         self.assertEqual(scrubbed[1]["data"]["node"]["childNodes"][4]["childNodes"][0]["textContent"], ".btn { color: #000; }")
         self.assertEqual(scrubbed[2]["data"]["source"], 5)
@@ -836,20 +843,21 @@ clickHandler({ target: fakeBtnBad });
 clickHandler({ target: fakePhone });
 clickHandler({ target: fakeWhatsapp });
 
-// 4. Exercise fail-closed before_send helper on identified shopper CRO + $$heatmap events
+// 4. Exercise fail-closed before_send helper on identified shopper CRO + $$heatmap events (preserving SDK token)
 const cleanedIdentifiedCro = sandbox.window.__icorrectSanitisePostHogEvent({
   event: 'cro_page_context',
   distinct_id: 'alice@example.com',
   $set: { email: 'alice@example.com', name: 'Alice' },
   $set_once: { initial_email: 'alice@example.com' },
   properties: {
+    token: 'phc_TestProjectToken123456',
     distinct_id: 'alice@example.com',
     $user_id: 'alice@example.com',
     $device_id: 'dev-1234',
     $session_id: 'sess-5678',
     $session_entry_url: 'https://icorrect.co.uk/pages/prices?email=alice@example.com',
     $current_url: 'https://user:pass@icorrect.co.uk/pages/jane-example?email=alice@example.com',
-    $referrer: 'https://google.com/search?q=alice@example.com',
+    $referrer: 'https://customer-private.example/inbox?email=alice@example.com',
     $pathname: '/pages/jane-example',
     utm_source: 'Jane-Example',
     template_variant: 'ico-11',
@@ -859,6 +867,7 @@ const cleanedHeatmap = sandbox.window.__icorrectSanitisePostHogEvent({
   event: '$$heatmap',
   distinct_id: 'alice@example.com',
   properties: {
+    token: 'phc_TestProjectToken123456',
     distinct_id: 'alice@example.com',
     $user_id: 'alice@example.com',
     $device_id: 'dev-1234',
@@ -872,7 +881,14 @@ const cleanedHeatmap = sandbox.window.__icorrectSanitisePostHogEvent({
   },
 });
 
-console.log(JSON.stringify({ captured, regOnce, reg, after1Pct, unobs1Pct, after35Pct, unobs35Pct, cleanedIdentifiedCro, cleanedHeatmap }));
+// 5. Verify fail-closed return null if sanitizer throws
+const throwingEvent = {
+  event: 'cro_page_context',
+  get properties() { throw new Error('boom'); },
+};
+const failedClosed = sandbox.window.__icorrectSanitisePostHogEvent(throwingEvent);
+
+console.log(JSON.stringify({ captured, regOnce, reg, after1Pct, unobs1Pct, after35Pct, unobs35Pct, cleanedIdentifiedCro, cleanedHeatmap, failedClosed }));
 """
         proc = subprocess.run(
             ["node", "-e", harness, str(asset_path)],
@@ -883,24 +899,34 @@ console.log(JSON.stringify({ captured, regOnce, reg, after1Pct, unobs1Pct, after
         out = json.loads(proc.stdout)
         serialised = json.dumps(out)
 
-        # Zero PII, names, emails, credentials, or arbitrary unsafe strings anywhere
-        for forbidden in ("alice", "example.com", "jane-example", "jane", "07700900123", "7946", "john-smith", "user:pass"):
+        # Zero PII, names, emails, unapproved external hosts, credentials, or arbitrary unsafe strings
+        for forbidden in (
+            "alice", "example.com", "customer-private.example", "jane-example",
+            "jane", "07700900123", "7946", "john-smith", "user:pass",
+        ):
             self.assertNotIn(forbidden, serialised.lower())
 
-        # Fail-closed CRO sanitizer strips $user_id, $session_entry_url, $set, $set_once, and email distinct_id
+        # Fail-closed CRO sanitizer preserves SDK token, strips $user_id/$session_entry_url/$set/$set_once,
+        # replaces email distinct_id, maps unapproved external host to https://[external], and fails closed on error
         cro_ev = out["cleanedIdentifiedCro"]
         self.assertEqual(cro_ev["distinct_id"], "dev-1234")
+        self.assertEqual(cro_ev["properties"]["token"], "phc_TestProjectToken123456")
+        self.assertEqual(cro_ev["properties"]["$referrer"], "https://[external]")
         self.assertNotIn("$set", cro_ev)
         self.assertNotIn("$set_once", cro_ev)
         self.assertNotIn("$user_id", cro_ev["properties"])
         self.assertNotIn("$session_entry_url", cro_ev["properties"])
         self.assertEqual(cro_ev["properties"]["distinct_id"], "dev-1234")
         self.assertEqual(cro_ev["properties"]["template_variant"], "ico-11")
+        self.assertIsNone(out["failedClosed"])
 
-        # Closed UTM allowlist keeps cpc, drops Jane-Example and alice@example.com
-        self.assertEqual(out["regOnce"][0].get("utm_medium"), "cpc")
+        # Closed UTM allowlist registers CRO-specific cro_first_utm_* (never bare utm_* on existing events)
+        self.assertEqual(out["regOnce"][0].get("cro_first_utm_medium"), "cpc")
         self.assertNotIn("utm_source", out["regOnce"][0])
+        self.assertNotIn("utm_medium", out["regOnce"][0])
         self.assertNotIn("utm_campaign", out["regOnce"][0])
+        self.assertNotIn("cro_first_utm_source", out["regOnce"][0])
+        self.assertNotIn("cro_first_utm_campaign", out["regOnce"][0])
 
         ctx_ev = next(e for e in out["captured"] if e["name"] == "cro_page_context")
         self.assertEqual(ctx_ev["props"]["page_path"], "/pages/[other]")
@@ -908,8 +934,9 @@ console.log(JSON.stringify({ captured, regOnce, reg, after1Pct, unobs1Pct, after
         self.assertNotIn("utm_source", ctx_ev["props"])
         self.assertNotIn("utm_campaign", ctx_ev["props"])
 
-        # Heatmap URL keys and SDK URL properties scrubbed cleanly
+        # Heatmap URL keys, SDK token, and URL properties scrubbed cleanly
         hm_props = out["cleanedHeatmap"]["properties"]
+        self.assertEqual(hm_props["token"], "phc_TestProjectToken123456")
         self.assertEqual(hm_props["$current_url"], "https://icorrect.co.uk/pages/[other]")
         self.assertEqual(hm_props["$referrer"], "https://google.com")
         self.assertNotIn("utm_source", hm_props)

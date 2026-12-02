@@ -452,74 +452,7 @@
             if (typeof window.__icorrectSanitisePostHogEvent === 'function') {
               return window.__icorrectSanitisePostHogEvent(event);
             }
-            var cleanUrl = function(raw) {
-              if (!raw || typeof raw !== 'string') return '';
-              try {
-                var u = new URL(raw, window.location.origin);
-                if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
-                var parts = (u.pathname || '/').split('/').filter(Boolean);
-                var safePath = '/';
-                if (parts.length > 0) {
-                  var head = parts[0].toLowerCase();
-                  if (head === 'collections' || head === 'pages' || head === 'products' || head === 'blogs') {
-                    safePath = '/' + head + '/[other]';
-                  } else if (head === 'cart' || head === 'search') {
-                    safePath = '/' + head;
-                  } else {
-                    safePath = '/[other]';
-                  }
-                }
-                return u.protocol + '//' + u.host + safePath;
-              } catch (e) {
-                return '';
-              }
-            };
-            var safeProps = {};
-            var copyKeys = [
-              '$session_id', '$window_id', '$device_id', '$host', '$device_type',
-              '$viewport_width', '$viewport_height', '$screen_width', '$screen_height',
-              '$lib', '$lib_version', 'device_type', 'template_variant',
-              'first_template_variant', 'shopify_template', 'ai_referrer',
-              'device_viewport', 'viewport_bucket', 'section_id', 'label',
-              'cta_type', 'href', 'page_path', 'utm_source', 'utm_medium', 'utm_campaign'
-            ];
-            for (var ci = 0; ci < copyKeys.length; ci += 1) {
-              var ckName = copyKeys[ci];
-              if (ckName in properties) safeProps[ckName] = properties[ckName];
-            }
-            if (properties.$current_url) safeProps.$current_url = cleanUrl(properties.$current_url);
-            if (properties.$referrer) safeProps.$referrer = cleanUrl(properties.$referrer);
-            if (properties.$pathname) {
-              try {
-                var parsedPath = cleanUrl(window.location.origin + properties.$pathname);
-                safeProps.$pathname = parsedPath ? new URL(parsedPath).pathname : '/';
-              } catch (e) {
-                safeProps.$pathname = '/';
-              }
-            }
-            if (event.event === '$$heatmap' && properties.$heatmap_data && typeof properties.$heatmap_data === 'object') {
-              var nextMap = {};
-              Object.keys(properties.$heatmap_data).forEach(function(urlKey) {
-                var ck = cleanUrl(urlKey) || (window.location.origin + '/[other]');
-                var bucket = properties.$heatmap_data[urlKey];
-                if (Array.isArray(bucket)) {
-                  nextMap[ck] = (nextMap[ck] || []).concat(bucket);
-                } else if (!nextMap[ck]) {
-                  nextMap[ck] = bucket;
-                }
-              });
-              safeProps.$heatmap_data = nextMap;
-            }
-            var anonId = safeProps.$device_id || safeProps.$session_id || 'anon_cro';
-            if (typeof event.distinct_id === 'string' && event.distinct_id.indexOf('@') !== -1) {
-              event.distinct_id = anonId;
-            }
-            if ('distinct_id' in safeProps && typeof safeProps.distinct_id === 'string' && safeProps.distinct_id.indexOf('@') !== -1) {
-              safeProps.distinct_id = anonId;
-            }
-            if ('$set' in event) delete event.$set;
-            if ('$set_once' in event) delete event.$set_once;
-            event.properties = safeProps;
+            return null;
           }
 
           return event;

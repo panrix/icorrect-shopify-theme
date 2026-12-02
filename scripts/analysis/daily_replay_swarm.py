@@ -25,6 +25,7 @@ import datetime as dt
 import gzip
 import http.server
 import json
+import math
 import os
 import pathlib
 import re
@@ -623,7 +624,7 @@ def unpack_blob_v2_bytes(raw_bytes):
         y
         for e in scrolls
         for y in (e["data"].get("y"),)
-        if not isinstance(y, bool) and isinstance(y, (int, float))
+        if not isinstance(y, bool) and isinstance(y, (int, float)) and math.isfinite(y)
     ]
     max_scroll_y = max(scroll_ys, default=0)
 
@@ -646,7 +647,7 @@ def _is_valid_rrweb_event(ev):
     ts = ev.get("timestamp")
     if isinstance(ev_type, bool) or not isinstance(ev_type, int):
         return False
-    if isinstance(ts, bool) or not isinstance(ts, (int, float)):
+    if isinstance(ts, bool) or not isinstance(ts, (int, float)) or not math.isfinite(ts):
         return False
     return True
 
@@ -664,22 +665,55 @@ RRWEB_SKIP_TEXT_KEYS = frozenset({
     "cv",
 })
 
-RRWEB_URL_KEYS = frozenset({"href", "url", "currentUrl"})
+RRWEB_URL_KEYS = frozenset({"href", "url", "currentUrl", "src"})
 RRWEB_INPUT_TAGS = frozenset({"input", "textarea"})
 RRWEB_STYLE_TAGS = frozenset({"style"})
-RRWEB_MASK_ATTR_KEYS = frozenset({
-    "value", "placeholder", "title", "alt", "aria-label",
-    "data-email", "data-phone", "data-postcode", "data-address", "data-name",
+RRWEB_ALLOWED_ATTR_KEYS = frozenset({
+    "class", "id", "style", "type", "role", "href", "src", "rel", "media",
+    "width", "height", "viewBox", "d", "fill", "stroke", "stroke-width",
+    "stroke-linecap", "stroke-linejoin", "xmlns", "tabindex", "disabled",
+    "checked", "selected", "open", "hidden", "colspan", "rowspan", "dir",
+    "lang", "target", "loading", "decoding", "fetchpriority", "crossorigin",
+    "integrity", "as", "charset", "rows", "cols", "min", "max", "step",
 })
+RRWEB_SAFE_IDENT_RE = re.compile(r"^[A-Za-z0-9_\s.:/-]{1,240}$")
 RRWEB_ALLOWED_URL_HOSTS = frozenset({"icorrect.co.uk", "www.icorrect.co.uk", "cdn.shopify.com"})
-RRWEB_MASK_WORD_RE = re.compile(r"[A-Za-z0-9]")
+RRWEB_MASK_NON_WS_RE = re.compile(r"\S")
 
 
 def _mask_rrweb_visible_text(text):
-    """Mask arbitrary visible DOM text fail-closed while preserving whitespace/layout shape."""
+    """Mask all non-whitespace characters (including Unicode) fail-closed while preserving layout shape."""
     if not text:
         return ""
-    return RRWEB_MASK_WORD_RE.sub("*", str(text))
+    return RRWEB_MASK_NON_WS_RE.sub("*", str(text))
+
+
+def _scrub_rrweb_attributes(attrs):
+    """Preserve only explicitly approved structural DOM attributes; drop arbitrary data-*/aria-* attributes."""
+    if not isinstance(attrs, dict):
+        return {}
+    clean_attrs = {}
+    for k, v in attrs.items():
+        if not isinstance(k, str):
+            continue
+        if k not in RRWEB_ALLOWED_ATTR_KEYS:
+            continue
+        if isinstance(v, (bool, int, float)):
+            clean_attrs[k] = v
+            continue
+        if not isinstance(v, str):
+            continue
+        if k in ("href", "src"):
+            clean_attrs[k] = scrub_rrweb_url(v, strip_query=False)
+        elif k == "style":
+            clean_attrs[k] = scrub_rrweb_text(v)
+        elif k in ("id", "class"):
+            scrubbed = scrub_rrweb_text(v)
+            if RRWEB_SAFE_IDENT_RE.match(scrubbed) and "[email redacted]" not in scrubbed and "[postcode redacted]" not in scrubbed and "[phone redacted]" not in scrubbed:
+                clean_attrs[k] = scrubbed
+        else:
+            clean_attrs[k] = scrub_rrweb_text(v)
+    return clean_attrs
 
 
 def scrub_rrweb_text(text):
@@ -772,8 +806,6 @@ def _scrub_rrweb_value(obj, parent_key=None, event_type=None, in_input=False, in
     if isinstance(obj, str):
         if in_input and parent_key in ("textContent", "value", "text"):
             return "[input redacted]" if obj.strip() else ""
-        if parent_key in RRWEB_MASK_ATTR_KEYS:
-            return "[input redacted]" if obj.strip() else ""
         if parent_key in RRWEB_URL_KEYS:
             return scrub_rrweb_url(obj, strip_query=(event_type == 4 and parent_key == "href"))
         if parent_key in RRWEB_SKIP_TEXT_KEYS:
@@ -802,7 +834,9 @@ def _scrub_rrweb_value(obj, parent_key=None, event_type=None, in_input=False, in
             next_in_input = True
         out = {}
         for k, v in obj.items():
-            if k == "text" and event_type == 3 and obj.get("source") == 5 and isinstance(v, str):
+            if k == "attributes" and isinstance(v, dict):
+                out[k] = _scrub_rrweb_attributes(v)
+            elif k == "text" and event_type == 3 and obj.get("source") == 5 and isinstance(v, str):
                 out[k] = "[input redacted]" if v.strip() else ""
             elif k == "texts" and event_type == 3 and obj.get("source") == 0 and isinstance(v, list):
                 masked_texts = []

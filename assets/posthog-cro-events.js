@@ -614,6 +614,25 @@
     return 'cta';
   }
 
+  var APPROVED_EXTERNAL_HOSTS = {
+    'google.com': 'https://google.com',
+    'www.google.com': 'https://www.google.com',
+    'google.co.uk': 'https://google.co.uk',
+    'www.google.co.uk': 'https://www.google.co.uk',
+    'bing.com': 'https://bing.com',
+    'www.bing.com': 'https://www.bing.com',
+    'chatgpt.com': 'https://chatgpt.com',
+    'chat.openai.com': 'https://chatgpt.com',
+    'perplexity.ai': 'https://perplexity.ai',
+    'www.perplexity.ai': 'https://perplexity.ai',
+    'claude.ai': 'https://claude.ai',
+    'gemini.google.com': 'https://gemini.google.com',
+    'trustpilot.com': 'https://trustpilot.com',
+    'uk.trustpilot.com': 'https://uk.trustpilot.com',
+    'facebook.com': 'https://facebook.com',
+    'instagram.com': 'https://instagram.com'
+  };
+
   function sanitiseUrl(rawUrl) {
     if (!rawUrl || typeof rawUrl !== 'string') return '';
     try {
@@ -623,7 +642,10 @@
       if (cleanHost === window.location.origin) {
         return (cleanHost + sanitisePath(u.pathname)).slice(0, 200);
       }
-      return cleanHost;
+      var hostLower = (u.hostname || '').toLowerCase();
+      return hasOwn(APPROVED_EXTERNAL_HOSTS, hostLower)
+        ? APPROVED_EXTERNAL_HOSTS[hostLower]
+        : 'https://[external]';
     } catch (e) {
       return '';
     }
@@ -648,7 +670,10 @@
       if (cleanHost === window.location.origin) {
         return (sanitisePath(u.pathname) + sanitiseFragment(u.hash)).slice(0, 160);
       }
-      return cleanHost;
+      var hostLower = (u.hostname || '').toLowerCase();
+      return hasOwn(APPROVED_EXTERNAL_HOSTS, hostLower)
+        ? APPROVED_EXTERNAL_HOSTS[hostLower]
+        : 'https://[external]';
     } catch (e) {
       return '';
     }
@@ -717,13 +742,15 @@
     return CTA_TYPE_FALLBACK_LABEL[ctaType] || 'cta_button';
   }
 
+  var POSTHOG_TOKEN_RE = /^phc_[a-zA-Z0-9_-]{8,128}$/;
+
   var SAFE_CRO_EVENT_PROP_KEYS = [
-    '$session_id', '$window_id', '$device_id', '$host', '$device_type',
+    'token', '$session_id', '$window_id', '$device_id', '$host', '$device_type',
     '$viewport_width', '$viewport_height', '$screen_width', '$screen_height',
     '$lib', '$lib_version', 'device_type', 'template_variant',
-    'first_template_variant', 'shopify_template', 'ai_referrer',
-    'device_viewport', 'viewport_bucket', 'section_id', 'label',
-    'cta_type', 'href', 'page_path'
+    'cro_template_variant', 'cro_first_template_variant', 'cro_first_ai_referrer',
+    'shopify_template', 'ai_referrer', 'device_viewport', 'viewport_bucket',
+    'section_id', 'label', 'cta_type', 'href', 'page_path'
   ];
 
   function isPreviewSession() {
@@ -737,7 +764,7 @@
 
   function sanitisePostHogEvent(event) {
     try {
-      if (!event || typeof event !== 'object') return event;
+      if (!event || typeof event !== 'object') return null;
       if (isPreviewSession()) return null;
       var props = (event.properties && typeof event.properties === 'object') ? event.properties : {};
       var safeProps = {};
@@ -746,7 +773,11 @@
         var key = SAFE_CRO_EVENT_PROP_KEYS[i];
         if (!hasOwn(props, key)) continue;
         var val = props[key];
-        if (key === 'page_path') {
+        if (key === 'token') {
+          if (typeof val === 'string' && POSTHOG_TOKEN_RE.test(val)) {
+            safeProps.token = val;
+          }
+        } else if (key === 'page_path') {
           safeProps.page_path = sanitisePath(val);
         } else if (key === 'href') {
           safeProps.href = sanitiseHref(val);
@@ -763,10 +794,19 @@
       if (props.$referrer) safeProps.$referrer = sanitiseUrl(props.$referrer);
       if (props.$pathname) safeProps.$pathname = sanitisePath(props.$pathname);
 
-      ['utm_source', 'utm_medium', 'utm_campaign'].forEach(function (utmKey) {
-        if (hasOwn(props, utmKey)) {
-          var safeUtm = sanitiseUtmValue(utmKey, props[utmKey]);
-          if (safeUtm) safeProps[utmKey] = safeUtm;
+      [
+        ['utm_source', 'utm_source'],
+        ['utm_medium', 'utm_medium'],
+        ['utm_campaign', 'utm_campaign'],
+        ['cro_first_utm_source', 'utm_source'],
+        ['cro_first_utm_medium', 'utm_medium'],
+        ['cro_first_utm_campaign', 'utm_campaign']
+      ].forEach(function (pair) {
+        var propKey = pair[0];
+        var utmType = pair[1];
+        if (hasOwn(props, propKey)) {
+          var safeUtm = sanitiseUtmValue(utmType, props[propKey]);
+          if (safeUtm) safeProps[propKey] = safeUtm;
         }
       });
 
@@ -796,8 +836,10 @@
       if ('$set' in event) delete event.$set;
       if ('$set_once' in event) delete event.$set_once;
       event.properties = safeProps;
-    } catch (e) {}
-    return event;
+      return event;
+    } catch (e) {
+      return null;
+    }
   }
 
   function bindCtaClicks() {
@@ -879,14 +921,14 @@
       var aiReferrer = detectAiReferrer();
 
       var registerOnceProps = {};
-      if (utms.utm_source) registerOnceProps.utm_source = utms.utm_source;
-      if (utms.utm_medium) registerOnceProps.utm_medium = utms.utm_medium;
-      if (utms.utm_campaign) registerOnceProps.utm_campaign = utms.utm_campaign;
-      if (aiReferrer) registerOnceProps.ai_referrer = aiReferrer;
-      registerOnceProps.first_template_variant = templateVariant;
+      if (utms.utm_source) registerOnceProps.cro_first_utm_source = utms.utm_source;
+      if (utms.utm_medium) registerOnceProps.cro_first_utm_medium = utms.utm_medium;
+      if (utms.utm_campaign) registerOnceProps.cro_first_utm_campaign = utms.utm_campaign;
+      if (aiReferrer) registerOnceProps.cro_first_ai_referrer = aiReferrer;
+      registerOnceProps.cro_first_template_variant = templateVariant;
 
       safeRegister(registerOnceProps, true);
-      safeRegister({ template_variant: templateVariant }, false);
+      safeRegister({ cro_template_variant: templateVariant }, false);
 
       var pageContextProps = {
         page_path: sanitisePath(window.location.pathname),
