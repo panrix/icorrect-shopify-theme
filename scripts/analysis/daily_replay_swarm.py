@@ -23,6 +23,7 @@ Usage:
 import argparse
 import datetime as dt
 import gzip
+import http.client
 import http.server
 import json
 import math
@@ -416,11 +417,42 @@ def normalise_device_type(raw_device):
 # PostHog API & blob_v2 unpacking
 # ---------------------------------------------------------------------------
 
+def _validate_posthog_host(raw_host):
+    """Validate PostHog API host strictly without echoing bad host strings or embedded secrets."""
+    val = str(raw_host or "").strip().rstrip("/")
+    try:
+        parts = urllib.parse.urlsplit(val)
+    except Exception:
+        raise ValueError("Invalid PostHog host configuration") from None
+    if (
+        parts.scheme not in ("http", "https")
+        or not parts.hostname
+        or parts.username is not None
+        or parts.password is not None
+        or parts.query
+        or parts.fragment
+        or parts.path not in ("", "/")
+    ):
+        raise ValueError("Invalid PostHog host configuration")
+    try:
+        port = parts.port
+    except ValueError:
+        raise ValueError("Invalid PostHog host configuration") from None
+    host = parts.hostname
+    if ":" in host and not host.startswith("["):
+        host = f"[{host}]"
+    netloc = f"{host}:{port}" if port is not None else host
+    return f"{parts.scheme}://{netloc}"
+
+
 class PostHogClient:
     def __init__(self, api_key, project_id=DEFAULT_POSTHOG_PROJECT_ID, host=DEFAULT_POSTHOG_HOST):
         self.api_key = api_key
-        self.project_id = str(project_id)
-        self.host = host.rstrip("/")
+        pid = str(project_id or "").strip()
+        if not re.match(r"^\d{1,12}$", pid):
+            raise ValueError("Invalid PostHog project_id configuration")
+        self.project_id = pid
+        self.host = _validate_posthog_host(host)
         self.base = f"{self.host}/api/projects/{self.project_id}"
 
     def _headers(self, content_type=None):
@@ -441,7 +473,7 @@ class PostHogClient:
                 data = json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
             raise RuntimeError(f"PostHog HogQL HTTP {exc.code}") from None
-        except (urllib.error.URLError, TimeoutError, OSError):
+        except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError):
             raise RuntimeError("PostHog HogQL query failed (transport_error)") from None
         except (ValueError, UnicodeDecodeError):
             raise RuntimeError("PostHog HogQL query failed") from None
@@ -464,7 +496,7 @@ class PostHogClient:
             if exc.code == 404:
                 return []
             raise RuntimeError(f"PostHog replay request failed (HTTP {exc.code})") from None
-        except (urllib.error.URLError, TimeoutError, OSError):
+        except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError):
             raise RuntimeError("PostHog replay request failed (transport_error)") from None
         try:
             payload = json.loads(raw.decode("utf-8"))
@@ -503,7 +535,7 @@ class PostHogClient:
                 if exc.code == 404:
                     return [], {}
                 raise RuntimeError(f"PostHog replay request failed (HTTP {exc.code})") from None
-            except (urllib.error.URLError, TimeoutError, OSError):
+            except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError):
                 raise RuntimeError("PostHog replay request failed (transport_error)") from None
             chunks.append(raw)
         combined = b"\n".join(chunks)
@@ -624,7 +656,7 @@ def unpack_blob_v2_bytes(raw_bytes):
         y
         for e in scrolls
         for y in (e["data"].get("y"),)
-        if not isinstance(y, bool) and isinstance(y, (int, float)) and math.isfinite(y)
+        if _is_bounded_number(y, -1000000, 10000000)
     ]
     max_scroll_y = max(scroll_ys, default=0)
 
@@ -640,6 +672,16 @@ def unpack_blob_v2_bytes(raw_bytes):
     return main_events, stats
 
 
+def _is_bounded_number(val, min_val, max_val):
+    if isinstance(val, bool):
+        return False
+    if isinstance(val, int):
+        return min_val <= val <= max_val
+    if isinstance(val, float):
+        return math.isfinite(val) and min_val <= val <= max_val
+    return False
+
+
 def _is_valid_rrweb_event(ev):
     if not isinstance(ev, dict):
         return False
@@ -647,7 +689,7 @@ def _is_valid_rrweb_event(ev):
     ts = ev.get("timestamp")
     if isinstance(ev_type, bool) or not isinstance(ev_type, int):
         return False
-    if isinstance(ts, bool) or not isinstance(ts, (int, float)) or not math.isfinite(ts):
+    if not _is_bounded_number(ts, 0, 10**15):
         return False
     return True
 
@@ -676,8 +718,19 @@ RRWEB_ALLOWED_ATTR_KEYS = frozenset({
     "lang", "target", "loading", "decoding", "fetchpriority", "crossorigin",
     "integrity", "as", "charset", "rows", "cols", "min", "max", "step",
 })
-RRWEB_SAFE_IDENT_RE = re.compile(r"^[A-Za-z0-9_\s.:/-]{1,240}$")
+RRWEB_ALLOWED_DOM_IDS = frozenset({
+    "quote-section", "starting-prices", "process-strip", "compare", "workshop",
+    "faqs", "prices-by-model", "bench-cases", "closing-cta", "google-reviews",
+    "common-faults", "identify", "prices", "warranty", "hero", "reviews",
+    "main-content", "qw-s1", "qw-s2", "qw-s3", "qw-s4", "qwrescard",
+    "qwwalkinerr", "qwpostcode", "mobile-sticky-cta", "icp-mobile-sticky-cta",
+})
+RRWEB_SAFE_CLASS_TOKEN_RE = re.compile(r"^[a-z][a-z0-9_-]{0,48}$")
 RRWEB_ALLOWED_URL_HOSTS = frozenset({"icorrect.co.uk", "www.icorrect.co.uk", "cdn.shopify.com"})
+RRWEB_CDN_EPOCH_V_RE = re.compile(r"^1[5-9]\d{8}$")
+RRWEB_CDN_DIM_RE = re.compile(r"^[1-9]\d{1,3}$")
+RRWEB_CDN_ASSET_EXT_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,60}\.(?:css|js|woff|woff2)$")
+RRWEB_CDN_SAFE_SEG_RE = re.compile(r"^(?:s|files|cdn|shop|t|assets|\d{1,10})$")
 RRWEB_MASK_NON_WS_RE = re.compile(r"\S")
 
 
@@ -689,7 +742,7 @@ def _mask_rrweb_visible_text(text):
 
 
 def _scrub_rrweb_attributes(attrs):
-    """Preserve only explicitly approved structural DOM attributes; drop arbitrary data-*/aria-* attributes."""
+    """Preserve only explicitly approved structural DOM attributes; drop arbitrary ids and data-*/aria-* attributes."""
     if not isinstance(attrs, dict):
         return {}
     clean_attrs = {}
@@ -707,10 +760,17 @@ def _scrub_rrweb_attributes(attrs):
             clean_attrs[k] = scrub_rrweb_url(v, strip_query=False)
         elif k == "style":
             clean_attrs[k] = scrub_rrweb_text(v)
-        elif k in ("id", "class"):
-            scrubbed = scrub_rrweb_text(v)
-            if RRWEB_SAFE_IDENT_RE.match(scrubbed) and "[email redacted]" not in scrubbed and "[postcode redacted]" not in scrubbed and "[phone redacted]" not in scrubbed:
-                clean_attrs[k] = scrubbed
+        elif k == "id":
+            if v.strip().lower() in RRWEB_ALLOWED_DOM_IDS:
+                clean_attrs[k] = v.strip()
+        elif k == "class":
+            safe_tokens = [
+                tok
+                for tok in v.split()
+                if RRWEB_SAFE_CLASS_TOKEN_RE.match(tok) and not _segment_has_pii(tok)
+            ]
+            if safe_tokens:
+                clean_attrs[k] = " ".join(safe_tokens)
         else:
             clean_attrs[k] = scrub_rrweb_text(v)
     return clean_attrs
@@ -748,7 +808,8 @@ def _strip_netloc_credentials(parts):
 def scrub_rrweb_url(raw_url, strip_query=False):
     """
     Constrain recorded URLs to approved storefront/CDN origins, strip URL
-    credentials, and redact PII or non-approved paths before writing/rendering.
+    credentials, drop unknown CDN filenames and non-epoch query params, and
+    redact PII or non-approved paths before writing/rendering.
     """
     if not raw_url:
         return ""
@@ -773,28 +834,27 @@ def scrub_rrweb_url(raw_url, strip_query=False):
         return "https://[external-origin]"
 
     if host == "cdn.shopify.com" and not strip_query:
-        path_segs = parts.path.split("/") if parts.path else []
-        clean_segs = []
-        for seg in path_segs:
-            if not seg:
-                clean_segs.append("")
-                continue
-            decoded = safe_unquote(seg)
-            if "@" in decoded or EMAIL_RE.search(decoded) or UK_POSTCODE_RE.search(decoded) or PHONE_RE.search(decoded):
-                clean_segs.append("[redacted]")
-            else:
-                clean_segs.append(scrub_rrweb_text(seg))
-        clean_path = "/".join(clean_segs)
-        clean_query = ""
-        if parts.query:
-            q_pairs = urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
-            safe_pairs = [
-                (k, v)
-                for k, v in q_pairs
-                if k.lower() in ("v", "width", "height", "format", "crop") and re.match(r"^[A-Za-z0-9._-]{1,32}$", v)
-            ]
-            clean_query = urllib.parse.urlencode(safe_pairs)
-        return urllib.parse.urlunsplit(("https", clean_netloc, clean_path, clean_query, ""))
+        raw_segs = [seg for seg in (parts.path or "").split("/") if seg]
+        if (
+            len(raw_segs) >= 2
+            and all(RRWEB_CDN_SAFE_SEG_RE.match(seg) for seg in raw_segs[:-1])
+            and RRWEB_CDN_ASSET_EXT_RE.match(raw_segs[-1])
+            and not _segment_has_pii(safe_unquote(raw_segs[-1]))
+        ):
+            clean_path = "/" + "/".join(raw_segs)
+            clean_query = ""
+            if parts.query:
+                q_pairs = urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
+                safe_pairs = []
+                for k, v in q_pairs:
+                    kl = k.lower()
+                    if kl == "v" and RRWEB_CDN_EPOCH_V_RE.match(v):
+                        safe_pairs.append(("v", v))
+                    elif kl in ("width", "height") and RRWEB_CDN_DIM_RE.match(v):
+                        safe_pairs.append((kl, v))
+                clean_query = urllib.parse.urlencode(safe_pairs)
+            return urllib.parse.urlunsplit(("https", clean_netloc, clean_path, clean_query, ""))
+        return "https://cdn.shopify.com/[asset]"
 
     clean_path = normalise_path(parts.path) if parts.path else "/"
     if parts.scheme and clean_netloc:
@@ -986,7 +1046,7 @@ def classify_funnel_progress(events_list):
                 reached_device += 1
         elif ev_name == "wizard_series_preselect":
             reached_model += 1
-        elif ev_name in ("wizard_entry", "wizard_abandoned"):
+        elif ev_name == "wizard_abandoned":
             reached_device += 1
 
     return classify_funnel_from_counts(
@@ -1063,7 +1123,7 @@ def query_recent_sessions(ph, days=1, max_sessions=25):
       countIf(event = 'wizard_out_of_area') AS out_of_area_hits,
       countIf(event = 'cro_cta_clicked') AS cta_clicks,
       countIf(
-        event IN ('wizard_entry', 'wizard_abandoned', 'wizard_step', 'wizard_series_preselect')
+        event IN ('wizard_abandoned', 'wizard_step', 'wizard_series_preselect')
         OR (
           event = 'wizard_conversion'
           AND lower(coalesce(toString(properties.action), '')) IN ('question_submit', 'contact_submit')
@@ -1573,6 +1633,21 @@ def build_slack_payload(days, summary, rendered_sessions=None):
     return sanitise_plain_english("\n".join(fallback)), blocks
 
 
+SLACK_RETRYABLE_REJECTION_ERRORS = frozenset({
+    "invalid_auth",
+    "not_authed",
+    "account_inactive",
+    "token_revoked",
+    "token_expired",
+    "missing_scope",
+    "channel_not_found",
+    "not_in_channel",
+    "is_archived",
+    "cant_post_to_channel",
+    "restricted_action",
+})
+
+
 def _safe_slack_error_code(raw_err):
     val = str(raw_err or "").strip().lower()
     if val in KNOWN_SLACK_ERROR_CODES:
@@ -1584,9 +1659,10 @@ def post_to_slack(text, blocks, channel, file_creds):
     """
     Prefer SLACK_AUTOMATIONS_BOT_TOKEN, then SLACK_BOT_TOKEN, then SLACK_USER_TOKEN.
 
-    Falls through to the next token on transport errors (HTTPError, URLError,
-    TimeoutError) or Slack API errors, recording only fixed error codes and
-    never raw response bodies or token values.
+    Falls back to the next token ONLY after a definitive rejection (HTTP 401/403
+    or a Slack auth/permission rejection error code). Stops immediately on
+    timeouts or ambiguous transport errors so a digest is never delivered twice.
+    Records only fixed error codes and never raw response bodies or tokens.
     """
     tokens = [
         ("SLACK_AUTOMATIONS_BOT_TOKEN", get_cred("SLACK_AUTOMATIONS_BOT_TOKEN", file_creds)),
@@ -1617,19 +1693,23 @@ def post_to_slack(text, blocks, channel, file_creds):
                 res = json.load(resp)
         except urllib.error.HTTPError as exc:
             errors.append(f"{name}: http_{exc.code}")
-            continue
-        except (urllib.error.URLError, TimeoutError, OSError):
+            if exc.code in (401, 403):
+                continue
+            raise RuntimeError(f"Slack post failed ({'; '.join(errors)})") from None
+        except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError):
             errors.append(f"{name}: transport_error")
-            continue
+            raise RuntimeError(f"Slack post failed ({'; '.join(errors)})") from None
         except (ValueError, UnicodeDecodeError):
             errors.append(f"{name}: invalid_response")
-            continue
+            raise RuntimeError(f"Slack post failed ({'; '.join(errors)})") from None
         if isinstance(res, dict) and res.get("ok"):
             raw_ts = str(res.get("ts") or "").strip()
             safe_ts = raw_ts if re.match(r"^\d{10}\.\d{6}$", raw_ts) else "unknown"
             return name, safe_ts
         err_code = _safe_slack_error_code(res.get("error") if isinstance(res, dict) else None)
         errors.append(f"{name}: {err_code}")
+        if err_code not in SLACK_RETRYABLE_REJECTION_ERRORS:
+            raise RuntimeError(f"Slack post failed ({'; '.join(errors)})")
     if not errors:
         raise RuntimeError("Slack post failed (no_tokens_configured)")
     raise RuntimeError(f"Slack post failed ({'; '.join(errors)})")

@@ -654,10 +654,13 @@
   function sanitiseHref(rawHref) {
     if (!rawHref) return '';
     var trimmed = String(rawHref).trim();
+    if (trimmed === 'tel:[redacted]' || trimmed === 'mailto:[redacted]' || trimmed === 'whatsapp:[redacted]' || trimmed === 'https://[external]') {
+      return trimmed;
+    }
     var lower = trimmed.toLowerCase();
     if (lower.indexOf('tel:') === 0) return 'tel:[redacted]';
     if (lower.indexOf('mailto:') === 0) return 'mailto:[redacted]';
-    if (lower.indexOf('wa.me') !== -1 || lower.indexOf('whatsapp.com') !== -1) {
+    if (lower.indexOf('whatsapp:') === 0 || lower.indexOf('wa.me') !== -1 || lower.indexOf('whatsapp.com') !== -1) {
       return 'whatsapp:[redacted]';
     }
     if (trimmed.indexOf('#') === 0) {
@@ -743,15 +746,70 @@
   }
 
   var POSTHOG_TOKEN_RE = /^phc_[a-zA-Z0-9_-]{8,128}$/;
+  var SAFE_OPAQUE_ID_RE = /^[a-zA-Z0-9_-]{4,128}$/;
+  var VIEWPORT_STR_RE = /^\d{1,5}x\d{1,5}$/;
+  var LIB_VERSION_RE = /^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]{1,32})?$/;
 
-  var SAFE_CRO_EVENT_PROP_KEYS = [
-    'token', '$session_id', '$window_id', '$device_id', '$host', '$device_type',
-    '$viewport_width', '$viewport_height', '$screen_width', '$screen_height',
-    '$lib', '$lib_version', 'device_type', 'template_variant',
-    'cro_template_variant', 'cro_first_template_variant', 'cro_first_ai_referrer',
-    'shopify_template', 'ai_referrer', 'device_viewport', 'viewport_bucket',
-    'section_id', 'label', 'cta_type', 'href', 'page_path'
-  ];
+  var ALLOWED_TEMPLATE_VARIANTS = {
+    'ico-11': true,
+    'macbook-pillar': true,
+    'ic-repair': true,
+    homepage: true,
+    'product-legacy': true,
+    'collection-legacy': true,
+    legacy: true
+  };
+
+  var ALLOWED_AI_REFERRERS = {
+    'chatgpt.com': true,
+    'perplexity.ai': true,
+    'claude.ai': true,
+    'gemini.google.com': true
+  };
+
+  var ALLOWED_DEVICE_TYPES = {
+    mobile: true,
+    tablet: true,
+    desktop: true,
+    Mobile: true,
+    Tablet: true,
+    Desktop: true
+  };
+
+  var ALLOWED_HOSTS = {
+    'icorrect.co.uk': true,
+    'www.icorrect.co.uk': true
+  };
+
+  var ALLOWED_CRO_LABELS = (function () {
+    var map = {
+      macbook_air: true, macbook_pro: true, macbook: true, iphone: true,
+      ipad: true, apple_watch: true, imac: true, diagnostic: true,
+      board_repair: true, screen_repair: true, battery_repair: true,
+      collection_return: true
+    };
+    Object.keys(CTA_LABEL_ALLOWLIST).forEach(function (k) { map[CTA_LABEL_ALLOWLIST[k]] = true; });
+    Object.keys(CTA_TYPE_FALLBACK_LABEL).forEach(function (k) { map[CTA_TYPE_FALLBACK_LABEL[k]] = true; });
+    return map;
+  })();
+
+  function sanitiseShopifyTemplate(rawVal) {
+    if (typeof rawVal !== 'string') return '';
+    var trimmed = rawVal.trim().toLowerCase();
+    if (!trimmed) return '';
+    var parts = trimmed.split('.');
+    if (parts.length === 1) {
+      return hasOwn(ALLOWED_TEMPLATE_NAMES, parts[0]) ? ALLOWED_TEMPLATE_NAMES[parts[0]] : '';
+    }
+    if (parts.length === 2 && hasOwn(ALLOWED_TEMPLATE_NAMES, parts[0]) && isAllowedSlug(parts[1])) {
+      return ALLOWED_TEMPLATE_NAMES[parts[0]] + '.' + parts[1];
+    }
+    return '';
+  }
+
+  function isBoundedViewportDim(val) {
+    return typeof val === 'number' && isFinite(val) && val >= 0 && val <= 20000;
+  }
 
   function isPreviewSession() {
     try {
@@ -769,27 +827,61 @@
       var props = (event.properties && typeof event.properties === 'object') ? event.properties : {};
       var safeProps = {};
 
-      for (var i = 0; i < SAFE_CRO_EVENT_PROP_KEYS.length; i += 1) {
-        var key = SAFE_CRO_EVENT_PROP_KEYS[i];
-        if (!hasOwn(props, key)) continue;
-        var val = props[key];
-        if (key === 'token') {
-          if (typeof val === 'string' && POSTHOG_TOKEN_RE.test(val)) {
-            safeProps.token = val;
-          }
-        } else if (key === 'page_path') {
-          safeProps.page_path = sanitisePath(val);
-        } else if (key === 'href') {
-          safeProps.href = sanitiseHref(val);
-        } else if (key === 'section_id') {
-          safeProps.section_id = sanitiseSectionId(val);
-        } else if (typeof val === 'string') {
-          if (!containsPii(val)) safeProps[key] = val;
-        } else if (typeof val === 'number' || typeof val === 'boolean') {
-          safeProps[key] = val;
-        }
+      if (typeof props.token === 'string' && POSTHOG_TOKEN_RE.test(props.token)) {
+        safeProps.token = props.token;
       }
-
+      ['$session_id', '$window_id', '$device_id'].forEach(function (idKey) {
+        if (typeof props[idKey] === 'string' && SAFE_OPAQUE_ID_RE.test(props[idKey])) {
+          safeProps[idKey] = props[idKey];
+        }
+      });
+      if (typeof props.$host === 'string' && hasOwn(ALLOWED_HOSTS, props.$host.toLowerCase())) {
+        safeProps.$host = props.$host.toLowerCase();
+      }
+      ['$device_type', 'device_type', 'viewport_bucket'].forEach(function (dk) {
+        if (typeof props[dk] === 'string' && hasOwn(ALLOWED_DEVICE_TYPES, props[dk])) {
+          safeProps[dk] = props[dk];
+        }
+      });
+      ['$viewport_width', '$viewport_height', '$screen_width', '$screen_height'].forEach(function (nk) {
+        if (isBoundedViewportDim(props[nk])) safeProps[nk] = props[nk];
+      });
+      if (props.$lib === 'web') safeProps.$lib = 'web';
+      if (typeof props.$lib_version === 'string' && LIB_VERSION_RE.test(props.$lib_version)) {
+        safeProps.$lib_version = props.$lib_version;
+      }
+      ['template_variant', 'cro_template_variant', 'cro_first_template_variant'].forEach(function (vk) {
+        if (typeof props[vk] === 'string' && hasOwn(ALLOWED_TEMPLATE_VARIANTS, props[vk])) {
+          safeProps[vk] = props[vk];
+        }
+      });
+      ['ai_referrer', 'cro_first_ai_referrer'].forEach(function (ak) {
+        if (typeof props[ak] === 'string' && hasOwn(ALLOWED_AI_REFERRERS, props[ak])) {
+          safeProps[ak] = props[ak];
+        }
+      });
+      if (typeof props.shopify_template === 'string') {
+        var cleanTpl = sanitiseShopifyTemplate(props.shopify_template);
+        if (cleanTpl) safeProps.shopify_template = cleanTpl;
+      }
+      if (typeof props.device_viewport === 'string' && VIEWPORT_STR_RE.test(props.device_viewport)) {
+        safeProps.device_viewport = props.device_viewport;
+      }
+      if (typeof props.section_id === 'string') {
+        safeProps.section_id = sanitiseSectionId(props.section_id);
+      }
+      if (typeof props.label === 'string' && hasOwn(ALLOWED_CRO_LABELS, props.label)) {
+        safeProps.label = props.label;
+      }
+      if (typeof props.cta_type === 'string' && hasOwn(CTA_TYPE_FALLBACK_LABEL, props.cta_type)) {
+        safeProps.cta_type = props.cta_type;
+      }
+      if (typeof props.href === 'string') {
+        safeProps.href = sanitiseHref(props.href);
+      }
+      if (typeof props.page_path === 'string') {
+        safeProps.page_path = sanitisePath(props.page_path);
+      }
       if (props.$current_url) safeProps.$current_url = sanitiseUrl(props.$current_url);
       if (props.$referrer) safeProps.$referrer = sanitiseUrl(props.$referrer);
       if (props.$pathname) safeProps.$pathname = sanitisePath(props.$pathname);
@@ -825,11 +917,13 @@
       }
 
       var anonId = safeProps.$device_id || safeProps.$session_id || 'anon_cro';
-      if (typeof event.distinct_id === 'string' && containsPii(event.distinct_id)) {
+      if (typeof event.distinct_id === 'string' && !SAFE_OPAQUE_ID_RE.test(event.distinct_id)) {
+        event.distinct_id = anonId;
+      } else if (typeof event.distinct_id === 'string' && containsPii(event.distinct_id)) {
         event.distinct_id = anonId;
       }
       if (hasOwn(props, 'distinct_id')) {
-        safeProps.distinct_id = (typeof props.distinct_id === 'string' && !containsPii(props.distinct_id))
+        safeProps.distinct_id = (typeof props.distinct_id === 'string' && SAFE_OPAQUE_ID_RE.test(props.distinct_id) && !containsPii(props.distinct_id))
           ? props.distinct_id
           : anonId;
       }

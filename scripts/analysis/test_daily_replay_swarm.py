@@ -2,6 +2,7 @@
 """Unit tests for daily_replay_swarm.py and posthog-cro-events.js (ICO-212)."""
 
 import gzip
+import http.client
 import io
 import json
 import pathlib
@@ -102,14 +103,16 @@ class TestBlobV2Unpacking(unittest.TestCase):
             json.dumps(["win-1", bad_null_ts]),
             json.dumps(["win-1", bad_bool_ts]),
             '["win-1", {"type": 3, "timestamp": 1e309, "data": {"source": 2}}]',
+            f'["win-1", {{"type": 3, "timestamp": {10**400}, "data": {{"source": 2}}}}]',
             '["win-1", {"type": 3, "timestamp": 1250, "data": {"source": 3, "y": 1e309}}]',
+            f'["win-1", {{"type": 3, "timestamp": 1260, "data": {{"source": 3, "y": {10**400}}}}}]',
             json.dumps(["win-1", bad_scroll]),
             json.dumps(["win-1", good_scroll]),
             json.dumps(["win-1", valid_a]),
         ]).encode("utf-8")
         events, stats = drs.unpack_blob_v2_bytes(raw)
-        self.assertEqual([e["timestamp"] for e in events], [1000, 1200, 1250, 1300, 1500])
-        self.assertEqual(stats["parse_errors"], 3)
+        self.assertEqual([e["timestamp"] for e in events], [1000, 1200, 1250, 1260, 1300, 1500])
+        self.assertEqual(stats["parse_errors"], 4)
         self.assertEqual(stats["max_scroll_y"], 420)
 
 
@@ -122,8 +125,18 @@ class TestFunnelClassification(unittest.TestCase):
         self.assertFalse(res["lead_action"])
         self.assertEqual(res["reached_stages"], [])
 
+    def test_passive_wizard_entry_alone_stays_pre_wizard(self):
+        res = drs.classify_funnel_progress([
+            {"event": "$pageview"},
+            {"event": "wizard_entry", "properties": {"entrySource": "fresh"}},
+        ])
+        self.assertEqual(res["max_step"], "pre_wizard")
+        self.assertEqual(res["drop_off_step"], "pre_wizard")
+        self.assertFalse(res["converted"])
+        self.assertEqual(res["reached_stages"], [])
+
     def test_device_drop_off(self):
-        res = drs.classify_funnel_progress([{"event": "wizard_entry"}])
+        res = drs.classify_funnel_progress([{"event": "wizard_abandoned"}])
         self.assertEqual(res["max_step"], "device")
         self.assertEqual(res["drop_off_step"], "device")
         self.assertEqual(res["reached_stages"], ["device"])
@@ -341,11 +354,30 @@ class TestPiiRedactionAndPlainEnglish(unittest.TestCase):
                                 "id": 2,
                                 "tagName": "input",
                                 "attributes": {
+                                    "id": "customer-jane-example",
                                     "class": "qw-input",
                                     "value": "Jane Example",
                                     "placeholder": "Call 07700 900123",
                                     "data-customer": "Jane Example",
                                     "aria-description": "Account for José García",
+                                },
+                            },
+                            {
+                                "type": 2,
+                                "id": 9,
+                                "tagName": "link",
+                                "attributes": {
+                                    "id": "quote-section",
+                                    "rel": "stylesheet",
+                                    "href": "https://cdn.shopify.com/s/files/1/0123/t/4/assets/quote-wizard.css?v=07700900123",
+                                },
+                            },
+                            {
+                                "type": 2,
+                                "id": 10,
+                                "tagName": "img",
+                                "attributes": {
+                                    "src": "https://cdn.shopify.com/s/files/1/0123/files/jane-example-photo.jpg?v=1745678901",
                                 },
                             },
                             {
@@ -401,20 +433,29 @@ class TestPiiRedactionAndPlainEnglish(unittest.TestCase):
         scrubbed = drs.scrub_rrweb_events(raw_events)
         blob = json.dumps(scrubbed)
         for leak in (
-            "secretpass", "user:", "Jane Example", "Alistair", "Vance", "Jos", "Garc", "Østergaard", "Åsa",
-            "data-customer", "aria-description", "evil.example",
+            "secretpass", "user:", "Jane Example", "jane-example", "Alistair", "Vance", "Jos", "Garc", "Østergaard", "Åsa",
+            "data-customer", "aria-description", "evil.example", "07700900123",
             "12 Baker Street", "42 High Road",
             "alice", "bob@example.com", "carol@example.com", "07700 900123", "7946", "W1W 7BE", "%40",
         ):
             self.assertNotIn(leak, blob)
-        # Verify structural keys, approved class attribute, and <style> CSS remain intact
+        # Verify structural keys, approved id/class, CDN CSS path without phone v=, and collapsed unknown CDN image
         self.assertEqual(scrubbed[0]["type"], 4)
         self.assertEqual(scrubbed[0]["data"]["width"], 390)
         self.assertEqual(scrubbed[0]["data"]["href"], "https://icorrect.co.uk/pages/[redacted]")
         self.assertEqual(scrubbed[1]["data"]["node"]["childNodes"][0]["tagName"], "input")
         self.assertEqual(scrubbed[1]["data"]["node"]["childNodes"][0]["attributes"], {"class": "qw-input"})
-        self.assertEqual(scrubbed[1]["data"]["node"]["childNodes"][3]["attributes"]["href"], "https://[external-origin]")
-        self.assertEqual(scrubbed[1]["data"]["node"]["childNodes"][4]["childNodes"][0]["textContent"], ".btn { color: #000; }")
+        self.assertEqual(
+            scrubbed[1]["data"]["node"]["childNodes"][1]["attributes"]["href"],
+            "https://cdn.shopify.com/s/files/1/0123/t/4/assets/quote-wizard.css",
+        )
+        self.assertEqual(scrubbed[1]["data"]["node"]["childNodes"][1]["attributes"]["id"], "quote-section")
+        self.assertEqual(
+            scrubbed[1]["data"]["node"]["childNodes"][2]["attributes"]["src"],
+            "https://cdn.shopify.com/[asset]",
+        )
+        self.assertEqual(scrubbed[1]["data"]["node"]["childNodes"][5]["attributes"]["href"], "https://[external-origin]")
+        self.assertEqual(scrubbed[1]["data"]["node"]["childNodes"][6]["childNodes"][0]["textContent"], ".btn { color: #000; }")
         self.assertEqual(scrubbed[2]["data"]["source"], 5)
         self.assertFalse(scrubbed[2]["data"]["isChecked"])
 
@@ -437,6 +478,18 @@ class TestSafeErrorHandlingAndTransportFailures(unittest.TestCase):
         self.assertEqual(msg, "PostHog HogQL HTTP 500")
         self.assertNotIn("phx_LEAKED_BODY_TOKEN_12345", msg)
         self.assertNotIn("alice@example.com", msg)
+
+        # Truncated response (IncompleteRead) maps to fixed transport error
+        with mock.patch("urllib.request.urlopen", side_effect=http.client.IncompleteRead(b"partial")):
+            with self.assertRaises(RuntimeError) as ctx2:
+                client.hogql("SELECT 1")
+        self.assertEqual(str(ctx2.exception), "PostHog HogQL query failed (transport_error)")
+
+        # Malformed host rejects without echoing embedded secrets
+        with self.assertRaises(ValueError) as ctx3:
+            drs.PostHogClient(api_key="phx_client_secret", host="example.invalid/?token=SYNTHETIC_SECRET_MARKER")
+        self.assertEqual(str(ctx3.exception), "Invalid PostHog host configuration")
+        self.assertNotIn("SYNTHETIC_SECRET_MARKER", str(ctx3.exception))
 
     def test_replay_discovery_distinguishes_404_from_transport_and_http_errors(self):
         client = drs.PostHogClient(api_key="phx_client_secret")
@@ -489,8 +542,9 @@ class TestSafeErrorHandlingAndTransportFailures(unittest.TestCase):
             def read(self):
                 return json.dumps(self._payload).encode("utf-8")
 
+        # Definitive auth rejection falls back cleanly to the next token
         side_effects = [
-            urllib.error.URLError("timed out with xoxb-secret-first"),
+            FakeResp({"ok": False, "error": "invalid_auth"}),
             FakeResp({"ok": True, "ts": "1700000000.000100"}),
         ]
         with mock.patch("urllib.request.urlopen", side_effect=side_effects):
@@ -503,18 +557,32 @@ class TestSafeErrorHandlingAndTransportFailures(unittest.TestCase):
             _, bad_ts = drs.post_to_slack("hello", [], "C123", creds)
         self.assertEqual(bad_ts, "unknown")
 
-        # When all tokens fail, error message uses fixed codes and leaks zero tokens/bodies
-        all_fail = [
-            TimeoutError("timeout xoxb-secret-first"),
-            urllib.error.HTTPError("https://slack.com/api/chat.postMessage", 502, "Bad Gateway", None, io.BytesIO(b"xoxb-secret-second")),
+        # Ambiguous TimeoutError stops immediately without retrying another token (prevents duplicate posts)
+        calls = []
+
+        def _timeout_once(req, timeout=20):
+            calls.append(req.get_header("Authorization"))
+            raise TimeoutError("timeout xoxb-secret-first")
+
+        with mock.patch("urllib.request.urlopen", side_effect=_timeout_once):
+            with self.assertRaises(RuntimeError) as ctx_to:
+                drs.post_to_slack("hello", [], "C123", creds)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(str(ctx_to.exception), "Slack post failed (SLACK_AUTOMATIONS_BOT_TOKEN: transport_error)")
+        self.assertNotIn("xoxb-secret-first", str(ctx_to.exception))
+
+        # Definitive rejections across all tokens emit only fixed codes and zero secrets
+        all_reject = [
+            urllib.error.HTTPError("https://slack.com/api/chat.postMessage", 401, "Unauthorized", None, io.BytesIO(b"xoxb-secret-first")),
+            FakeResp({"ok": False, "error": "not_in_channel"}),
             FakeResp({"ok": False, "error": "invalid_auth"}),
         ]
-        with mock.patch("urllib.request.urlopen", side_effect=all_fail):
+        with mock.patch("urllib.request.urlopen", side_effect=all_reject):
             with self.assertRaises(RuntimeError) as ctx:
                 drs.post_to_slack("hello", [], "C123", creds)
         msg = str(ctx.exception)
-        self.assertIn("SLACK_AUTOMATIONS_BOT_TOKEN: transport_error", msg)
-        self.assertIn("SLACK_BOT_TOKEN: http_502", msg)
+        self.assertIn("SLACK_AUTOMATIONS_BOT_TOKEN: http_401", msg)
+        self.assertIn("SLACK_BOT_TOKEN: not_in_channel", msg)
         self.assertIn("SLACK_USER_TOKEN: invalid_auth", msg)
         for secret in ("xoxb-secret-first", "xoxb-secret-second", "xoxp-secret-third"):
             self.assertNotIn(secret, msg)
@@ -843,7 +911,7 @@ clickHandler({ target: fakeBtnBad });
 clickHandler({ target: fakePhone });
 clickHandler({ target: fakeWhatsapp });
 
-// 4. Exercise fail-closed before_send helper on identified shopper CRO + $$heatmap events (preserving SDK token)
+// 4. Exercise fail-closed before_send helper on identified shopper CRO + CTA + $$heatmap events (preserving SDK token & whatsapp href)
 const cleanedIdentifiedCro = sandbox.window.__icorrectSanitisePostHogEvent({
   event: 'cro_page_context',
   distinct_id: 'alice@example.com',
@@ -861,7 +929,13 @@ const cleanedIdentifiedCro = sandbox.window.__icorrectSanitisePostHogEvent({
     $pathname: '/pages/jane-example',
     utm_source: 'Jane-Example',
     template_variant: 'ico-11',
+    label: 'Jane Example',
   },
+});
+const whatsappCtaCaptured = captured.find((e) => e.name === 'cro_cta_clicked' && e.props.cta_type === 'whatsapp');
+const cleanedWhatsappCta = sandbox.window.__icorrectSanitisePostHogEvent({
+  event: 'cro_cta_clicked',
+  properties: Object.assign({ token: 'phc_TestProjectToken123456' }, whatsappCtaCaptured.props),
 });
 const cleanedHeatmap = sandbox.window.__icorrectSanitisePostHogEvent({
   event: '$$heatmap',
@@ -888,7 +962,7 @@ const throwingEvent = {
 };
 const failedClosed = sandbox.window.__icorrectSanitisePostHogEvent(throwingEvent);
 
-console.log(JSON.stringify({ captured, regOnce, reg, after1Pct, unobs1Pct, after35Pct, unobs35Pct, cleanedIdentifiedCro, cleanedHeatmap, failedClosed }));
+console.log(JSON.stringify({ captured, regOnce, reg, after1Pct, unobs1Pct, after35Pct, unobs35Pct, cleanedIdentifiedCro, cleanedWhatsappCta, cleanedHeatmap, failedClosed }));
 """
         proc = subprocess.run(
             ["node", "-e", harness, str(asset_path)],
@@ -901,23 +975,26 @@ console.log(JSON.stringify({ captured, regOnce, reg, after1Pct, unobs1Pct, after
 
         # Zero PII, names, emails, unapproved external hosts, credentials, or arbitrary unsafe strings
         for forbidden in (
-            "alice", "example.com", "customer-private.example", "jane-example",
+            "alice", "example.com", "customer-private.example", "jane-example", "jane example",
             "jane", "07700900123", "7946", "john-smith", "user:pass",
         ):
             self.assertNotIn(forbidden, serialised.lower())
 
-        # Fail-closed CRO sanitizer preserves SDK token, strips $user_id/$session_entry_url/$set/$set_once,
-        # replaces email distinct_id, maps unapproved external host to https://[external], and fails closed on error
+        # Fail-closed CRO sanitizer preserves SDK token & whatsapp:[redacted], drops synthetic name in label,
+        # strips $user_id/$session_entry_url/$set/$set_once, replaces email distinct_id, and fails closed on error
         cro_ev = out["cleanedIdentifiedCro"]
         self.assertEqual(cro_ev["distinct_id"], "dev-1234")
         self.assertEqual(cro_ev["properties"]["token"], "phc_TestProjectToken123456")
         self.assertEqual(cro_ev["properties"]["$referrer"], "https://[external]")
+        self.assertNotIn("label", cro_ev["properties"])
         self.assertNotIn("$set", cro_ev)
         self.assertNotIn("$set_once", cro_ev)
         self.assertNotIn("$user_id", cro_ev["properties"])
         self.assertNotIn("$session_entry_url", cro_ev["properties"])
         self.assertEqual(cro_ev["properties"]["distinct_id"], "dev-1234")
         self.assertEqual(cro_ev["properties"]["template_variant"], "ico-11")
+        self.assertEqual(out["cleanedWhatsappCta"]["properties"]["href"], "whatsapp:[redacted]")
+        self.assertEqual(out["cleanedWhatsappCta"]["properties"]["label"], "whatsapp_link")
         self.assertIsNone(out["failedClosed"])
 
         # Closed UTM allowlist registers CRO-specific cro_first_utm_* (never bare utm_* on existing events)
