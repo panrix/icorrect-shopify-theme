@@ -1,0 +1,1443 @@
+{% comment %}
+  Reusable iCorrect OS 2.0 Collection Component Kit (ICO-217a)
+  Split section (render_part: 'top' | 'bottom' | 'all') implementing the 11-band
+  conversion layout with strict alternating surfaces (zero adjacent same-surface bands):
+    1. Hero + Technical Spec Card + 4 Proof Stamps (#FFFFFF)
+    2. Google Reviews (#FAFAFA)
+    3. Starting Prices Strip (#FFFFFF)
+    4. Native quote-wizard wrapped in seamless top/bottom bridge (#F4F4F5)
+    5. 4-Step Process Timeline (#FFFFFF)
+    6. How iCorrect Compares (#FAFAFA)
+    7. Fitzrovia Workshop & 2-Year Warranty (#FFFFFF)
+    8. Live Model Prices Directory + A-Number Filter (#FAFAFA)
+    9. FAQs + 1:1 Synced FAQPage JSON-LD (#FFFFFF)
+   10. Related Repairs (#FAFAFA)
+   11. Dark Closing CTA (#111827)
+{% endcomment %}
+
+{%- liquid
+  assign render_part = section.settings.render_part | default: 'all'
+  assign cta_primary_label = section.settings.cta_primary_label | default: 'Get your price'
+  assign cta_primary_url = section.settings.cta_primary_url | default: '#quote-section'
+  assign cta_secondary_label = section.settings.cta_secondary_label | default: 'See prices by model'
+  assign cta_secondary_url = section.settings.cta_secondary_url | default: '#prices-by-model'
+  assign ti_id = section.settings.trustindex_widget_id | strip
+  if ti_id == blank
+    assign ti_id = '47cc7ef8590e8871fa062160cf7'
+  endif
+  assign google_reviews_url = section.settings.google_url | strip
+  if google_reviews_url == blank
+    assign google_reviews_url = 'https://www.google.com/maps/search/?api=1&query=iCorrect+12+Margaret+Street+Fitzrovia+London'
+  endif
+  assign parent_label = section.settings.parent_label | default: 'MacBook repairs'
+  assign parent_url = section.settings.parent_url | default: '/pages/macbook-repairs'
+  assign current_label = section.settings.current_label | default: collection.title | default: 'MacBook repairs'
+  assign hero_h1 = section.settings.hero_h1 | default: collection.title | default: 'MacBook Repair Prices'
+-%}
+
+{%- if render_part == 'all' or render_part == 'top' -%}
+  {{ 'ic-repair-kit.css' | asset_url | stylesheet_tag }}
+{%- endif -%}
+
+<div class="icr-page" id="icr-page-{{ section.id }}">
+
+  {%- if render_part == 'all' or render_part == 'top' -%}
+
+  <!-- BAND 1: HERO (#FFFFFF) -->
+  <section class="icr-hero-band" data-icr-band="1" data-icr-surface="#ffffff">
+    <div class="icr-container">
+      <div class="icr-hero-top-row">
+        <nav class="icr-breadcrumb" aria-label="Breadcrumb">
+          <a href="{{ routes.root_url | default: '/' }}">Home</a>
+          <span aria-hidden="true">/</span>
+          <a href="{{ parent_url | escape }}">{{ parent_label | escape }}</a>
+          <span aria-hidden="true">/</span>
+          <span class="icr-breadcrumb-current" aria-current="page">{{ current_label | escape }}</span>
+        </nav>
+
+        {%- if section.settings.show_jump_nav -%}
+          <ul class="icr-jump-nav" aria-label="On this page">
+            <li><a href="#process-strip">How it works</a></li>
+            <li><a href="#compare">How we compare</a></li>
+            <li><a href="#workshop">Workshop</a></li>
+            <li><a href="#prices-by-model">Prices by model</a></li>
+            <li><a href="#faqs">FAQs</a></li>
+          </ul>
+        {%- endif -%}
+      </div>
+
+      <div class="icr-hero-grid">
+        <div class="icr-hero-copy">
+          <h1 class="icr-hero-title">{{ hero_h1 | escape }}</h1>
+          {%- if section.settings.hero_lead != blank -%}
+            <p class="icr-hero-lead">{{ section.settings.hero_lead | escape }}</p>
+          {%- endif -%}
+          <div class="icr-hero-actions" id="icr-hero-actions">
+            <a class="icr-btn-dark icr-hero-primary-cta" href="{{ cta_primary_url | escape }}">{{ cta_primary_label | escape }}</a>
+            <a class="icr-btn-ghost" href="{{ cta_secondary_url | escape }}">{{ cta_secondary_label | escape }}</a>
+          </div>
+        </div>
+
+        <aside class="icr-spec-card" aria-label="Repair specification and what is included">
+          <div class="icr-spec-header">
+            <p class="icr-spec-title">{{ section.settings.spec_title | default: 'What is included' | escape }}</p>
+            {%- if section.settings.spec_pill != blank -%}
+              <span class="icr-spec-pill">
+                <span class="icr-spec-pill-dot" aria-hidden="true"></span>
+                <span>{{ section.settings.spec_pill | escape }}</span>
+              </span>
+            {%- endif -%}
+          </div>
+
+          <div class="icr-spec-groups">
+            <div class="icr-spec-group is-accent">
+              <span class="icr-spec-group-kicker">{{ section.settings.spec_accent_kicker | default: 'Parts & bench work' | escape }}</span>
+              <strong class="icr-spec-group-title">{{ section.settings.spec_accent_title | default: 'Original Apple specification' | escape }}</strong>
+              <span class="icr-spec-group-sub">{{ section.settings.spec_accent_sub | escape }}</span>
+            </div>
+            <div class="icr-spec-group">
+              <span class="icr-spec-group-kicker">{{ section.settings.spec_neutral_kicker | default: 'Stays yours' | escape }}</span>
+              <strong class="icr-spec-group-title">{{ section.settings.spec_neutral_title | default: 'Original hardware & data' | escape }}</strong>
+              <span class="icr-spec-group-sub">{{ section.settings.spec_neutral_sub | escape }}</span>
+            </div>
+          </div>
+
+          {%- if section.settings.spec_check_1 != blank or section.settings.spec_check_2 != blank or section.settings.spec_check_3 != blank -%}
+            <ul class="icr-spec-list">
+              {%- if section.settings.spec_check_1 != blank -%}
+                <li><span class="icr-check-mark" aria-hidden="true"></span><span>{{ section.settings.spec_check_1 | escape }}</span></li>
+              {%- endif -%}
+              {%- if section.settings.spec_check_2 != blank -%}
+                <li><span class="icr-check-mark" aria-hidden="true"></span><span>{{ section.settings.spec_check_2 | escape }}</span></li>
+              {%- endif -%}
+              {%- if section.settings.spec_check_3 != blank -%}
+                <li><span class="icr-check-mark" aria-hidden="true"></span><span>{{ section.settings.spec_check_3 | escape }}</span></li>
+              {%- endif -%}
+            </ul>
+          {%- endif -%}
+
+          {%- if section.settings.spec_caption != blank -%}
+            <p class="icr-spec-caption">
+              <span class="icr-caption-swatch" aria-hidden="true"></span>
+              <span>{{ section.settings.spec_caption | escape }}</span>
+            </p>
+          {%- endif -%}
+        </aside>
+
+        <ul class="icr-stamp-strip" id="icr-trust-strip" role="list" aria-label="Key repair facts">
+          <li class="icr-stamp-cell">
+            <a class="icr-stamp-link" href="#google-reviews">
+              <span class="icr-stamp-figure-row">
+                <svg class="icr-stamp-g-mark" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                </svg>
+                <strong class="icr-stamp-figure">4.8</strong>
+              </span>
+              <span class="icr-stamp-label">from 750+ Google reviews</span>
+            </a>
+          </li>
+          <li class="icr-stamp-cell">
+            <a class="icr-stamp-link" href="#starting-prices">
+              <strong class="icr-stamp-figure">{{ section.settings.stamp_2_figure | default: 'from £159' | escape }}</strong>
+              <span class="icr-stamp-label">{{ section.settings.stamp_2_label | default: 'fixed upfront, free UK mail-in' | escape }}</span>
+            </a>
+          </li>
+          <li class="icr-stamp-cell">
+            <strong class="icr-stamp-figure">{{ section.settings.stamp_3_figure | default: '2 working days' | escape }}</strong>
+            <span class="icr-stamp-label">{{ section.settings.stamp_3_label | default: 'once it reaches our workshop' | escape }}</span>
+          </li>
+          <li class="icr-stamp-cell">
+            <a class="icr-stamp-link" href="#warranty">
+              <strong class="icr-stamp-figure">{{ section.settings.stamp_4_figure | default: '2-year warranty' | escape }}</strong>
+              <span class="icr-stamp-label">{{ section.settings.stamp_4_label | default: 'parts and workmanship' | escape }}</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND 2: GOOGLE REVIEWS (#FAFAFA) -->
+  <section class="icr-section icr-section-soft icr-section-compact" id="google-reviews" data-icr-band="2" data-icr-surface="#fafafa">
+    <div class="icr-container">
+      <div class="icr-reviews-head">
+        <div class="icr-reviews-head-main">
+          <span class="icr-reviews-g-badge" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+            </svg>
+          </span>
+          <h2 class="icr-section-title">4.8 from 750+ Google reviews</h2>
+        </div>
+        <a
+          class="icr-btn-ghost"
+          href="{{ google_reviews_url | escape }}"
+          target="_blank"
+          rel="noopener noreferrer"
+        >Read all reviews on Google<span class="icr-visually-hidden"> (opens in a new tab)</span></a>
+      </div>
+
+      <div class="icr-trustindex-slot" id="icr-trustindex-slot">
+        <script defer async src="https://cdn.trustindex.io/loader.js?{{ ti_id | escape }}"></script>
+        <p class="icr-trustindex-fallback" id="icr-trustindex-fallback" hidden>
+          Customer reviews load live from Google via Trustindex.
+          <a
+            class="icr-text-link"
+            href="{{ google_reviews_url | escape }}"
+            target="_blank"
+            rel="noopener noreferrer"
+          >Read all 750+ Google reviews on Google Maps<span class="icr-visually-hidden"> (opens in a new tab)</span></a>.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND 3: STARTING PRICES STRIP (#FFFFFF) -->
+  {%- assign chip_blocks = section.blocks | where: 'type', 'price_chip' -%}
+  <section class="icr-section icr-starting-prices-band" id="starting-prices" aria-labelledby="icr-price-strip-label" data-icr-band="3" data-icr-surface="#ffffff">
+    <div class="icr-container">
+      <div class="icr-starting-prices-head">
+        <h2 class="icr-price-strip-label" id="icr-price-strip-label">{{ section.settings.prices_strip_heading | default: 'Starting prices by model' | escape }}</h2>
+      </div>
+
+      {%- if chip_blocks.size > 0 -%}
+        <ul class="icr-price-strip" data-cols="{{ chip_blocks.size }}" role="list" aria-labelledby="icr-price-strip-label">
+          {%- for block in chip_blocks -%}
+            <li {{ block.shopify_attributes }}>
+              <a
+                class="icr-price-chip"
+                href="{{ block.settings.link | default: '#quote-section' | escape }}"
+                {%- if block.settings.wizard_series != blank %}
+                  data-icr-wizard-device="{{ section.settings.wizard_device | default: 'macbook' | escape }}"
+                  data-icr-wizard-series="{{ block.settings.wizard_series | escape }}"
+                  data-icr-wizard-repair="{{ section.settings.wizard_repair | escape }}"
+                {%- endif -%}
+              >
+                <span class="icr-price-chip-top">
+                  <span class="icr-price-chip-model">{{ block.settings.model_label | escape }}</span>
+                  <span class="icr-chev-right" aria-hidden="true"></span>
+                </span>
+                <span class="icr-price-chip-val">{{ block.settings.price_label | escape }}</span>
+                {%- if block.settings.sub_label != blank -%}
+                  <span class="icr-price-chip-sub">{{ block.settings.sub_label | escape }}</span>
+                {%- endif -%}
+              </a>
+            </li>
+          {%- endfor -%}
+        </ul>
+      {%- endif -%}
+
+      <div class="icr-starting-prices-footer">
+        {%- if section.settings.prices_strip_note != blank -%}
+          <p class="icr-price-note">{{ section.settings.prices_strip_note | escape }}</p>
+        {%- endif -%}
+        <div class="icr-price-actions">
+          <a class="icr-btn-dark" href="{{ cta_primary_url | escape }}">{{ cta_primary_label | escape }}</a>
+          <a class="icr-btn-ghost" href="#compare">{{ section.settings.prices_strip_secondary_label | default: 'Compare repair options' | escape }}</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND 4 TOP BRIDGE (#F4F4F5, seamlessly joins untouched quote-wizard) -->
+  <div class="icr-wizard-intro-strip" id="quote-section">
+    <div class="icr-container">
+      <p class="icr-wizard-intro-line">
+        {{ section.settings.wizard_intro | default: 'Select your MacBook model below to see your fixed upfront price and live collection options for your postcode.' | escape }}
+        <a class="icr-text-link" href="#prices-by-model">{{ section.settings.wizard_help_label | default: 'Not sure of your model number? Find it below' | escape }}</a>
+      </p>
+    </div>
+  </div>
+
+  {%- endif -%}
+
+  {%- if render_part == 'all' or render_part == 'bottom' -%}
+
+  <!-- BAND 4 BOTTOM BRIDGE (#F4F4F5, seamlessly closes untouched quote-wizard) -->
+  <div class="icr-wizard-outro-strip">
+    <div class="icr-container">
+      <p class="icr-wizard-scroll-cue">
+        <span>{{ section.settings.wizard_scroll_cue | default: 'Want more detail before booking? Keep scrolling for our 2-working-day process, Apple comparison, live model prices, and FAQs.' | escape }}</span>
+        <a href="#process-strip">Scroll down</a>
+      </p>
+    </div>
+  </div>
+
+  <!-- BAND 5: 4-STEP PROCESS TIMELINE (#FFFFFF) -->
+  {%- assign rail_blocks = section.blocks | where: 'type', 'rail_step' -%}
+  <section class="icr-section icr-section-compact" id="process-strip" data-icr-band="5" data-icr-surface="#ffffff">
+    <div class="icr-container">
+      <div class="icr-timeline-head">
+        <h2>{{ section.settings.rail_heading | default: 'Collected from your door, repaired in Fitzrovia in 2 working days, returned insured.' | escape }}</h2>
+      </div>
+
+      <div class="icr-timeline-rail-wrap">
+        <div class="icr-timeline-bracket-grid" aria-hidden="true">
+          <div class="icr-timeline-bracket">
+            <div class="icr-timeline-bracket-label">
+              <span class="icr-timeline-bracket-val">{{ section.settings.bracket_value | default: '2 working days' | escape }}</span>
+              <span class="icr-timeline-bracket-sub">{{ section.settings.bracket_sub | default: 'in our workshop' | escape }}</span>
+            </div>
+            <div class="icr-timeline-bracket-bar"></div>
+          </div>
+        </div>
+
+        <ol class="icr-timeline-steps">
+          {%- if rail_blocks.size > 0 -%}
+            {%- for block in rail_blocks -%}
+              {%- assign step_idx = forloop.index -%}
+              {%- assign is_workshop = false -%}
+              {%- if step_idx == 2 or step_idx == 3 -%}{%- assign is_workshop = true -%}{%- endif -%}
+              <li class="icr-timeline-step{% if is_workshop %} is-workshop{% endif %}" {{ block.shopify_attributes }}>
+                <span class="icr-timeline-node" aria-hidden="true"></span>
+                {%- if step_idx == 2 -%}
+                  <span class="icr-timeline-mobile-badge">{{ section.settings.mobile_badge | default: '2 working days in our workshop' | escape }}</span>
+                {%- endif -%}
+                <span class="icr-mono-label">Step {{ step_idx }}</span>
+                <h3 class="icr-timeline-step-title">{{ block.settings.title | escape }}</h3>
+                <p>{{ block.settings.line | escape }}</p>
+              </li>
+            {%- endfor -%}
+          {%- else -%}
+            <li class="icr-timeline-step">
+              <span class="icr-timeline-node" aria-hidden="true"></span>
+              <span class="icr-mono-label">Step 1</span>
+              <h3 class="icr-timeline-step-title">We collect</h3>
+              <p>London courier collection in selected zones, or free insured UK mail-in pack.</p>
+            </li>
+            <li class="icr-timeline-step is-workshop">
+              <span class="icr-timeline-node" aria-hidden="true"></span>
+              <span class="icr-timeline-mobile-badge">{{ section.settings.mobile_badge | default: '2 working days in our workshop' | escape }}</span>
+              <span class="icr-mono-label">Step 2</span>
+              <h3 class="icr-timeline-step-title">On the bench</h3>
+              <p>Pre-repair diagnostic check and precision repair at our Fitzrovia workshop.</p>
+            </li>
+            <li class="icr-timeline-step is-workshop">
+              <span class="icr-timeline-node" aria-hidden="true"></span>
+              <span class="icr-mono-label">Step 3</span>
+              <h3 class="icr-timeline-step-title">Tested and verified</h3>
+              <p>Post-repair stability, thermal, and functional quality checks signed off by a senior technician.</p>
+            </li>
+            <li class="icr-timeline-step">
+              <span class="icr-timeline-node" aria-hidden="true"></span>
+              <span class="icr-mono-label">Step 4</span>
+              <h3 class="icr-timeline-step-title">Returned insured</h3>
+              <p>Sent back tracked and insured with your data untouched and 2-year cover.</p>
+            </li>
+          {%- endif -%}
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND 6: HOW ICORRECT COMPARES (#FAFAFA) -->
+  {%- assign compare_blocks = section.blocks | where: 'type', 'compare_row' -%}
+  {%- if compare_blocks.size > 0 -%}
+  <section class="icr-section icr-section-soft" id="compare" data-icr-band="6" data-icr-surface="#fafafa">
+    <div class="icr-container">
+      <div class="icr-section-head icr-section-head--compact">
+        <h2 class="icr-section-title">{{ section.settings.compare_heading | default: 'How iCorrect compares' | escape }}</h2>
+        {%- if section.settings.compare_lead != blank -%}
+          <p class="icr-section-lead">{{ section.settings.compare_lead | escape }}</p>
+        {%- endif -%}
+      </div>
+
+      <div class="icr-compare-card">
+        <table class="icr-compare-table" aria-label="{{ section.settings.compare_heading | default: 'How iCorrect compares' | escape }}">
+          <thead>
+            <tr>
+              <th scope="col" class="icr-cmp-corner">Comparison</th>
+              <th scope="col" class="icr-cmp-th is-win">
+                <span class="icr-cmp-th-tag">{{ section.settings.col1_tag | default: 'Targeted repair' | escape }}</span>
+                <span class="icr-cmp-th-name">{{ section.settings.col1_name | default: 'iCorrect' | escape }}</span>
+              </th>
+              <th scope="col" class="icr-cmp-th">
+                <span class="icr-cmp-th-tag">{{ section.settings.col2_tag | default: 'Full assembly' | escape }}</span>
+                <span class="icr-cmp-th-name">
+                  <span class="icr-cmp-name-full">{{ section.settings.col2_name | default: 'Apple Store' | escape }}</span>
+                  <span class="icr-cmp-name-short">{{ section.settings.col2_short | default: 'Apple Store' | escape }}</span>
+                </span>
+              </th>
+              <th scope="col" class="icr-cmp-th">
+                <span class="icr-cmp-th-tag">{{ section.settings.col3_tag | default: 'Varies' | escape }}</span>
+                <span class="icr-cmp-th-name">
+                  <span class="icr-cmp-name-full">{{ section.settings.col3_name | default: 'High-Street Shops' | escape }}</span>
+                  <span class="icr-cmp-name-short">{{ section.settings.col3_short | default: 'High-Street' | escape }}</span>
+                </span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {%- for block in compare_blocks -%}
+              <tr {{ block.shopify_attributes }}>
+                <th scope="row" class="icr-cmp-row-label">{{ block.settings.criterion | escape }}</th>
+                <td class="icr-cmp-td is-win">
+                  <div class="icr-cmp-val-row">
+                    <span class="icr-cmp-parts-mark is-win" aria-hidden="true">
+                      <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.5l2.5 2.5 4.5-5"/></svg>
+                    </span>
+                    <span class="icr-cmp-val">{{ block.settings.icorrect_val | escape }}</span>
+                  </div>
+                  <span class="icr-cmp-sub">{{ block.settings.icorrect_sub | escape }}</span>
+                </td>
+                <td class="icr-cmp-td">
+                  {%- assign a_mark = block.settings.apple_mark | default: 'fair' -%}
+                  <div class="icr-cmp-val-row">
+                    <span class="icr-cmp-parts-mark is-{{ a_mark }}" aria-hidden="true">
+                      {%- if a_mark == 'no' -%}
+                        <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l6 6M9 3L3 9"/></svg>
+                      {%- else -%}
+                        <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2.5 6h7"/></svg>
+                      {%- endif -%}
+                    </span>
+                    <span class="icr-cmp-val">{{ block.settings.apple_val | escape }}</span>
+                  </div>
+                  <span class="icr-cmp-sub">{{ block.settings.apple_sub | escape }}</span>
+                </td>
+                <td class="icr-cmp-td">
+                  {%- assign g_mark = block.settings.general_mark | default: 'fair' -%}
+                  <div class="icr-cmp-val-row">
+                    <span class="icr-cmp-parts-mark is-{{ g_mark }}" aria-hidden="true">
+                      {%- if g_mark == 'no' -%}
+                        <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l6 6M9 3L3 9"/></svg>
+                      {%- else -%}
+                        <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2.5 6h7"/></svg>
+                      {%- endif -%}
+                    </span>
+                    <span class="icr-cmp-val">{{ block.settings.general_val | escape }}</span>
+                  </div>
+                  <span class="icr-cmp-sub">{{ block.settings.general_sub | escape }}</span>
+                </td>
+              </tr>
+            {%- endfor -%}
+          </tbody>
+        </table>
+      </div>
+
+      {%- if section.settings.compare_footnote != blank -%}
+        <p class="icr-compare-footnote">{{ section.settings.compare_footnote | escape }}</p>
+      {%- endif -%}
+    </div>
+  </section>
+  {%- endif -%}
+
+  <!-- BAND 7: FITZROVIA WORKSHOP & 2-YEAR WARRANTY (#FFFFFF) -->
+  <section class="icr-section icr-section-compact" id="workshop" data-icr-band="7" data-icr-surface="#ffffff">
+    <div class="icr-container">
+      <div class="icr-section-head icr-section-head--compact">
+        <h2 class="icr-section-title">{{ section.settings.workshop_heading | default: 'Our Fitzrovia workshop and 2-year warranty' | escape }}</h2>
+        {%- if section.settings.workshop_lead != blank -%}
+          <p class="icr-section-lead">{{ section.settings.workshop_lead | escape }}</p>
+        {%- endif -%}
+      </div>
+
+      <div class="icr-workshop-grid">
+        <div class="icr-workshop-card">
+          <div>
+            <span class="icr-mono-label">{{ section.settings.workshop_kicker | default: 'Fitzrovia workshop' | escape }}</span>
+            <h3>{{ section.settings.workshop_address | default: '12 Margaret Street, Audley House, London W1W 8JQ' | escape }}</h3>
+          </div>
+
+          <div class="icr-hours-grid" aria-label="Workshop opening hours">
+            <strong>Mon to Fri</strong><span>{{ section.settings.hours_weekday | default: '9am to 6pm' | escape }}</span>
+            <strong>Sat &amp; Sun</strong><span>{{ section.settings.hours_weekend | default: 'Closed' | escape }}</span>
+          </div>
+
+          <p class="icr-workshop-card-note">{{ section.settings.workshop_note | default: 'Pre-booked drop-off in Fitzrovia, free tracked UK mail-in, or London courier collection (free in most zones; £25 in outer Band 4).' | escape }}</p>
+          <p class="icr-workshop-contact">
+            <span>Phone <a class="icr-text-link" href="tel:+442070998517">{{ section.settings.phone_display | default: '020 7099 8517' | escape }}</a></span>
+            <span>Email <a class="icr-text-link" href="mailto:{{ section.settings.email | default: 'support@icorrect.co.uk' | escape }}">{{ section.settings.email | default: 'support@icorrect.co.uk' | escape }}</a></span>
+          </p>
+        </div>
+
+        <div class="icr-warranty-plate" id="warranty">
+          <div class="icr-warranty-plate-head">
+            <span class="icr-mono-label">{{ section.settings.warranty_kicker | default: 'Included as standard' | escape }}</span>
+            <h3 class="icr-warranty-stamp">{{ section.settings.warranty_heading | default: '2-year warranty' | escape }}</h3>
+          </div>
+
+          <div class="icr-warranty-groups">
+            <div>
+              <p class="icr-warranty-group-label">Covered</p>
+              <ul class="icr-warranty-list">
+                {%- if section.settings.covered_1 != blank -%}
+                  <li><span class="icr-check-mark" aria-hidden="true"></span><span>{{ section.settings.covered_1 | escape }}</span></li>
+                {%- endif -%}
+                {%- if section.settings.covered_2 != blank -%}
+                  <li><span class="icr-check-mark" aria-hidden="true"></span><span>{{ section.settings.covered_2 | escape }}</span></li>
+                {%- endif -%}
+                {%- if section.settings.covered_3 != blank -%}
+                  <li><span class="icr-check-mark" aria-hidden="true"></span><span>{{ section.settings.covered_3 | escape }}</span></li>
+                {%- endif -%}
+              </ul>
+            </div>
+
+            <div>
+              <p class="icr-warranty-group-label">Not covered</p>
+              <ul class="icr-warranty-list is-excluded">
+                {%- if section.settings.not_covered_1 != blank -%}
+                  <li><span class="icr-cross-mark" aria-hidden="true"></span><span>{{ section.settings.not_covered_1 | escape }}</span></li>
+                {%- endif -%}
+                {%- if section.settings.not_covered_2 != blank -%}
+                  <li><span class="icr-cross-mark" aria-hidden="true"></span><span>{{ section.settings.not_covered_2 | escape }}</span></li>
+                {%- endif -%}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND 8: LIVE MODEL PRICES DIRECTORY + A-NUMBER FILTER (#FAFAFA) -->
+  <section class="icr-section icr-section-soft" id="prices-by-model" data-icr-band="8" data-icr-surface="#fafafa">
+    <div class="icr-container">
+      <div class="icr-directory-head">
+        <div class="icr-section-head">
+          <h2 class="icr-section-title">{{ section.settings.directory_heading | default: 'Repair prices by model' | escape }}</h2>
+          {%- if section.settings.directory_lead != blank -%}
+            <p class="icr-section-lead">{{ section.settings.directory_lead | escape }}</p>
+          {%- endif -%}
+        </div>
+
+        <div class="icr-model-filter" data-icr-filter-wrap>
+          <label class="icr-filter-label" for="icr-model-filter-{{ section.id }}">
+            Filter by A-number or model <span class="icr-filter-hint">(e.g. A2337, M3, 14)</span>
+          </label>
+          <div class="icr-filter-row">
+            <input
+              id="icr-model-filter-{{ section.id }}"
+              class="icr-filter-input"
+              type="search"
+              autocomplete="off"
+              placeholder="{{ section.settings.filter_placeholder | default: 'Type A-number or model, e.g. A2442' | escape }}"
+              data-icr-model-filter
+            >
+            <button type="button" class="icr-btn-ghost icr-filter-clear" data-icr-filter-clear hidden>Clear</button>
+          </div>
+          <div class="icr-filter-meta">
+            <span class="icr-filter-count" data-icr-filter-count aria-live="polite">
+              {%- if collection and collection.products_count > 0 -%}
+                Showing all {{ collection.products_count }} models
+              {%- endif -%}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <p class="icr-filter-empty" data-icr-filter-empty hidden>
+        No listed models matched that code. Check the A-number printed on the underside near the hinge, or <a class="icr-text-link" href="#quote-section">select your MacBook in the quote tool above</a>.
+      </p>
+
+      {%- if collection and collection.products_count > 0 -%}
+        {%- paginate collection.products by 100 -%}
+          {%- liquid
+            assign is_macbook_col = false
+            assign grp_air_count = 0
+            assign grp_air_min = 99999999
+            assign grp_air_max = 0
+            assign grp_pro1314_count = 0
+            assign grp_pro1314_min = 99999999
+            assign grp_pro1314_max = 0
+            assign grp_pro1516_count = 0
+            assign grp_pro1516_min = 99999999
+            assign grp_pro1516_max = 0
+            assign grp_other_count = 0
+            assign grp_other_min = 99999999
+            assign grp_other_max = 0
+
+            for product in collection.products
+              assign pt_down = product.title | downcase
+              assign p_min = product.price_min | default: product.price | default: 0
+              if pt_down contains 'macbook air'
+                assign is_macbook_col = true
+                assign grp_air_count = grp_air_count | plus: 1
+                if p_min < grp_air_min
+                  assign grp_air_min = p_min
+                endif
+                if p_min > grp_air_max
+                  assign grp_air_max = p_min
+                endif
+              elsif pt_down contains 'macbook pro 13' or pt_down contains 'macbook pro 14'
+                assign is_macbook_col = true
+                assign grp_pro1314_count = grp_pro1314_count | plus: 1
+                if p_min < grp_pro1314_min
+                  assign grp_pro1314_min = p_min
+                endif
+                if p_min > grp_pro1314_max
+                  assign grp_pro1314_max = p_min
+                endif
+              elsif pt_down contains 'macbook pro 15' or pt_down contains 'macbook pro 16'
+                assign is_macbook_col = true
+                assign grp_pro1516_count = grp_pro1516_count | plus: 1
+                if p_min < grp_pro1516_min
+                  assign grp_pro1516_min = p_min
+                endif
+                if p_min > grp_pro1516_max
+                  assign grp_pro1516_max = p_min
+                endif
+              else
+                assign grp_other_count = grp_other_count | plus: 1
+                if p_min < grp_other_min
+                  assign grp_other_min = p_min
+                endif
+                if p_min > grp_other_max
+                  assign grp_other_max = p_min
+                endif
+              endif
+            endfor
+          -%}
+
+          {%- if is_macbook_col -%}
+            <div class="icr-model-dir-grid" data-icr-model-dir>
+              {%- if grp_air_count > 0 -%}
+                <div class="icr-model-group-card is-open" data-icr-model-group>
+                  <button type="button" class="icr-model-group-head-btn" aria-expanded="true" aria-controls="icr-models-air-{{ section.id }}">
+                    <h3>MacBook Air (13&quot; &amp; 15&quot;)</h3>
+                    <span class="icr-model-group-meta">
+                      <span class="icr-model-group-from">
+                        {%- if grp_air_min == grp_air_max -%}{{ grp_air_min | money_without_trailing_zeros }}{%- else -%}from {{ grp_air_min | money_without_trailing_zeros }}{%- endif -%}
+                      </span>
+                      <span class="icr-model-group-chev icr-chev" aria-hidden="true"></span>
+                    </span>
+                  </button>
+                  <ul class="icr-model-list" id="icr-models-air-{{ section.id }}">
+                    {%- assign row_idx = 0 -%}
+                    {%- for product in collection.products -%}
+                      {%- assign pt_down = product.title | downcase -%}
+                      {%- if pt_down contains 'macbook air' -%}
+                        {%- assign row_idx = row_idx | plus: 1 -%}
+                        {%- capture icr_meta_raw -%}{% render 'repair-meta', title: product.title, repair_tags: product.tags, repair_context: product.type %}{%- endcapture -%}
+                        {%- assign icr_meta = icr_meta_raw | strip | split: '|' -%}
+                        {%- assign icr_model = icr_meta[3] | strip | default: product.title -%}
+                        {%- assign icr_codes = '' -%}
+                        {%- assign icr_display_name = icr_model | replace: '-inch', '"' | remove: "'" -%}
+                        {%- assign icr_tokens = product.title | replace: '(', ' ' | replace: ')', ' ' | replace: '/', ' ' | replace: ',', ' ' | split: ' ' -%}
+                        {%- for tok in icr_tokens -%}
+                          {%- assign t1 = tok | slice: 0, 1 -%}
+                          {%- assign t2 = tok | slice: 1, 1 -%}
+                          {%- if tok.size == 5 and t1 == 'A' -%}
+                            {%- if t2 == '1' or t2 == '2' or t2 == '3' or t2 == '4' -%}
+                              {%- if icr_codes != '' -%}{%- assign icr_codes = icr_codes | append: ' / ' -%}{%- endif -%}
+                              {%- assign icr_codes = icr_codes | append: tok -%}
+                              {%- assign icr_display_name = icr_display_name | remove: tok -%}
+                            {%- endif -%}
+                          {%- endif -%}
+                        {%- endfor -%}
+                        {%- assign icr_display_name = icr_display_name | replace: '//', '' | replace: ' / ', ' ' | replace: ' /', '' | replace: '/ ', '' | replace: '  ', ' ' | replace: '  ', ' ' | strip -%}
+                        {%- assign p_min = product.price_min | default: product.price | default: 0 -%}
+                        <li class="icr-model-row{% if row_idx > 4 %} is-overflow{% endif %}" data-icr-model-row data-icr-search="{{ product.title | downcase | escape }} {{ product.handle | downcase | escape }} {{ icr_codes | downcase | escape }}">
+                          <a class="icr-model-link" href="{{ product.url }}">
+                            <span class="icr-model-row-left">
+                              {%- if section.settings.show_product_thumbs and product.featured_image != blank -%}
+                                <img
+                                  class="icr-model-thumb"
+                                  src="{{ product.featured_image | image_url: width: 96 }}"
+                                  alt="{{ product.featured_image.alt | default: product.title | escape }}"
+                                  width="36"
+                                  height="36"
+                                  loading="lazy"
+                                >
+                              {%- endif -%}
+                              <span class="icr-model-row-info">
+                                <span class="icr-model-row-name">{{ icr_display_name | escape }}</span>
+                                {%- if icr_codes != blank -%}
+                                  <span class="icr-model-row-code">Model {{ icr_codes | escape }}</span>
+                                {%- endif -%}
+                              </span>
+                            </span>
+                            <span class="icr-model-row-right">
+                              <span class="icr-model-row-price">{{ p_min | money_without_trailing_zeros }}</span>
+                              <span class="icr-chev-right" aria-hidden="true"></span>
+                            </span>
+                          </a>
+                        </li>
+                      {%- endif -%}
+                    {%- endfor -%}
+                  </ul>
+                  {%- if grp_air_count > 4 -%}
+                    <button type="button" class="icr-model-show-more" data-icr-show-all>Show all {{ grp_air_count }} models</button>
+                  {%- endif -%}
+                </div>
+              {%- endif -%}
+
+              {%- if grp_pro1314_count > 0 -%}
+                <div class="icr-model-group-card" data-icr-model-group>
+                  <button type="button" class="icr-model-group-head-btn" aria-expanded="false" aria-controls="icr-models-pro1314-{{ section.id }}">
+                    <h3>MacBook Pro (13&quot; &amp; 14&quot;)</h3>
+                    <span class="icr-model-group-meta">
+                      <span class="icr-model-group-from">
+                        {%- if grp_pro1314_min == grp_pro1314_max -%}{{ grp_pro1314_min | money_without_trailing_zeros }}{%- else -%}from {{ grp_pro1314_min | money_without_trailing_zeros }}{%- endif -%}
+                      </span>
+                      <span class="icr-model-group-chev icr-chev" aria-hidden="true"></span>
+                    </span>
+                  </button>
+                  <ul class="icr-model-list" id="icr-models-pro1314-{{ section.id }}">
+                    {%- assign row_idx = 0 -%}
+                    {%- for product in collection.products -%}
+                      {%- assign pt_down = product.title | downcase -%}
+                      {%- if pt_down contains 'macbook pro 13' or pt_down contains 'macbook pro 14' -%}
+                        {%- assign row_idx = row_idx | plus: 1 -%}
+                        {%- capture icr_meta_raw -%}{% render 'repair-meta', title: product.title, repair_tags: product.tags, repair_context: product.type %}{%- endcapture -%}
+                        {%- assign icr_meta = icr_meta_raw | strip | split: '|' -%}
+                        {%- assign icr_model = icr_meta[3] | strip | default: product.title -%}
+                        {%- assign icr_codes = '' -%}
+                        {%- assign icr_display_name = icr_model | replace: '-inch', '"' | remove: "'" -%}
+                        {%- assign icr_tokens = product.title | replace: '(', ' ' | replace: ')', ' ' | replace: '/', ' ' | replace: ',', ' ' | split: ' ' -%}
+                        {%- for tok in icr_tokens -%}
+                          {%- assign t1 = tok | slice: 0, 1 -%}
+                          {%- assign t2 = tok | slice: 1, 1 -%}
+                          {%- if tok.size == 5 and t1 == 'A' -%}
+                            {%- if t2 == '1' or t2 == '2' or t2 == '3' or t2 == '4' -%}
+                              {%- if icr_codes != '' -%}{%- assign icr_codes = icr_codes | append: ' / ' -%}{%- endif -%}
+                              {%- assign icr_codes = icr_codes | append: tok -%}
+                              {%- assign icr_display_name = icr_display_name | remove: tok -%}
+                            {%- endif -%}
+                          {%- endif -%}
+                        {%- endfor -%}
+                        {%- assign icr_display_name = icr_display_name | replace: '//', '' | replace: ' / ', ' ' | replace: ' /', '' | replace: '/ ', '' | replace: '  ', ' ' | replace: '  ', ' ' | strip -%}
+                        {%- assign p_min = product.price_min | default: product.price | default: 0 -%}
+                        <li class="icr-model-row{% if row_idx > 4 %} is-overflow{% endif %}" data-icr-model-row data-icr-search="{{ product.title | downcase | escape }} {{ product.handle | downcase | escape }} {{ icr_codes | downcase | escape }}">
+                          <a class="icr-model-link" href="{{ product.url }}">
+                            <span class="icr-model-row-left">
+                              {%- if section.settings.show_product_thumbs and product.featured_image != blank -%}
+                                <img
+                                  class="icr-model-thumb"
+                                  src="{{ product.featured_image | image_url: width: 96 }}"
+                                  alt="{{ product.featured_image.alt | default: product.title | escape }}"
+                                  width="36"
+                                  height="36"
+                                  loading="lazy"
+                                >
+                              {%- endif -%}
+                              <span class="icr-model-row-info">
+                                <span class="icr-model-row-name">{{ icr_display_name | escape }}</span>
+                                {%- if icr_codes != blank -%}
+                                  <span class="icr-model-row-code">Model {{ icr_codes | escape }}</span>
+                                {%- endif -%}
+                              </span>
+                            </span>
+                            <span class="icr-model-row-right">
+                              <span class="icr-model-row-price">{{ p_min | money_without_trailing_zeros }}</span>
+                              <span class="icr-chev-right" aria-hidden="true"></span>
+                            </span>
+                          </a>
+                        </li>
+                      {%- endif -%}
+                    {%- endfor -%}
+                  </ul>
+                  {%- if grp_pro1314_count > 4 -%}
+                    <button type="button" class="icr-model-show-more" data-icr-show-all>Show all {{ grp_pro1314_count }} models</button>
+                  {%- endif -%}
+                </div>
+              {%- endif -%}
+
+              {%- if grp_pro1516_count > 0 -%}
+                <div class="icr-model-group-card" data-icr-model-group>
+                  <button type="button" class="icr-model-group-head-btn" aria-expanded="false" aria-controls="icr-models-pro1516-{{ section.id }}">
+                    <h3>MacBook Pro (15&quot; &amp; 16&quot;)</h3>
+                    <span class="icr-model-group-meta">
+                      <span class="icr-model-group-from">
+                        {%- if grp_pro1516_min == grp_pro1516_max -%}{{ grp_pro1516_min | money_without_trailing_zeros }}{%- else -%}from {{ grp_pro1516_min | money_without_trailing_zeros }}{%- endif -%}
+                      </span>
+                      <span class="icr-model-group-chev icr-chev" aria-hidden="true"></span>
+                    </span>
+                  </button>
+                  <ul class="icr-model-list" id="icr-models-pro1516-{{ section.id }}">
+                    {%- assign row_idx = 0 -%}
+                    {%- for product in collection.products -%}
+                      {%- assign pt_down = product.title | downcase -%}
+                      {%- if pt_down contains 'macbook pro 15' or pt_down contains 'macbook pro 16' -%}
+                        {%- assign row_idx = row_idx | plus: 1 -%}
+                        {%- capture icr_meta_raw -%}{% render 'repair-meta', title: product.title, repair_tags: product.tags, repair_context: product.type %}{%- endcapture -%}
+                        {%- assign icr_meta = icr_meta_raw | strip | split: '|' -%}
+                        {%- assign icr_model = icr_meta[3] | strip | default: product.title -%}
+                        {%- assign icr_codes = '' -%}
+                        {%- assign icr_display_name = icr_model | replace: '-inch', '"' | remove: "'" -%}
+                        {%- assign icr_tokens = product.title | replace: '(', ' ' | replace: ')', ' ' | replace: '/', ' ' | replace: ',', ' ' | split: ' ' -%}
+                        {%- for tok in icr_tokens -%}
+                          {%- assign t1 = tok | slice: 0, 1 -%}
+                          {%- assign t2 = tok | slice: 1, 1 -%}
+                          {%- if tok.size == 5 and t1 == 'A' -%}
+                            {%- if t2 == '1' or t2 == '2' or t2 == '3' or t2 == '4' -%}
+                              {%- if icr_codes != '' -%}{%- assign icr_codes = icr_codes | append: ' / ' -%}{%- endif -%}
+                              {%- assign icr_codes = icr_codes | append: tok -%}
+                              {%- assign icr_display_name = icr_display_name | remove: tok -%}
+                            {%- endif -%}
+                          {%- endif -%}
+                        {%- endfor -%}
+                        {%- assign icr_display_name = icr_display_name | replace: '//', '' | replace: ' / ', ' ' | replace: ' /', '' | replace: '/ ', '' | replace: '  ', ' ' | replace: '  ', ' ' | strip -%}
+                        {%- assign p_min = product.price_min | default: product.price | default: 0 -%}
+                        <li class="icr-model-row{% if row_idx > 4 %} is-overflow{% endif %}" data-icr-model-row data-icr-search="{{ product.title | downcase | escape }} {{ product.handle | downcase | escape }} {{ icr_codes | downcase | escape }}">
+                          <a class="icr-model-link" href="{{ product.url }}">
+                            <span class="icr-model-row-left">
+                              {%- if section.settings.show_product_thumbs and product.featured_image != blank -%}
+                                <img
+                                  class="icr-model-thumb"
+                                  src="{{ product.featured_image | image_url: width: 96 }}"
+                                  alt="{{ product.featured_image.alt | default: product.title | escape }}"
+                                  width="36"
+                                  height="36"
+                                  loading="lazy"
+                                >
+                              {%- endif -%}
+                              <span class="icr-model-row-info">
+                                <span class="icr-model-row-name">{{ icr_display_name | escape }}</span>
+                                {%- if icr_codes != blank -%}
+                                  <span class="icr-model-row-code">Model {{ icr_codes | escape }}</span>
+                                {%- endif -%}
+                              </span>
+                            </span>
+                            <span class="icr-model-row-right">
+                              <span class="icr-model-row-price">{{ p_min | money_without_trailing_zeros }}</span>
+                              <span class="icr-chev-right" aria-hidden="true"></span>
+                            </span>
+                          </a>
+                        </li>
+                      {%- endif -%}
+                    {%- endfor -%}
+                  </ul>
+                  {%- if grp_pro1516_count > 4 -%}
+                    <button type="button" class="icr-model-show-more" data-icr-show-all>Show all {{ grp_pro1516_count }} models</button>
+                  {%- endif -%}
+                </div>
+              {%- endif -%}
+
+              {%- if grp_other_count > 0 -%}
+                <div class="icr-model-group-card" data-icr-model-group>
+                  <button type="button" class="icr-model-group-head-btn" aria-expanded="false" aria-controls="icr-models-other-{{ section.id }}">
+                    <h3>Other models</h3>
+                    <span class="icr-model-group-meta">
+                      <span class="icr-model-group-from">
+                        {%- if grp_other_min == grp_other_max -%}{{ grp_other_min | money_without_trailing_zeros }}{%- else -%}from {{ grp_other_min | money_without_trailing_zeros }}{%- endif -%}
+                      </span>
+                      <span class="icr-model-group-chev icr-chev" aria-hidden="true"></span>
+                    </span>
+                  </button>
+                  <ul class="icr-model-list" id="icr-models-other-{{ section.id }}">
+                    {%- assign row_idx = 0 -%}
+                    {%- for product in collection.products -%}
+                      {%- assign pt_down = product.title | downcase -%}
+                      {%- unless pt_down contains 'macbook air' or pt_down contains 'macbook pro 13' or pt_down contains 'macbook pro 14' or pt_down contains 'macbook pro 15' or pt_down contains 'macbook pro 16' -%}
+                        {%- assign row_idx = row_idx | plus: 1 -%}
+                        {%- assign p_min = product.price_min | default: product.price | default: 0 -%}
+                        <li class="icr-model-row{% if row_idx > 4 %} is-overflow{% endif %}" data-icr-model-row data-icr-search="{{ product.title | downcase | escape }} {{ product.handle | downcase | escape }}">
+                          <a class="icr-model-link" href="{{ product.url }}">
+                            <span class="icr-model-row-left">
+                              {%- if section.settings.show_product_thumbs and product.featured_image != blank -%}
+                                <img
+                                  class="icr-model-thumb"
+                                  src="{{ product.featured_image | image_url: width: 96 }}"
+                                  alt="{{ product.featured_image.alt | default: product.title | escape }}"
+                                  width="36"
+                                  height="36"
+                                  loading="lazy"
+                                >
+                              {%- endif -%}
+                              <span class="icr-model-row-info">
+                                <span class="icr-model-row-name">{{ product.title | escape }}</span>
+                              </span>
+                            </span>
+                            <span class="icr-model-row-right">
+                              <span class="icr-model-row-price">{{ p_min | money_without_trailing_zeros }}</span>
+                              <span class="icr-chev-right" aria-hidden="true"></span>
+                            </span>
+                          </a>
+                        </li>
+                      {%- endunless -%}
+                    {%- endfor -%}
+                  </ul>
+                </div>
+              {%- endif -%}
+            </div>
+          {%- else -%}
+            <div class="icr-model-dir-grid is-flat" data-icr-model-dir>
+              <div class="icr-model-group-card is-open is-all-shown" data-icr-model-group>
+                <div class="icr-model-group-head-btn">
+                  <h3>All {{ collection.title | escape }}</h3>
+                  <span class="icr-model-group-from">{{ collection.products_count }} models</span>
+                </div>
+                <ul class="icr-model-list is-flat-grid">
+                  {%- for product in collection.products -%}
+                    {%- capture icr_meta_raw -%}{% render 'repair-meta', title: product.title, repair_tags: product.tags, repair_context: product.type %}{%- endcapture -%}
+                    {%- assign icr_meta = icr_meta_raw | strip | split: '|' -%}
+                    {%- assign icr_model = icr_meta[3] | strip | default: product.title -%}
+                    {%- assign icr_qual = icr_meta[5] | strip -%}
+                    {%- assign p_min = product.price_min | default: product.price | default: 0 -%}
+                    <li class="icr-model-row" data-icr-model-row data-icr-search="{{ product.title | downcase | escape }} {{ product.handle | downcase | escape }}">
+                      <a class="icr-model-link" href="{{ product.url }}">
+                        <span class="icr-model-row-left">
+                          {%- if section.settings.show_product_thumbs and product.featured_image != blank -%}
+                            <img
+                              class="icr-model-thumb"
+                              src="{{ product.featured_image | image_url: width: 96 }}"
+                              alt="{{ product.featured_image.alt | default: product.title | escape }}"
+                              width="36"
+                              height="36"
+                              loading="lazy"
+                            >
+                          {%- endif -%}
+                          <span class="icr-model-row-info">
+                            <span class="icr-model-row-name">{{ icr_model | escape }}</span>
+                            {%- if icr_qual != blank -%}
+                              <span class="icr-model-row-code">{{ icr_qual | escape }}</span>
+                            {%- endif -%}
+                          </span>
+                        </span>
+                        <span class="icr-model-row-right">
+                          <span class="icr-model-row-price">{{ p_min | money_without_trailing_zeros }}</span>
+                          <span class="icr-chev-right" aria-hidden="true"></span>
+                        </span>
+                      </a>
+                    </li>
+                  {%- endfor -%}
+                </ul>
+              </div>
+            </div>
+          {%- endif -%}
+        {%- endpaginate -%}
+      {%- else -%}
+        <p class="icr-filter-empty">
+          All live model prices are available in our <a class="icr-text-link" href="#quote-section">quote tool above</a>.
+        </p>
+      {%- endif -%}
+
+      <div class="icr-model-dir-footer">
+        {%- if section.settings.directory_note != blank -%}
+          <p class="icr-model-dir-note">{{ section.settings.directory_note | escape }}</p>
+        {%- endif -%}
+        <a class="icr-btn-dark" href="{{ cta_primary_url | escape }}">{{ cta_primary_label | escape }}</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND 9: FAQS + 1:1 SYNCED FAQPage JSON-LD (#FFFFFF) -->
+  {%- assign faq_blocks = section.blocks | where: 'type', 'faq' -%}
+  {%- if faq_blocks.size > 0 -%}
+  <section class="icr-section" id="faqs" data-icr-band="9" data-icr-surface="#ffffff">
+    <div class="icr-container">
+      <div class="icr-section-head">
+        <h2 class="icr-section-title">{{ section.settings.faq_heading | default: 'Questions before you book' | escape }}</h2>
+        {%- if section.settings.faq_lead != blank -%}
+          <p class="icr-section-lead">{{ section.settings.faq_lead | escape }}</p>
+        {%- endif -%}
+      </div>
+
+      <div class="icr-faq-list" data-icr-faq-list>
+        {%- for block in faq_blocks -%}
+          {%- assign is_open = false -%}
+          {%- if forloop.first and section.settings.faq_open_first -%}
+            {%- assign is_open = true -%}
+          {%- endif -%}
+          <div class="icr-faq-item{% if is_open %} is-open{% endif %}" {{ block.shopify_attributes }}>
+            <button
+              type="button"
+              class="icr-faq-btn"
+              data-icr-faq-btn
+              aria-expanded="{% if is_open %}true{% else %}false{% endif %}"
+              aria-controls="icr-faq-panel-{{ section.id }}-{{ forloop.index }}"
+              id="icr-faq-btn-{{ section.id }}-{{ forloop.index }}"
+            >
+              <span>{{ block.settings.question | escape }}</span>
+              <span class="icr-chev icr-faq-icon" aria-hidden="true"></span>
+            </button>
+            <div
+              class="icr-faq-answer"
+              id="icr-faq-panel-{{ section.id }}-{{ forloop.index }}"
+              role="region"
+              aria-labelledby="icr-faq-btn-{{ section.id }}-{{ forloop.index }}"
+            >
+              {{ block.settings.answer | escape }}
+            </div>
+          </div>
+        {%- endfor -%}
+      </div>
+    </div>
+  </section>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {%- for block in faq_blocks -%}
+      {
+        "@type": "Question",
+        "name": {{ block.settings.question | strip | json }},
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": {{ block.settings.answer | strip_html | strip | json }}
+        }
+      }{% unless forloop.last %},{% endunless %}
+      {%- endfor -%}
+    ]
+  }
+  </script>
+  {%- endif -%}
+
+  <!-- BAND 10: RELATED REPAIRS (#FAFAFA) -->
+  {%- assign related_blocks = section.blocks | where: 'type', 'related_link' -%}
+  {%- if related_blocks.size > 0 -%}
+  <section class="icr-section icr-section-soft icr-section-compact" id="related-repairs" data-icr-band="10" data-icr-surface="#fafafa">
+    <div class="icr-container">
+      <nav aria-label="Related repairs">
+        <div class="icr-related-head">
+          <h2>{{ section.settings.related_heading | default: 'Related MacBook repairs' | escape }}</h2>
+          <a class="icr-text-link" href="{{ parent_url | escape }}">View all {{ parent_label | downcase | escape }}</a>
+        </div>
+        <ul class="icr-related-links" data-cols="{% if related_blocks.size == 4 or related_blocks.size == 8 %}4{% else %}3{% endif %}" role="list">
+          {%- for block in related_blocks -%}
+            <li {{ block.shopify_attributes }}>
+              <a href="{{ block.settings.url | escape }}">
+                <span>{{ block.settings.label | escape }}</span>
+                <span class="icr-chev-right" aria-hidden="true"></span>
+              </a>
+            </li>
+          {%- endfor -%}
+        </ul>
+      </nav>
+    </div>
+  </section>
+  {%- endif -%}
+
+  <!-- BAND 11: DARK CLOSING CTA (#111827) -->
+  <section class="icr-section icr-section-dark icr-section-compact" id="closing-cta" data-icr-band="11" data-icr-surface="#111827">
+    <div class="icr-container">
+      <div class="icr-closing-cta-band">
+        <div class="icr-closing-cta-top">
+          <h2>{{ section.settings.closing_heading | default: 'Get your fixed MacBook repair price' | escape }}</h2>
+          <a class="icr-btn-white" href="{{ cta_primary_url | escape }}">{{ cta_primary_label | escape }}</a>
+        </div>
+        <ul class="icr-closing-stamps" aria-label="Booking summary">
+          <li class="icr-closing-stamp">
+            <span class="icr-closing-stamp-val">{{ section.settings.closing_stamp_1_val | default: 'Fixed upfront' | escape }}</span>
+            <span class="icr-closing-stamp-sub">{{ section.settings.closing_stamp_1_sub | default: 'Free UK mail-in, London courier available' | escape }}</span>
+          </li>
+          <li class="icr-closing-stamp">
+            <span class="icr-closing-stamp-val">{{ section.settings.closing_stamp_2_val | default: '2 working days' | escape }}</span>
+            <span class="icr-closing-stamp-sub">{{ section.settings.closing_stamp_2_sub | default: 'Once it reaches our Fitzrovia workshop' | escape }}</span>
+          </li>
+          <li class="icr-closing-stamp">
+            <span class="icr-closing-stamp-val">{{ section.settings.closing_stamp_3_val | default: '2-year warranty' | escape }}</span>
+            <span class="icr-closing-stamp-sub">{{ section.settings.closing_stamp_3_sub | default: 'Parts and Fitzrovia workmanship' | escape }}</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- MOBILE-ONLY DOCKED BOTTOM CTA BAR (<= 768px) -->
+  <div class="icr-mobile-sticky-bar" id="icr-mobile-sticky-bar" aria-hidden="true">
+    <a class="icr-btn-dark" id="icr-mobile-sticky-cta" href="{{ cta_primary_url | escape }}" tabindex="-1">{{ cta_primary_label | escape }}</a>
+  </div>
+
+  <script>
+    (function () {
+      if (window.__icrRepairKitInit) return;
+      window.__icrRepairKitInit = true;
+
+      /* 1. Mobile docked CTA bar (visible <= 768px outside hero, quote wizard, closing CTA, and footer) */
+      var mobileBar = document.getElementById("icr-mobile-sticky-bar");
+      var mobileCta = document.getElementById("icr-mobile-sticky-cta");
+      var heroActions = document.getElementById("icr-hero-actions");
+      var quoteIntro = document.getElementById("quote-section");
+      var quoteWizard = document.getElementById("get-free-quote") || document.querySelector(".qw-section");
+      var closingCta = document.getElementById("closing-cta");
+      var siteFooter = document.querySelector("#shopify-section-footer, footer.footer, footer");
+
+      var heroInView = !!heroActions;
+      var quoteIntroInView = false;
+      var quoteWizardInView = false;
+      var closingInView = false;
+      var footerInView = false;
+
+      function syncMobileBar() {
+        if (!mobileBar || !mobileCta) return;
+        var isMobile = window.innerWidth <= 768;
+        var show = isMobile && !heroInView && !quoteIntroInView && !quoteWizardInView && !closingInView && !footerInView;
+        mobileBar.classList.toggle("is-visible", show);
+        mobileBar.setAttribute("aria-hidden", String(!show));
+        if (show) mobileCta.removeAttribute("tabindex");
+        else mobileCta.setAttribute("tabindex", "-1");
+      }
+
+      if ("IntersectionObserver" in window) {
+        if (heroActions) {
+          new IntersectionObserver(function (entries) {
+            heroInView = entries[entries.length - 1].isIntersecting;
+            syncMobileBar();
+          }, { rootMargin: "-56px 0px 0px 0px" }).observe(heroActions);
+        }
+        if (quoteIntro) {
+          new IntersectionObserver(function (entries) {
+            quoteIntroInView = entries[entries.length - 1].isIntersecting;
+            syncMobileBar();
+          }, { rootMargin: "-56px 0px 0px 0px", threshold: 0.01 }).observe(quoteIntro);
+        }
+        if (quoteWizard) {
+          new IntersectionObserver(function (entries) {
+            quoteWizardInView = entries[entries.length - 1].isIntersecting;
+            syncMobileBar();
+          }, { rootMargin: "-56px 0px 0px 0px", threshold: 0.01 }).observe(quoteWizard);
+        }
+        if (closingCta) {
+          new IntersectionObserver(function (entries) {
+            closingInView = entries[entries.length - 1].isIntersecting;
+            syncMobileBar();
+          }, { rootMargin: "0px 0px 40px 0px", threshold: 0.01 }).observe(closingCta);
+        }
+        if (siteFooter) {
+          new IntersectionObserver(function (entries) {
+            footerInView = entries[entries.length - 1].isIntersecting;
+            syncMobileBar();
+          }, { rootMargin: "0px 0px 40px 0px", threshold: 0.01 }).observe(siteFooter);
+        }
+      } else {
+        window.addEventListener("scroll", function () {
+          heroInView = window.scrollY <= 220;
+          syncMobileBar();
+        }, { passive: true });
+      }
+      window.addEventListener("resize", syncMobileBar, { passive: true });
+      syncMobileBar();
+
+      /* 2. Trustindex widget 4s fallback */
+      var tiSlot = document.getElementById("icr-trustindex-slot");
+      var tiFallback = document.getElementById("icr-trustindex-fallback");
+      if (tiSlot && tiFallback) {
+        var tiTimedOut = false;
+        function syncReviewsSlot() {
+          var mounted = !!tiSlot.querySelector(".ti-widget");
+          tiSlot.classList.toggle("is-empty", tiTimedOut && !mounted);
+          tiFallback.hidden = mounted || !tiTimedOut;
+        }
+        window.setTimeout(function () {
+          tiTimedOut = true;
+          syncReviewsSlot();
+        }, 4000);
+        if ("MutationObserver" in window) {
+          new MutationObserver(syncReviewsSlot).observe(tiSlot, { childList: true, subtree: true });
+        }
+      }
+
+      /* 3. Starting price chips -> preselect series & repair in quote wizard */
+      document.querySelectorAll("[data-icr-wizard-series]").forEach(function (chip) {
+        chip.addEventListener("click", function () {
+          var qw = window.ICorrectQuoteWizard;
+          if (!qw || typeof qw.openSeries !== "function") return;
+          try {
+            qw.openSeries(
+              chip.getAttribute("data-icr-wizard-device") || "macbook",
+              chip.getAttribute("data-icr-wizard-series"),
+              chip.getAttribute("data-icr-wizard-repair") || null
+            );
+          } catch (err) {}
+        });
+      });
+
+      /* 4. Mobile collapsible model groups + Show all button */
+      function syncGroupAria(group, headBtn) {
+        if (!headBtn || headBtn.tagName !== "BUTTON") return;
+        if (window.innerWidth > 768) {
+          headBtn.setAttribute("aria-expanded", "true");
+          headBtn.setAttribute("aria-disabled", "true");
+        } else {
+          headBtn.setAttribute("aria-expanded", String(group.classList.contains("is-open")));
+          headBtn.removeAttribute("aria-disabled");
+        }
+      }
+
+      document.querySelectorAll("[data-icr-model-group]").forEach(function (group) {
+        var headBtn = group.querySelector(".icr-model-group-head-btn");
+        var showAllBtn = group.querySelector("[data-icr-show-all]");
+        if (headBtn && headBtn.tagName === "BUTTON") {
+          syncGroupAria(group, headBtn);
+          headBtn.addEventListener("click", function () {
+            if (window.innerWidth > 768) return;
+            var open = !group.classList.contains("is-open");
+            group.classList.toggle("is-open", open);
+            headBtn.setAttribute("aria-expanded", String(open));
+          });
+          window.addEventListener("resize", function () {
+            syncGroupAria(group, headBtn);
+          }, { passive: true });
+        }
+        if (showAllBtn) {
+          showAllBtn.addEventListener("click", function () {
+            group.classList.add("is-all-shown");
+          });
+        }
+      });
+
+      /* 5. Live A-number & model filter */
+      document.querySelectorAll("[data-icr-model-filter]").forEach(function (input) {
+        var band = input.closest("#prices-by-model");
+        if (!band) return;
+        var clearBtn = band.querySelector("[data-icr-filter-clear]");
+        var countEl = band.querySelector("[data-icr-filter-count]");
+        var emptyEl = band.querySelector("[data-icr-filter-empty]");
+        var groups = Array.prototype.slice.call(band.querySelectorAll("[data-icr-model-group]"));
+        var rows = Array.prototype.slice.call(band.querySelectorAll("[data-icr-model-row]"));
+        var total = rows.length;
+
+        function applyFilter() {
+          var raw = (input.value || "").trim().toLowerCase();
+          var tokens = raw ? raw.split(/\s+/).filter(Boolean) : [];
+          var isFiltering = tokens.length > 0;
+          if (clearBtn) clearBtn.hidden = !isFiltering;
+
+          var matchedTotal = 0;
+          groups.forEach(function (group, idx) {
+            var groupRows = Array.prototype.slice.call(group.querySelectorAll("[data-icr-model-row]"));
+            var groupMatches = 0;
+            groupRows.forEach(function (row) {
+              var hay = (row.getAttribute("data-icr-search") || "").toLowerCase();
+              var match = !isFiltering || tokens.every(function (t) { return hay.indexOf(t) !== -1; });
+              row.hidden = !match;
+              if (match) {
+                groupMatches++;
+                matchedTotal++;
+              }
+            });
+            group.hidden = isFiltering && groupMatches === 0;
+            group.classList.toggle("is-filtering", isFiltering);
+            if (isFiltering && groupMatches > 0) {
+              group.classList.add("is-open", "is-all-shown");
+            } else if (!isFiltering) {
+              group.classList.toggle("is-open", idx === 0);
+              group.classList.remove("is-all-shown");
+            }
+          });
+
+          if (emptyEl) emptyEl.hidden = !isFiltering || matchedTotal > 0;
+          if (countEl) {
+            if (!isFiltering) {
+              countEl.textContent = total > 0 ? "Showing all " + total + " models" : "";
+            } else {
+              countEl.textContent = matchedTotal + (matchedTotal === 1 ? " model matched" : " models matched");
+            }
+          }
+        }
+
+        input.addEventListener("input", applyFilter);
+        if (clearBtn) {
+          clearBtn.addEventListener("click", function () {
+            input.value = "";
+            applyFilter();
+            input.focus();
+          });
+        }
+      });
+
+      /* 6. Interactive FAQ accordion */
+      document.querySelectorAll("[data-icr-faq-btn]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var item = btn.closest(".icr-faq-item");
+          if (!item) return;
+          var open = !item.classList.contains("is-open");
+          item.classList.toggle("is-open", open);
+          btn.setAttribute("aria-expanded", String(open));
+        });
+      });
+    })();
+  </script>
+
+  {%- endif -%}
+</div>
+
+{% schema %}
+{
+  "name": "IC Repair Collection",
+  "tag": "div",
+  "class": "icr-collection-section",
+  "settings": [
+    {
+      "type": "select",
+      "id": "render_part",
+      "label": "Section part",
+      "default": "all",
+      "options": [
+        { "value": "all", "label": "Full page" },
+        { "value": "top", "label": "Top bands (above quote wizard)" },
+        { "value": "bottom", "label": "Bottom bands (below quote wizard)" }
+      ]
+    },
+    { "type": "header", "content": "Hero & navigation" },
+    { "type": "checkbox", "id": "show_jump_nav", "label": "Show desktop jump links", "default": true },
+    { "type": "text", "id": "parent_label", "label": "Breadcrumb parent label", "default": "MacBook repairs" },
+    { "type": "text", "id": "parent_url", "label": "Breadcrumb parent URL", "default": "/pages/macbook-repairs" },
+    { "type": "text", "id": "current_label", "label": "Breadcrumb current label" },
+    { "type": "text", "id": "hero_h1", "label": "Hero heading (H1)" },
+    { "type": "textarea", "id": "hero_lead", "label": "Hero lead copy" },
+    { "type": "text", "id": "cta_primary_label", "label": "Primary CTA label", "default": "Get your price" },
+    { "type": "text", "id": "cta_primary_url", "label": "Primary CTA URL", "default": "#quote-section" },
+    { "type": "text", "id": "cta_secondary_label", "label": "Secondary CTA label", "default": "See prices by model" },
+    { "type": "text", "id": "cta_secondary_url", "label": "Secondary CTA URL", "default": "#prices-by-model" },
+    { "type": "header", "content": "Hero technical spec card" },
+    { "type": "text", "id": "spec_title", "label": "Spec card header", "default": "What is included" },
+    { "type": "text", "id": "spec_pill", "label": "Spec card pill badge" },
+    { "type": "text", "id": "spec_accent_kicker", "label": "Accent box kicker" },
+    { "type": "text", "id": "spec_accent_title", "label": "Accent box title" },
+    { "type": "text", "id": "spec_accent_sub", "label": "Accent box subtitle" },
+    { "type": "text", "id": "spec_neutral_kicker", "label": "Neutral box kicker" },
+    { "type": "text", "id": "spec_neutral_title", "label": "Neutral box title" },
+    { "type": "text", "id": "spec_neutral_sub", "label": "Neutral box subtitle" },
+    { "type": "text", "id": "spec_check_1", "label": "Spec checklist item 1" },
+    { "type": "text", "id": "spec_check_2", "label": "Spec checklist item 2" },
+    { "type": "text", "id": "spec_check_3", "label": "Spec checklist item 3" },
+    { "type": "textarea", "id": "spec_caption", "label": "Spec card footer caption" },
+    { "type": "header", "content": "Proof stamps" },
+    { "type": "text", "id": "stamp_2_figure", "label": "Stamp 2 figure", "default": "from £159" },
+    { "type": "text", "id": "stamp_2_label", "label": "Stamp 2 label", "default": "fixed upfront, free UK mail-in" },
+    { "type": "text", "id": "stamp_3_figure", "label": "Stamp 3 figure", "default": "2 working days" },
+    { "type": "text", "id": "stamp_3_label", "label": "Stamp 3 label", "default": "once it reaches our workshop" },
+    { "type": "text", "id": "stamp_4_figure", "label": "Stamp 4 figure", "default": "2-year warranty" },
+    { "type": "text", "id": "stamp_4_label", "label": "Stamp 4 label", "default": "parts and workmanship" },
+    { "type": "header", "content": "Reviews & starting prices" },
+    { "type": "text", "id": "trustindex_widget_id", "label": "Trustindex widget ID", "default": "47cc7ef8590e8871fa062160cf7" },
+    { "type": "text", "id": "google_url", "label": "Google reviews URL" },
+    { "type": "text", "id": "prices_strip_heading", "label": "Starting prices heading", "default": "Starting prices by model" },
+    { "type": "textarea", "id": "prices_strip_note", "label": "Starting prices note" },
+    { "type": "text", "id": "prices_strip_secondary_label", "label": "Starting prices secondary CTA", "default": "Compare repair options" },
+    { "type": "text", "id": "wizard_device", "label": "Wizard device key", "default": "macbook" },
+    { "type": "text", "id": "wizard_repair", "label": "Wizard repair key" },
+    { "type": "header", "content": "Quote wizard bridge" },
+    { "type": "textarea", "id": "wizard_intro", "label": "Wizard top intro line" },
+    { "type": "text", "id": "wizard_help_label", "label": "Wizard model help link label", "default": "Not sure of your model number? Find it below" },
+    { "type": "text", "id": "wizard_scroll_cue", "label": "Wizard bottom scroll cue" },
+    { "type": "header", "content": "Process timeline" },
+    { "type": "text", "id": "rail_heading", "label": "Timeline heading" },
+    { "type": "text", "id": "bracket_value", "label": "Desktop bracket value", "default": "2 working days" },
+    { "type": "text", "id": "bracket_sub", "label": "Desktop bracket subtitle", "default": "in our workshop" },
+    { "type": "text", "id": "mobile_badge", "label": "Mobile workshop badge", "default": "2 working days in our workshop" },
+    { "type": "header", "content": "Comparison table" },
+    { "type": "text", "id": "compare_heading", "label": "Comparison heading", "default": "How iCorrect compares" },
+    { "type": "textarea", "id": "compare_lead", "label": "Comparison lead" },
+    { "type": "text", "id": "col1_tag", "label": "Column 1 tag", "default": "Targeted repair" },
+    { "type": "text", "id": "col1_name", "label": "Column 1 name", "default": "iCorrect" },
+    { "type": "text", "id": "col2_tag", "label": "Column 2 tag", "default": "Full assembly" },
+    { "type": "text", "id": "col2_name", "label": "Column 2 name", "default": "Apple Store" },
+    { "type": "text", "id": "col2_short", "label": "Column 2 mobile short name", "default": "Apple Store" },
+    { "type": "text", "id": "col3_tag", "label": "Column 3 tag", "default": "Varies" },
+    { "type": "text", "id": "col3_name", "label": "Column 3 name", "default": "High-Street Shops" },
+    { "type": "text", "id": "col3_short", "label": "Column 3 mobile short name", "default": "High-Street" },
+    { "type": "textarea", "id": "compare_footnote", "label": "Comparison footnote" },
+    { "type": "header", "content": "Workshop & warranty" },
+    { "type": "text", "id": "workshop_heading", "label": "Workshop heading", "default": "Our Fitzrovia workshop and 2-year warranty" },
+    { "type": "textarea", "id": "workshop_lead", "label": "Workshop lead" },
+    { "type": "text", "id": "workshop_kicker", "label": "Workshop kicker", "default": "Fitzrovia workshop" },
+    { "type": "text", "id": "workshop_address", "label": "Workshop address", "default": "12 Margaret Street, Audley House, London W1W 8JQ" },
+    { "type": "text", "id": "hours_weekday", "label": "Mon to Fri hours", "default": "9am to 6pm" },
+    { "type": "text", "id": "hours_weekend", "label": "Sat and Sun hours", "default": "Closed" },
+    { "type": "textarea", "id": "workshop_note", "label": "Workshop collection note" },
+    { "type": "text", "id": "phone_display", "label": "Phone number", "default": "020 7099 8517" },
+    { "type": "text", "id": "email", "label": "Support email", "default": "support@icorrect.co.uk" },
+    { "type": "text", "id": "warranty_kicker", "label": "Warranty kicker", "default": "Included as standard" },
+    { "type": "text", "id": "warranty_heading", "label": "Warranty heading", "default": "2-year warranty" },
+    { "type": "text", "id": "covered_1", "label": "Covered item 1" },
+    { "type": "text", "id": "covered_2", "label": "Covered item 2" },
+    { "type": "text", "id": "covered_3", "label": "Covered item 3" },
+    { "type": "text", "id": "not_covered_1", "label": "Not covered item 1" },
+    { "type": "text", "id": "not_covered_2", "label": "Not covered item 2" },
+    { "type": "header", "content": "Model prices directory" },
+    { "type": "text", "id": "directory_heading", "label": "Directory heading", "default": "Repair prices by model" },
+    { "type": "textarea", "id": "directory_lead", "label": "Directory lead" },
+    { "type": "text", "id": "filter_placeholder", "label": "Filter input placeholder", "default": "Type A-number or model, e.g. A2442" },
+    { "type": "textarea", "id": "directory_note", "label": "Directory footer note" },
+    { "type": "checkbox", "id": "show_product_thumbs", "label": "Show product thumbnails when available", "default": false },
+    { "type": "header", "content": "FAQs, related & closing" },
+    { "type": "text", "id": "faq_heading", "label": "FAQ heading", "default": "Questions before you book" },
+    { "type": "textarea", "id": "faq_lead", "label": "FAQ lead" },
+    { "type": "checkbox", "id": "faq_open_first", "label": "Open first FAQ by default", "default": true },
+    { "type": "text", "id": "related_heading", "label": "Related repairs heading", "default": "Related MacBook repairs" },
+    { "type": "text", "id": "closing_heading", "label": "Closing CTA heading" },
+    { "type": "text", "id": "closing_stamp_1_val", "label": "Closing stamp 1 value" },
+    { "type": "text", "id": "closing_stamp_1_sub", "label": "Closing stamp 1 label" },
+    { "type": "text", "id": "closing_stamp_2_val", "label": "Closing stamp 2 value" },
+    { "type": "text", "id": "closing_stamp_2_sub", "label": "Closing stamp 2 label" },
+    { "type": "text", "id": "closing_stamp_3_val", "label": "Closing stamp 3 value" },
+    { "type": "text", "id": "closing_stamp_3_sub", "label": "Closing stamp 3 label" }
+  ],
+  "blocks": [
+    {
+      "type": "price_chip",
+      "name": "Starting price chip",
+      "settings": [
+        { "type": "text", "id": "model_label", "label": "Model family label" },
+        { "type": "text", "id": "price_label", "label": "Price label" },
+        { "type": "text", "id": "sub_label", "label": "Optional subline" },
+        { "type": "text", "id": "link", "label": "Target link", "default": "#quote-section" },
+        { "type": "text", "id": "wizard_series", "label": "Wizard series to preselect" }
+      ]
+    },
+    {
+      "type": "rail_step",
+      "name": "Process step",
+      "settings": [
+        { "type": "text", "id": "title", "label": "Step title" },
+        { "type": "textarea", "id": "line", "label": "Step description" }
+      ]
+    },
+    {
+      "type": "compare_row",
+      "name": "Comparison row",
+      "settings": [
+        { "type": "text", "id": "criterion", "label": "Row label" },
+        { "type": "text", "id": "icorrect_val", "label": "iCorrect headline" },
+        { "type": "textarea", "id": "icorrect_sub", "label": "iCorrect detail" },
+        { "type": "text", "id": "apple_val", "label": "Apple Store headline" },
+        { "type": "textarea", "id": "apple_sub", "label": "Apple Store detail" },
+        {
+          "type": "select",
+          "id": "apple_mark",
+          "label": "Apple Store mark",
+          "default": "fair",
+          "options": [
+            { "value": "fair", "label": "Neutral" },
+            { "value": "no", "label": "Cross" }
+          ]
+        },
+        { "type": "text", "id": "general_val", "label": "High-street headline" },
+        { "type": "textarea", "id": "general_sub", "label": "High-street detail" },
+        {
+          "type": "select",
+          "id": "general_mark",
+          "label": "High-street mark",
+          "default": "fair",
+          "options": [
+            { "value": "fair", "label": "Neutral" },
+            { "value": "no", "label": "Cross" }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "faq",
+      "name": "FAQ item",
+      "settings": [
+        { "type": "text", "id": "question", "label": "Question" },
+        { "type": "textarea", "id": "answer", "label": "Answer" }
+      ]
+    },
+    {
+      "type": "related_link",
+      "name": "Related repair link",
+      "settings": [
+        { "type": "text", "id": "label", "label": "Link label" },
+        { "type": "text", "id": "url", "label": "Link URL" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "IC Repair Collection"
+    }
+  ]
+}
+{% endschema %}
