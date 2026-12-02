@@ -58,7 +58,7 @@
     btns.forEach(function (btn) {
       var id = btn.getAttribute('data-part') || '';
       var detail = btn.querySelector('.qw-window-detail');
-      if (detail) detail.textContent = windowLabel(id, sel && sel.date);
+      if (detail) detail.textContent = windowLabel(id, sel && sel.date).replace(' \u2013 ', ' to ');
       if (afterMidday && !isAfternoon(id)) {
         btn.classList.add('qw-window-off');
         btn.setAttribute('aria-disabled', 'true');
@@ -81,10 +81,10 @@
   /* h: { drop (Date|null), bench, turnaround, note, diagnostic, fmt, addWorkingDays } */
   function journey(h) {
     if (h.diagnostic) {
-      var quoteDate = h.drop ? h.addWorkingDays(h.drop, 1) : null;
+      var quoteDate = h.drop ? (h.quoteDate || h.addWorkingDays(h.drop, 2)) : null;
       var diagSteps = [
         { title: 'You drop it off', meta: h.drop ? h.fmt(h.drop) : 'Pick a drop-off time' },
-        { title: 'We diagnose & email your quote', meta: quoteDate ? h.fmt(quoteDate) : '1 working day after drop-off' },
+        { title: 'We diagnose & email your quote', meta: quoteDate ? h.fmt(quoteDate) : '2 working days after drop-off' },
         { title: 'You decide next', meta: 'You approve before any work starts' }
       ];
       return {

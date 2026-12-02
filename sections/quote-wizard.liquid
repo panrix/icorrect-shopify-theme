@@ -116,14 +116,27 @@ window.WIZARD_CONTEXT = {
 <script>
 window.WIZARD_CFG = {
   warrantyLabel: {{ section.settings.warranty_label | default: '2-year warranty' | json }},
-  diagnosticTurnaround: {{ section.settings.diagnostic_turnaround | default: 'Quote in 1 working day' | json }},
+  diagnosticTurnaround: {{ section.settings.diagnostic_turnaround | default: 'Quote in 2 working days' | json }},
   dropOff: {% if section.settings.enable_drop_off == false %}false{% else %}true{% endif %},
   sameDayDropOff: {% if section.settings.enable_same_day_drop_off == false %}false{% else %}true{% endif %},
   bandsUrl: {{ 'courier-london-bands.json' | asset_url | json }},
   catalogueUrl: {{ 'repair-catalogue-map.json' | asset_url | json }},
   collectionPrefillUrl: {{ 'wizard-collection-prefill.json' | asset_url | json }},
   serviceAdjustmentsUrl: {{ 'service-adjustment-variants.json' | asset_url | json }},
-  macbookModelHintUrl: {{ 'macbook-model-number.svg' | asset_url | json }},
+  /* ICO-214 / ICO-215: off until switched on in the section settings. */
+  optionC: {{ section.settings.option_c_mode | default: 'off' | json }},
+  leadUrl: {{ section.settings.lead_url | default: '' | json }},
+  whatsappNumber: {{ section.settings.whatsapp_number | default: '' | json }},
+  express: {
+    enabled: {% if section.settings.enable_express %}true{% else %}false{% endif %},
+    variants: {
+      next: {{ section.settings.express_next_variant | default: 0 | times: 1 }},
+      same: {{ section.settings.express_same_variant | default: 0 | times: 1 }},
+      diagnostic: {{ section.settings.express_diagnostic_variant | default: 0 | times: 1 }}
+    },
+    /* Slots left today. Set by the slot counter; without it Express is not offered. */
+    capacity: window.QW_EXPRESS_CAPACITY || null
+  },
   /* Inline IDs so checkout never waits on a fetch for money-path (#53) */
   serviceAdjustments: {
     "15": 71280436379901,
@@ -600,7 +613,56 @@ window.__icorrectQuote = window.__icorrectQuote || {};
       "type": "text",
       "id": "diagnostic_turnaround",
       "label": "Diagnostic turnaround label",
-      "default": "Quote in 1 working day"
+      "default": "Quote in 2 working days"
+    },
+    {
+      "type": "header",
+      "content": "Quote tests (ICO-214 / ICO-215)"
+    },
+    {
+      "type": "select",
+      "id": "option_c_mode",
+      "label": "Details before price (Option C)",
+      "info": "Needs the lead endpoint below. Without it the price is always shown first.",
+      "options": [
+        { "value": "off", "label": "Off: price first" },
+        { "value": "ab", "label": "50/50 test" },
+        { "value": "on", "label": "Always on" }
+      ],
+      "default": "off"
+    },
+    {
+      "type": "text",
+      "id": "lead_url",
+      "label": "Lead endpoint URL"
+    },
+    {
+      "type": "text",
+      "id": "whatsapp_number",
+      "label": "WhatsApp number for quote questions",
+      "info": "International format, digits only. Blank keeps the question form."
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_express",
+      "label": "Offer Express",
+      "info": "Also needs the three variant IDs and the daily slot counter.",
+      "default": false
+    },
+    {
+      "type": "text",
+      "id": "express_next_variant",
+      "label": "Next Working Day Express variant ID (£79)"
+    },
+    {
+      "type": "text",
+      "id": "express_same_variant",
+      "label": "Same-Day Express variant ID (£149)"
+    },
+    {
+      "type": "text",
+      "id": "express_diagnostic_variant",
+      "label": "Express diagnostic variant ID (£49)"
     },
     {
       "type": "text",

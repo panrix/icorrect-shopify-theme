@@ -70,16 +70,13 @@ describe('shouldShowCollectionNotice', () => {
 });
 
 describe('result step markup and styles', () => {
-  it('places a hidden notice in both result cards, ahead of checkout', () => {
+  it('places a hidden notice in the shared quote card, ahead of checkout', () => {
     const marker = '<div class="qw-collect-notice" id="qwCollectionNotice" role="note" hidden></div>';
     const first = js.indexOf(marker);
-    const second = js.indexOf(marker, first + 1);
-    assert.ok(first > 0 && second > first);
-    assert.equal(js.indexOf(marker, second + 1), -1);
-    [first, second].forEach((at) => {
-      const next = js.indexOf('qwBookBtn', at);
-      assert.ok(next > at && next - at < 400);
-    });
+    assert.ok(first > 0);
+    assert.equal(js.indexOf(marker, first + 1), -1);
+    const next = js.indexOf('qwBookBtn', first);
+    assert.ok(next > first && next - first < 400);
   });
 
   it('uses the approved amber callout and Axiforma', () => {

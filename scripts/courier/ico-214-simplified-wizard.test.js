@@ -1,0 +1,140 @@
+/**
+ * ICO-214: model labels, one-tap MacBook faults, price before postcode, Express rules, Option C.
+ * Run: node --test scripts/courier/ico-214-simplified-wizard.test.js
+ */
+'use strict';
+
+const { describe, it } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const ROOT = path.join(__dirname, '../..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const js = read('assets/quote-wizard.js');
+const J = require('../../assets/repair-journey.js');
+
+function slice(from, to) {
+  const a = js.indexOf(from);
+  const b = js.indexOf(to, a);
+  assert.ok(a > 0 && b > a, from);
+  return js.slice(a, b);
+}
+
+const at = (h, m, day = 2) => new Date(Date.UTC(2026, 11, day, h, m)); // Dec = GMT. 2 Dec 2026 is a Wednesday.
+const iso = (d) => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+const open = { next: 2, same: 2, diagnostic: 2 };
+
+describe('MacBook model label', () => {
+  const ctx = vm.createContext({});
+  vm.runInContext(slice('  var MAC_HINTS =', '  function modelRowHtml('), ctx);
+  const cases = [
+    ['MacBook Pro 14-inch \'M3 Pro/Max\' A2918/A2992 (2023)', 'M3 Pro or Max (2023)', 'A2918 / A2992'],
+    ['MacBook Pro 14” ‘M3 & M3 Pro /Max’ A2918, A2992 (2023)', 'M3, M3 Pro or Max (2023)', 'A2918 / A2992'],
+    ['MacBook Pro 14” ‘M4 Pro ’ A3401 (2024)', 'M4 Pro (2024)', 'A3401'],
+    ['MacBook Pro 16” ‘M4 Max’ A3186 (2024)', 'M4 Max (2024)', 'A3186'],
+    ['MacBook Air 13” ‘M2’ A2681 (2022)', 'M2 (2022)', 'A2681'],
+    ['MacBook Pro 13-inch M1 A2338 (2020)', 'M1 (2020)', 'A2338'],
+    ['MacBook Pro 13” 4TB 3 A2251 (2020)', 'Intel (2020)', 'A2251'],
+    ['MacBook Pro 15” Retina A1707 (2016-2017)', 'Intel (2016 to 2017)', 'A1707'],
+    ['MacBook Pro 16 A2141 (2019)', 'Intel (2019)', 'A2141'],
+  ];
+  for (const [name, title, nums] of cases) {
+    it(name, () => {
+      const l = ctx.macModelLabel(name);
+      assert.equal(l.title, title);
+      assert.equal(l.nums, nums);
+    });
+  }
+
+  it('every catalogue MacBook gets a chip, a year and an A-number', () => {
+    const cat = JSON.parse(read('assets/repair-catalogue-map.json'));
+    for (const m of Object.values(cat.models)) {
+      if (m.device !== 'macbook') continue;
+      const l = ctx.macModelLabel(m.name);
+      assert.match(l.title, /^(Intel|M\d.*) \(\d{4}( to \d{4})?\)$/, m.name);
+      assert.match(l.nums, /^A\d{4}/, m.name);
+    }
+  });
+});
+
+describe('MacBook fault tiles', () => {
+  const ctx = vm.createContext({});
+  vm.runInContext(slice('  var MAC_TILES =', '  var BENCH_LINE'), ctx);
+  it('only liquid, no power, data and other ask anything first', () => {
+    assert.equal(JSON.stringify(ctx.MAC_TILES.filter((t) => t.triage).map((t) => t.id)), JSON.stringify(['liquid', 'no-power', 'data', 'other']));
+    ctx.MAC_TILES.filter((t) => !t.triage).forEach((t) => assert.ok(t.repairType, t.id));
+  });
+  it('display check is Intel only', () => {
+    assert.match(js, /iss\.displayCheck = t\.id === 'screen' && macModelLabel\(S\.model\)\.chip === 'Intel'/);
+  });
+});
+
+describe('price before postcode', () => {
+  it('the quote card never renders the postcode gate', () => {
+    assert.equal(slice('  function quoteCardHtml(o)', '  function wireQuoteCard(').includes('gate: true'), false);
+    assert.equal(slice('  function refreshAllInTotal()', '\n  }\n').includes('setPriceVisibility(false)'), false);
+  });
+  it('out-of-area courier card is removed on every screen size', () => {
+    const fn = slice('  function setMailInOptionVisible(show)', '  /* Two short screens');
+    assert.match(fn, /if \(courierUnavailable\) \{\s*courierCard\.hidden = true;/);
+  });
+});
+
+describe('Express', () => {
+  it('before 12:00 all three MacBook speeds are open', () => {
+    const o = J.speedOptions({ device: 'macbook', now: at(10, 30), capacity: open });
+    assert.deepEqual(o.map((x) => [x.id, x.price, iso(x.date), x.disabled]), [
+      ['standard', 0, '2026-12-04', false], ['next', 79, '2026-12-03', false], ['same', 149, '2026-12-02', false]]);
+  });
+  it('12:00 closes Same-Day', () => {
+    assert.equal(J.speedOptions({ device: 'macbook', now: at(11, 59), capacity: open })[2].disabled, false);
+    const same = J.speedOptions({ device: 'macbook', now: at(12, 0), capacity: open })[2];
+    assert.equal(same.disabled, true);
+    assert.equal(same.reason, 'cutoff');
+  });
+  it('a full day rolls Next Day on and disables Same-Day; no counter counts as full', () => {
+    for (const capacity of [{ next: 0, same: 0 }, undefined]) {
+      const o = J.speedOptions({ device: 'macbook', now: at(10, 30), capacity });
+      assert.equal(iso(o[1].from), '2026-12-03');
+      assert.equal(iso(o[1].date), '2026-12-04');
+      assert.equal(o[2].reason, 'full');
+    }
+  });
+  it('diagnostics: standard 2 working days, Express today before 12:00, else next working day', () => {
+    const am = J.speedOptions({ diagnostic: true, now: at(10, 30), capacity: open });
+    assert.deepEqual(am.map((x) => [x.id, x.price, iso(x.date)]), [['standard', 0, '2026-12-04'], ['express', 49, '2026-12-02']]);
+    assert.equal(iso(J.speedOptions({ diagnostic: true, now: at(13, 15), capacity: open })[1].date), '2026-12-03');
+  });
+  it('iPhone repairs never get Same-Day', () => {
+    assert.deepEqual(J.speedOptions({ device: 'iphone', now: at(10, 30), capacity: open }).map((x) => x.id), ['standard']);
+  });
+  it('is off in the theme, and a fee without a variant cannot reach the basket', () => {
+    const liquid = read('sections/quote-wizard.liquid');
+    assert.match(liquid, /"id": "enable_express",[\s\S]{0,200}"default": false/);
+    assert.match(js, /speedAdd > 0 && !\(speedVid > 0\)\) \{[\s\S]{0,140}return null;/);
+  });
+});
+
+describe('Option C', () => {
+  it('defaults off, needs an endpoint, and consent is unticked and optional', () => {
+    assert.match(read('sections/quote-wizard.liquid'), /"id": "option_c_mode"[\s\S]{0,420}"default": "off"/);
+    assert.match(js, /if \(mode === 'off' \|\| !CFG\.leadUrl\) return 'control';/);
+    assert.match(js, /<input type="checkbox" id="qwWallC">/);
+  });
+  it('sends no personal details to analytics', () => {
+    const wall = slice('  function showDetailsWall(', '  /* ---- SHARED QUOTE CARD');
+    for (const call of wall.match(/trackWizardEvent\([^;]+;/g)) assert.equal(/first_name|whatsapp|email|v\.[npe]\b/.test(call), false, call);
+  });
+});
+
+describe('copy rules', () => {
+  it('new copy has no dashes, deposit wording or stars', () => {
+    const added = ['  function showDetailsWall(', '  function quoteCardHtml(o)', '  function buildSpeedCards(', '  function showDisplayCheck('];
+    for (const from of added) {
+      const body = slice(from, '\n  }\n');
+      assert.equal(/[–—★]|deposit|walk-in|drop-in/i.test(body), false, from);
+    }
+  });
+});

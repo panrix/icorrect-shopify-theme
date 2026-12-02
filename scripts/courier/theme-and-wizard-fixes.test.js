@@ -146,12 +146,12 @@ describe('Item 1: theme.liquid smooth-scroll guard and details element null-guar
 });
 
 describe('Item 2: remove star icons and set Fitzrovia hours to Mon to Fri 9am to 6pm', () => {
-  it('GRO-8: keeps the gold stars (restored pre-23 Nov look), no aggregateRating, and the 4.8 from 750+ wording', () => {
-    assert.equal(wizardJs.includes('qw-trust-stars'), true);
+  it('ICO-214: no star icons, no aggregateRating, and the exact 4.8 from 750+ wording', () => {
+    assert.equal(wizardJs.includes('qw-trust-stars'), false);
+    assert.equal(wizardCss.includes('qw-trust-stars'), false);
     assert.equal(wizardJs.includes('aggregateRating'), false);
     assert.match(wizardJs, /aria-label="4\.8 from 750\+ Google reviews"/);
-    assert.match(wizardJs, /qw-trust-sub">750\+ Google reviews</);
-    assert.equal(wizardJs.includes('qw-trust-sub">from 750+ Google reviews'), false);
+    assert.match(wizardJs, /qw-trust-sub"> from 750\+ Google reviews</);
   });
 
   it('GRO-8: Klarna line is the On-Site Messaging credit-promotion-badge', () => {
@@ -234,7 +234,8 @@ describe.skip('Item 4: B3/B4 under-200 mail-in explanation and courier pill hint
     assert.equal(b3b4MailInThresholdCopy(true, { band: 'B3', forcedMailIn: false, courierAvailable: true, service: 'courier', charged: 0 }), '');
     const outside = { band: null, forcedMailIn: true, courierAvailable: false, service: 'mail-in', charged: 0 };
     assert.equal(b3b4MailInThresholdCopy(true, outside), '');
-    assert.equal(formatServiceCardHint(outside, 'courier'), 'Not in area');
+    assert.equal(formatServiceCardHint(outside, 'courier'), '-');
+    assert.equal(wizardJs.includes('Not in area'), false);
     assert.equal(b3b4MailInThresholdCopy(false, { band: 'B3', forcedMailIn: true, courierAvailable: false }), '');
   });
 });

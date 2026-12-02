@@ -16,12 +16,12 @@ function iso(d) {
 }
 
 describe('repairBenchDays', () => {
-  it('iphone 1, macbook/ipad 2, watch 3, diagnostic 1', () => {
+  it('iphone 1, macbook/ipad 2, watch 3, diagnostic 2', () => {
     assert.equal(J.repairBenchDays('iphone'), 1);
     assert.equal(J.repairBenchDays('macbook'), 2);
     assert.equal(J.repairBenchDays('ipad'), 2);
     assert.equal(J.repairBenchDays('watch'), 3);
-    assert.equal(J.repairBenchDays('macbook', { diagnostic: true }), 1);
+    assert.equal(J.repairBenchDays('macbook', { diagnostic: true }), 2);
   });
 });
 
@@ -37,22 +37,22 @@ describe('courier clocks from Monday collection', () => {
     assert.equal(iso(J.courierRepairJourney('watch', collect).returnDate), '2026-09-17');
   });
 
-  it('diagnostic quotes Tuesday and does not return the device', () => {
+  it('diagnostic quotes Wednesday (2 working days) and does not return the device', () => {
     const j = J.courierDiagnosticJourney(collect);
-    assert.equal(iso(j.quoteDate), '2026-09-15');
+    assert.equal(iso(j.quoteDate), '2026-09-16');
     assert.equal(j.returnDate, null);
     assert.equal(j.steps[0].title, 'We collect');
     assert.equal(j.steps[1].title, 'We diagnose & email your quote');
-    assert.equal(iso(j.steps[1].meta), '2026-09-15');
+    assert.equal(iso(j.steps[1].meta), '2026-09-16');
     assert.equal(j.steps[2].title, 'You decide next');
     assert.match(j.steps[2].meta, /You approve before any work starts/);
-    assert.equal(J.turnaroundClaimLabel('macbook', { diagnostic: true }), 'Quote in 1 working day');
+    assert.equal(J.turnaroundClaimLabel('macbook', { diagnostic: true }), 'Quote in 2 working days');
   });
 
-  it('Friday collection quotes next working day (Monday)', () => {
+  it('Friday collection quotes Tuesday', () => {
     const friday = new Date(2026, 8, 18); // Fri 18 Sep 2026
     const j = J.courierDiagnosticJourney(friday);
-    assert.equal(iso(j.quoteDate), '2026-09-21');
+    assert.equal(iso(j.quoteDate), '2026-09-22');
     assert.equal(j.returnDate, null);
   });
 });
@@ -97,20 +97,20 @@ describe('mail-in pack clock (UK, UPost +1 working day)', () => {
     assert.ok(j.returnDate);
   });
 
-  it('diagnostic emails quote one working day after the device arrives', () => {
+  it('diagnostic emails quote two working days after the device arrives', () => {
     const j = J.mailinDiagnosticJourney(bst(2026, 8, 14, 10, 0));
     assert.equal(j.returnDate, null);
-    assert.equal(iso(j.quoteDate), '2026-09-16'); // ship Mon, arrive Tue, quote Wed
+    assert.equal(iso(j.quoteDate), '2026-09-17'); // ship Mon, arrive Tue, quote Thu
     assert.equal(j.steps[2].title, 'We diagnose & email your quote');
     assert.equal(iso(j.steps[2].meta), iso(j.quoteDate));
     assert.equal(j.steps[3].title, 'You decide next');
     assert.match(j.steps[3].meta, /You approve before any work starts/);
   });
 
-  it('Wednesday morning ships Wednesday; quote Friday', () => {
+  it('Wednesday morning ships Wednesday; quote Monday', () => {
     const j = J.mailinDiagnosticJourney(bst(2026, 8, 16, 9, 0));
     assert.equal(iso(j.steps[0].meta), '2026-09-16');
-    assert.equal(iso(j.quoteDate), '2026-09-18');
+    assert.equal(iso(j.quoteDate), '2026-09-21');
   });
 });
 
@@ -177,7 +177,7 @@ describe('iPhone front camera / Face ID turnaround', () => {
     assert.equal(J.turnaroundClaimLabel('iphone', { repairType: 'screen' }), '1 working day');
     assert.equal(J.turnaroundClaimLabel('iphone'), '1 working day');
     assert.equal(J.repairBenchDays('ipad', { repairType: 'front-camera' }), 2);
-    assert.equal(J.turnaroundClaimLabel('iphone', { repairType: 'front-camera', diagnostic: true }), 'Quote in 1 working day');
+    assert.equal(J.turnaroundClaimLabel('iphone', { repairType: 'front-camera', diagnostic: true }), 'Quote in 2 working days');
     assert.equal(iso(J.courierRepairJourney('iphone', collect, { repairType: 'screen' }).returnDate), '2026-09-15');
   });
 
