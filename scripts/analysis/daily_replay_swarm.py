@@ -528,10 +528,8 @@ class PostHogClient:
         selected_keys = blob_keys[:max_blobs]
         chunks = []
         partial = len(blob_keys) > max_blobs
-        # PostHog limits each blob_v2 range request to ~20 blobs; fetch in chunks of 15.
-        batch_size = 15
-        for start in range(0, len(selected_keys), batch_size):
-            batch = selected_keys[start : start + batch_size]
+        # PostHog limits each blob_v2 range request to ~20 inclusive numeric keys; batch by span <= 15.
+        for batch in _batch_blob_keys_by_span(selected_keys, max_span=15):
             try:
                 raw = self.get_bytes(
                     f"/session_recordings/{session_id}/snapshots/",
@@ -557,6 +555,46 @@ class PostHogClient:
         if stats:
             stats["partial"] = partial
         return events, stats
+
+
+def _batch_blob_keys_by_span(keys, max_span=15):
+    """
+    Group PostHog blob_v2 keys so each request's inclusive numeric span
+    (end_blob_key - start_blob_key + 1) never exceeds max_span (PostHog caps
+    inclusive numeric ranges at ~20 even when keys are sparse).
+    """
+    batches = []
+    current = []
+    start_num = None
+    for key in keys:
+        k_str = str(key)
+        try:
+            k_num = int(k_str)
+        except ValueError:
+            k_num = None
+
+        if not current:
+            current = [k_str]
+            start_num = k_num
+            continue
+
+        if k_num is not None and start_num is not None:
+            if k_num >= start_num and (k_num - start_num) < max_span and len(current) < max_span:
+                current.append(k_str)
+            else:
+                batches.append(current)
+                current = [k_str]
+                start_num = k_num
+        elif len(current) < max_span:
+            current.append(k_str)
+        else:
+            batches.append(current)
+            current = [k_str]
+            start_num = k_num
+
+    if current:
+        batches.append(current)
+    return batches
 
 
 def decompress_rrweb_event(ev):
@@ -761,7 +799,17 @@ RRWEB_CSS_IMPORT_RE = re.compile(r"@import\s+[^;]+;?", re.IGNORECASE)
 RRWEB_ALLOWED_URL_HOSTS = frozenset({"icorrect.co.uk", "www.icorrect.co.uk", "cdn.shopify.com"})
 RRWEB_CDN_EPOCH_V_RE = re.compile(r"^1[5-9]\d{8}$")
 RRWEB_CDN_DIM_RE = re.compile(r"^[1-9]\d{1,3}$")
-RRWEB_CDN_ASSET_EXT_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,60}\.(?:css|js|woff|woff2)$")
+RRWEB_CDN_ALLOWED_FILENAMES = frozenset({
+    "base.css",
+    "theme.css",
+    "application.css",
+    "styles.css",
+    "quote-wizard.css",
+    "quote-wizard.js",
+    "quote-wizard-walkin.js",
+    "posthog-cro-events.js",
+    "global.js",
+})
 RRWEB_CDN_SAFE_SEG_RE = re.compile(r"^(?:s|files|cdn|shop|t|assets|\d{1,10})$")
 RRWEB_MASK_NON_WS_RE = re.compile(r"\S")
 
@@ -884,8 +932,7 @@ def scrub_rrweb_url(raw_url, strip_query=False):
         if (
             len(raw_segs) >= 2
             and all(RRWEB_CDN_SAFE_SEG_RE.match(seg) for seg in raw_segs[:-1])
-            and RRWEB_CDN_ASSET_EXT_RE.match(raw_segs[-1])
-            and not _segment_has_pii(safe_unquote(raw_segs[-1]))
+            and raw_segs[-1].lower() in RRWEB_CDN_ALLOWED_FILENAMES
         ):
             clean_path = "/" + "/".join(raw_segs)
             clean_query = ""
@@ -959,20 +1006,15 @@ def _scrub_rrweb_value(obj, parent_key=None, event_type=None, in_input=False, in
             elif k == "texts" and event_type == 3 and obj.get("source") == 0 and isinstance(v, list):
                 masked_texts = []
                 for entry in v:
-                    if isinstance(entry, dict) and isinstance(entry.get("value"), str):
-                        item_copy = dict(entry)
-                        item_copy["value"] = _mask_rrweb_visible_text(item_copy["value"])
-                        masked_texts.append(item_copy)
-                    else:
-                        masked_texts.append(
-                            _scrub_rrweb_value(
-                                entry,
-                                parent_key=k,
-                                event_type=event_type,
-                                in_input=next_in_input,
-                                in_style=next_in_style,
-                            )
-                        )
+                    if (
+                        isinstance(entry, dict)
+                        and _is_bounded_number(entry.get("id"), 0, 10**9)
+                        and isinstance(entry.get("value"), str)
+                    ):
+                        masked_texts.append({
+                            "id": int(entry["id"]),
+                            "value": _mask_rrweb_visible_text(entry["value"]),
+                        })
                 out[k] = masked_texts
             else:
                 out[k] = _scrub_rrweb_value(
@@ -1002,7 +1044,10 @@ def scrub_rrweb_events(events):
             continue
         if ev_type == 3:
             data = ev.get("data")
-            if not isinstance(data, dict) or data.get("source") not in RRWEB_ALLOWED_INC_SOURCES:
+            if not isinstance(data, dict):
+                continue
+            src = data.get("source")
+            if isinstance(src, bool) or not isinstance(src, int) or src not in RRWEB_ALLOWED_INC_SOURCES:
                 continue
         scrubbed.append(_scrub_rrweb_value(ev, event_type=ev_type))
     return scrubbed

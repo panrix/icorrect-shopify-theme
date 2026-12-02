@@ -426,6 +426,15 @@ class TestPiiRedactionAndPlainEnglish(unittest.TestCase):
                             },
                             {
                                 "type": 2,
+                                "id": 11,
+                                "tagName": "link",
+                                "attributes": {
+                                    "rel": "stylesheet",
+                                    "href": "https://cdn.shopify.com/s/files/1/0123/t/4/assets/jane-example.css?v=1745678901",
+                                },
+                            },
+                            {
+                                "type": 2,
                                 "id": 4,
                                 "tagName": "textarea",
                                 "childNodes": [
@@ -470,8 +479,13 @@ class TestPiiRedactionAndPlainEnglish(unittest.TestCase):
                 "timestamp": 1250,
                 "data": {
                     "source": 0,
-                    "texts": [{"id": 5, "value": "Jane Example 12 Baker Street"}],
+                    "texts": [{"id": 5, "value": "Jane Example 12 Baker Street", "extra_secret": "Dr Hidden Name"}],
                 },
+            },
+            {
+                "type": 3,
+                "timestamp": 1260,
+                "data": {"source": [], "id": 99},
             },
             {
                 "type": 3,
@@ -492,7 +506,7 @@ class TestPiiRedactionAndPlainEnglish(unittest.TestCase):
         blob = json.dumps(scrubbed)
         for leak in (
             "secretpass", "user:", "Jane Example", "jane-example", "Jane Smith", "qw-jane-smith",
-            "Alistair", "Evelyn", "Clara", "Vance", "Jos", "Garc", "Østergaard", "Åsa",
+            "Alistair", "Evelyn", "Clara", "Vance", "Hidden Name", "extra_secret", "Jos", "Garc", "Østergaard", "Åsa",
             "CSS_SECRET_TOKEN", "STYLE_TOKEN", "data-customer", "aria-description", "evil.example", "07700900123",
             "12 Baker Street", "42 High Road",
             "alice", "bob@example.com", "carol@example.com", "07700 900123", "7946", "W1W 7BE", "%40",
@@ -517,8 +531,12 @@ class TestPiiRedactionAndPlainEnglish(unittest.TestCase):
             scrubbed[1]["data"]["node"]["childNodes"][2]["attributes"]["src"],
             "https://cdn.shopify.com/[asset]",
         )
-        self.assertEqual(scrubbed[1]["data"]["node"]["childNodes"][5]["attributes"]["href"], "https://[external-origin]")
-        self.assertIn(".btn { color: #000;", scrubbed[1]["data"]["node"]["childNodes"][6]["childNodes"][0]["textContent"])
+        self.assertEqual(
+            scrubbed[1]["data"]["node"]["childNodes"][3]["attributes"]["href"],
+            "https://cdn.shopify.com/[asset]",
+        )
+        self.assertEqual(scrubbed[1]["data"]["node"]["childNodes"][6]["attributes"]["href"], "https://[external-origin]")
+        self.assertIn(".btn { color: #000;", scrubbed[1]["data"]["node"]["childNodes"][7]["childNodes"][0]["textContent"])
         self.assertEqual(scrubbed[2]["data"]["source"], 5)
         self.assertFalse(scrubbed[2]["data"]["isChecked"])
 
@@ -607,6 +625,20 @@ class TestSafeErrorHandlingAndTransportFailures(unittest.TestCase):
                 events2, stats2 = client.fetch_session_rrweb_events("abc", max_blobs=24)
         self.assertEqual(len(events2), 2)
         self.assertTrue(stats2["partial"])
+
+        # Sparse numeric blob keys ["0", "25"] split by numeric span into separate requests (0..0 and 25..25)
+        sparse_calls = []
+
+        def _capture_sparse(path, params=None, timeout=60):
+            sparse_calls.append((params["start_blob_key"], params["end_blob_key"]))
+            return ev_line
+
+        with mock.patch.object(client, "fetch_session_blob_keys", return_value=["0", "25"]):
+            with mock.patch.object(client, "get_bytes", side_effect=_capture_sparse):
+                events3, stats3 = client.fetch_session_rrweb_events("abc", max_blobs=24)
+        self.assertEqual(sparse_calls, [("0", "0"), ("25", "25")])
+        self.assertEqual(len(events3), 2)
+        self.assertFalse(stats3["partial"])
 
     def test_slack_transport_error_falls_through_to_next_token_without_leaking_secrets(self):
         creds = {
@@ -892,8 +924,9 @@ class TestCroEventsAssetAndSnippet(unittest.TestCase):
         self.assertNotIn("\u2013", snippet)
         self.assertLess(len(snippet), 900)
 
-        # Verify heatmaps are NOT enabled pre-LCP in layout/theme.liquid posthog.init
+        # Verify heatmaps are explicitly disabled pre-LCP in layout/theme.liquid posthog.init
         theme_src = (REPO_ROOT / "layout" / "theme.liquid").read_text(encoding="utf-8")
+        self.assertIn("enable_heatmaps: false", theme_src)
         self.assertNotIn("enable_heatmaps: true", theme_src)
         self.assertIn("__icorrectFlushCroQueue", theme_src)
 
