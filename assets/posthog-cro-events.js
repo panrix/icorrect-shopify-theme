@@ -1,8 +1,10 @@
 /**
  * PostHog CRO instrumentation (ICO-212):
  *  - section_viewed (IntersectionObserver, requires isIntersecting && intersectionRatio >= 0.35, once per section)
- *  - cro_cta_clicked (delegated click tracking with strict allowlisted/redacted labels & paths)
- *  - template_variant & allowlisted AI/UTM attribution via posthog.register_once + cro_page_context
+ *  - cro_cta_clicked (delegated click tracking with strict closed allowlists for labels, paths, fragments, and sections)
+ *  - template_variant & closed-allowlist AI/UTM attribution via posthog.register_once + cro_page_context
+ *  - before_send helper (window.__icorrectSanitisePostHogEvent) that scrubs SDK-added URL, referrer,
+ *    UTM, and heatmap keys on CRO and $$heatmap payloads
  *
  * Loaded as a deferred static asset and wrapped in try/catch so it has zero LCP impact,
  * never captures PII, and never interferes with quote-wizard events.
@@ -11,10 +13,10 @@
   'use strict';
 
   var SAFE_TOKEN_RE = /^[a-zA-Z0-9._-]{1,64}$/;
-  var SAFE_ID_RE = /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/;
-  var SAFE_SEGMENT_RE = /^[a-zA-Z0-9._-]+$/;
-  var SAFE_LABEL_RE = /^[a-zA-Z0-9\s._&/+'-]{1,48}$/;
-  var SAFE_MODEL_RE = /^[a-zA-Z0-9\s"'.\/+-]{1,48}$/;
+  var MODEL_CODE_RE = /^a\d{4}$/;
+  var CHIP_GEN_RE = /^m[1-9]$/;
+  var YEAR_TOKEN_RE = /^20[12]\d$/;
+  var QUARTER_TOKEN_RE = /^q[1-4]$/;
 
   var EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
   var UK_POSTCODE_RE = /(?:^|[^A-Z0-9])[A-Z]{1,2}\d[A-Z\d]?[\s._-]*\d[A-Z]{2}(?:$|[^A-Z0-9])/i;
@@ -27,6 +29,178 @@
     ['claude.ai', 'claude.ai'],
     ['gemini.google.com', 'gemini.google.com']
   ];
+
+  var UTM_SOURCE_ALLOWLIST = {
+    google: 'google',
+    bing: 'bing',
+    duckduckgo: 'duckduckgo',
+    yahoo: 'yahoo',
+    facebook: 'facebook',
+    instagram: 'instagram',
+    meta: 'meta',
+    tiktok: 'tiktok',
+    youtube: 'youtube',
+    linkedin: 'linkedin',
+    x: 'x',
+    twitter: 'twitter',
+    reddit: 'reddit',
+    trustpilot: 'trustpilot',
+    chatgpt: 'chatgpt',
+    perplexity: 'perplexity',
+    claude: 'claude',
+    gemini: 'gemini',
+    email: 'email',
+    newsletter: 'newsletter',
+    klaviyo: 'klaviyo',
+    whatsapp: 'whatsapp',
+    direct: 'direct',
+    referral: 'referral',
+    organic: 'organic',
+    ads: 'ads',
+    google_ads: 'google_ads',
+    meta_ads: 'meta_ads',
+    gbp: 'gbp',
+    google_business_profile: 'google_business_profile',
+    apple_maps: 'apple_maps',
+    maps: 'maps'
+  };
+
+  var UTM_MEDIUM_ALLOWLIST = {
+    cpc: 'cpc',
+    ppc: 'ppc',
+    paid: 'paid',
+    paid_social: 'paid_social',
+    paid_search: 'paid_search',
+    organic: 'organic',
+    social: 'social',
+    email: 'email',
+    referral: 'referral',
+    display: 'display',
+    video: 'video',
+    affiliate: 'affiliate',
+    local: 'local',
+    maps: 'maps',
+    ai: 'ai',
+    llm: 'llm',
+    direct: 'direct',
+    sms: 'sms',
+    whatsapp: 'whatsapp',
+    retargeting: 'retargeting',
+    remarketing: 'remarketing',
+    brand: 'brand',
+    nonbrand: 'nonbrand'
+  };
+
+  var UTM_CAMPAIGN_TOKENS = {
+    macbook: true, air: true, pro: true, iphone: true, ipad: true, watch: true, imac: true,
+    apple: true, screen: true, battery: true, logic: true, board: true, liquid: true,
+    damage: true, charging: true, port: true, keyboard: true, trackpad: true, glass: true,
+    diagnostic: true, diagnostics: true, repair: true, repairs: true, prices: true, pricing: true,
+    brand: true, nonbrand: true, london: true, fitzrovia: true, uk: true, search: true,
+    pmax: true, shopping: true, retargeting: true, remarketing: true, promo: true,
+    cro: true, seo: true, gbp: true, google: true, meta: true, bing: true, maps: true,
+    courier: true, mailin: true, walkin: true, quote: true, spring: true, summer: true,
+    autumn: true, winter: true
+  };
+
+  var STOREFRONT_PUBLIC_PREFIXES = {
+    collections: true,
+    pages: true,
+    products: true,
+    blogs: true,
+    cart: true,
+    search: true
+  };
+
+  var SENSITIVE_PATH_PREFIXES = {
+    account: true,
+    orders: true,
+    checkouts: true,
+    customers: true
+  };
+
+  var STOREFRONT_SLUG_TOKENS = {
+    macbook: true, air: true, pro: true, iphone: true, ipad: true, mini: true,
+    apple: true, watch: true, imac: true, ultra: true, se: true, plus: true,
+    max: true, xr: true, xs: true, inch: true, screen: true, display: true,
+    lcd: true, oled: true, battery: true, charging: true, port: true, logic: true,
+    board: true, liquid: true, water: true, damage: true, keyboard: true,
+    trackpad: true, speaker: true, camera: true, glass: true, back: true,
+    housing: true, hinge: true, no: true, power: true, not: true, turning: true,
+    on: true, repair: true, repairs: true, replacement: true, price: true,
+    prices: true, pricing: true, cost: true, service: true, services: true,
+    diagnostic: true, diagnostics: true, advanced: true, london: true,
+    fitzrovia: true, uk: true, mail: true, in: true, courier: true, walk: true,
+    book: true, booking: true, quote: true, contact: true, about: true, us: true,
+    faq: true, faqs: true, warranty: true, reviews: true, how: true, it: true,
+    works: true, terms: true, privacy: true, policy: true, shipping: true,
+    returns: true, business: true, education: true, bulk: true, data: true,
+    recovery: true, upgrade: true, ssd: true, ram: true, flexgate: true,
+    dustgate: true, backlight: true, touch: true, bar: true, id: true, face: true,
+    usb: true, c: true, hdmi: true, audio: true, mic: true, microphone: true,
+    fan: true, thermal: true, overheating: true, slow: true, boot: true,
+    stuck: true, logo: true, black: true, cracked: true, broken: true,
+    smashed: true, dead: true, swollen: true, drain: true, draining: true,
+    series: true, gen: true, generation: true, all: true, for: true, and: true,
+    or: true, the: true, to: true, of: true, with: true, your: true, my: true,
+    a: true, model: true, models: true, finder: true, check: true, status: true,
+    track: true, help: true, support: true, blog: true, blogs: true, news: true,
+    guides: true, guide: true, case: true, studies: true, study: true,
+    '1': true, '2': true, '3': true, '4': true, '5': true, '6': true, '7': true,
+    '8': true, '9': true, '10': true, '11': true, '12': true, '13': true,
+    '14': true, '15': true, '16': true, '17': true,
+    '1st': true, '2nd': true, '3rd': true, '4th': true, '5th': true,
+    '6th': true, '7th': true, '8th': true, '9th': true, '10th': true
+  };
+
+  var ALLOWED_SECTION_IDS = {
+    'quote-section': true,
+    'starting-prices': true,
+    'process-strip': true,
+    'compare': true,
+    'workshop': true,
+    'faqs': true,
+    'prices-by-model': true,
+    'bench-cases': true,
+    'closing-cta': true,
+    'google-reviews': true,
+    'common-faults': true,
+    'identify': true,
+    'prices': true,
+    'warranty': true,
+    'hero': true,
+    'reviews': true,
+    'page': true
+  };
+
+  var ALLOWED_FRAGMENTS = {
+    'quote-section': true,
+    'starting-prices': true,
+    'process-strip': true,
+    'compare': true,
+    'workshop': true,
+    'faqs': true,
+    'prices-by-model': true,
+    'bench-cases': true,
+    'closing-cta': true,
+    'google-reviews': true,
+    'common-faults': true,
+    'identify': true,
+    'prices': true,
+    'warranty': true
+  };
+
+  var ALLOWED_TEMPLATE_NAMES = {
+    index: 'index',
+    collection: 'collection',
+    product: 'product',
+    page: 'page',
+    blog: 'blog',
+    article: 'article',
+    cart: 'cart',
+    search: 'search',
+    '404': '404'
+  };
 
   var CTA_LABEL_ALLOWLIST = {
     'get a quote': 'get_a_quote',
@@ -106,6 +280,10 @@
     '#prices'
   ].join(', ');
 
+  function hasOwn(obj, key) {
+    return Object.prototype.hasOwnProperty.call(obj, key);
+  }
+
   function safeDecodeUri(raw) {
     var val = String(raw || '');
     for (var i = 0; i < 2; i += 1) {
@@ -135,12 +313,24 @@
     return false;
   }
 
-  function sanitiseToken(raw) {
-    var decoded = safeDecodeUri(raw).trim();
-    if (!decoded || decoded.length > 64) return '';
-    if (containsPii(decoded) || countDigits(decoded) >= 6) return '';
-    if (!SAFE_TOKEN_RE.test(decoded)) return '';
-    return decoded;
+  function isAllowedSlugToken(tok) {
+    if (!tok) return false;
+    if (hasOwn(STOREFRONT_SLUG_TOKENS, tok)) return true;
+    if (MODEL_CODE_RE.test(tok) || CHIP_GEN_RE.test(tok) || YEAR_TOKEN_RE.test(tok)) return true;
+    return false;
+  }
+
+  function isAllowedSlug(decodedSeg) {
+    var low = String(decodedSeg || '').trim().toLowerCase();
+    if (!low || low.length > 80) return false;
+    if (containsPii(low) || countDigits(low) >= 6) return false;
+    if (!/^[a-z0-9-]+$/.test(low)) return false;
+    var parts = low.split('-');
+    if (parts.length === 0 || parts.length > 10) return false;
+    for (var i = 0; i < parts.length; i += 1) {
+      if (!isAllowedSlugToken(parts[i])) return false;
+    }
+    return true;
   }
 
   function readTemplateMeta() {
@@ -150,8 +340,14 @@
       var scriptEl = document.currentScript ||
         document.querySelector('script[src*="posthog-cro-events.js"]');
       if (scriptEl) {
-        name = sanitiseToken(scriptEl.getAttribute('data-template-name') || '');
-        suffix = sanitiseToken(scriptEl.getAttribute('data-template-suffix') || '');
+        var rawName = String(scriptEl.getAttribute('data-template-name') || '').trim().toLowerCase();
+        if (hasOwn(ALLOWED_TEMPLATE_NAMES, rawName)) {
+          name = ALLOWED_TEMPLATE_NAMES[rawName];
+        }
+        var rawSuffix = String(scriptEl.getAttribute('data-template-suffix') || '').trim().toLowerCase();
+        if (rawSuffix && isAllowedSlug(rawSuffix)) {
+          suffix = rawSuffix;
+        }
       }
     } catch (e) {}
     return {
@@ -289,13 +485,38 @@
     return null;
   }
 
-  function sanitiseUtmValue(rawVal) {
+  function sanitiseUtmValue(key, rawVal) {
     if (rawVal === null || rawVal === undefined) return null;
     var decoded = safeDecodeUri(String(rawVal)).trim();
     if (!decoded || decoded.length > 64) return null;
     if (containsPii(decoded) || countDigits(decoded) >= 6) return null;
     if (!SAFE_TOKEN_RE.test(decoded)) return null;
-    return decoded;
+    var low = decoded.toLowerCase();
+
+    if (key === 'utm_source') {
+      return hasOwn(UTM_SOURCE_ALLOWLIST, low) ? UTM_SOURCE_ALLOWLIST[low] : null;
+    }
+    if (key === 'utm_medium') {
+      return hasOwn(UTM_MEDIUM_ALLOWLIST, low) ? UTM_MEDIUM_ALLOWLIST[low] : null;
+    }
+    if (key === 'utm_campaign') {
+      var tokens = low.split(/[-_.]+/).filter(Boolean);
+      if (tokens.length === 0 || tokens.length > 8) return null;
+      for (var i = 0; i < tokens.length; i += 1) {
+        var tok = tokens[i];
+        if (
+          !hasOwn(UTM_CAMPAIGN_TOKENS, tok) &&
+          !MODEL_CODE_RE.test(tok) &&
+          !CHIP_GEN_RE.test(tok) &&
+          !YEAR_TOKEN_RE.test(tok) &&
+          !QUARTER_TOKEN_RE.test(tok)
+        ) {
+          return null;
+        }
+      }
+      return low;
+    }
+    return null;
   }
 
   function readUtmParams() {
@@ -303,74 +524,60 @@
     try {
       var params = new URLSearchParams(window.location.search || '');
       ['utm_source', 'utm_medium', 'utm_campaign'].forEach(function (key) {
-        var safeVal = sanitiseUtmValue(params.get(key));
+        var safeVal = sanitiseUtmValue(key, params.get(key));
         if (safeVal) out[key] = safeVal;
       });
     } catch (e) {}
     return out;
   }
 
-  var SENSITIVE_PATH_PREFIXES = {
-    account: true,
-    orders: true,
-    checkouts: true,
-    customers: true
-  };
-
   function sanitisePath(rawPath) {
     var base = String(rawPath || '/').split('?')[0].split('#')[0].trim();
-    if (!base) return '/';
-    var parts = base.split('/');
-    var safeParts = [];
-    for (var i = 0; i < parts.length; i += 1) {
-      var seg = parts[i];
-      if (!seg) continue;
-      var decoded = safeDecodeUri(seg).trim();
-      if (!decoded) continue;
-      if (safeParts.length > 0 && Object.prototype.hasOwnProperty.call(SENSITIVE_PATH_PREFIXES, safeParts[0].toLowerCase())) {
-        safeParts.push('[redacted]');
-        continue;
+    if (!base || base === '/') return '/';
+    var parts = base.split('/').filter(Boolean);
+    if (parts.length === 0) return '/';
+
+    var head = safeDecodeUri(parts[0]).trim().toLowerCase();
+    if (hasOwn(SENSITIVE_PATH_PREFIXES, head)) {
+      return parts.length > 1 ? ('/' + head + '/[redacted]') : ('/' + head);
+    }
+    if (!hasOwn(STOREFRONT_PUBLIC_PREFIXES, head)) {
+      return '/[other]';
+    }
+    if (head === 'cart' || head === 'search') {
+      return '/' + head;
+    }
+    if (parts.length === 1) {
+      return '/' + head;
+    }
+
+    var safeParts = [head];
+    for (var i = 1; i < parts.length; i += 1) {
+      var decoded = safeDecodeUri(parts[i]).trim();
+      if (!decoded || decoded.indexOf('/') !== -1 || containsPii(decoded) || countDigits(decoded) >= 7) {
+        return '/' + head + '/[redacted]';
       }
-      if (containsPii(decoded) || countDigits(decoded) >= 7 || !SAFE_SEGMENT_RE.test(decoded)) {
-        safeParts.push('[redacted]');
-      } else {
-        safeParts.push(decoded.slice(0, 80));
+      if (!isAllowedSlug(decoded)) {
+        return '/' + head + '/[other]';
       }
+      safeParts.push(decoded.toLowerCase());
     }
     return ('/' + safeParts.join('/')).slice(0, 160);
   }
-
-  var ALLOWED_FRAGMENTS = {
-    'quote-section': true,
-    'starting-prices': true,
-    'process-strip': true,
-    'compare': true,
-    'workshop': true,
-    'faqs': true,
-    'prices-by-model': true,
-    'bench-cases': true,
-    'closing-cta': true,
-    'google-reviews': true,
-    'common-faults': true,
-    'identify': true,
-    'prices': true,
-    'warranty': true
-  };
 
   function sanitiseFragment(rawHash) {
     if (!rawHash) return '';
     var h = String(rawHash).replace(/^#/, '');
     var decoded = safeDecodeUri(h).trim().toLowerCase();
-    if (!decoded || !Object.prototype.hasOwnProperty.call(ALLOWED_FRAGMENTS, decoded)) {
+    if (!decoded || !hasOwn(ALLOWED_FRAGMENTS, decoded)) {
       return '';
     }
     return '#' + decoded;
   }
 
   function sanitiseSectionId(rawId) {
-    var decoded = safeDecodeUri(String(rawId || '')).trim();
-    if (!decoded || containsPii(decoded) || countDigits(decoded) >= 6) return 'page';
-    if (!SAFE_ID_RE.test(decoded)) return 'page';
+    var decoded = safeDecodeUri(String(rawId || '')).trim().toLowerCase();
+    if (!decoded || !hasOwn(ALLOWED_SECTION_IDS, decoded)) return 'page';
     return decoded;
   }
 
@@ -382,7 +589,8 @@
         if (node.id && typeof node.id === 'string') {
           var isSemanticSection = node.tagName === 'SECTION' || node.id === 'quote-section';
           if (isSemanticSection && node.id.indexOf('shopify-section-') !== 0) {
-            return sanitiseSectionId(node.id);
+            var candidate = sanitiseSectionId(node.id);
+            if (candidate !== 'page') return candidate;
           }
           if (!fallbackId) fallbackId = node.id;
         }
@@ -406,6 +614,21 @@
     return 'cta';
   }
 
+  function sanitiseUrl(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== 'string') return '';
+    try {
+      var u = new URL(rawUrl, window.location.origin);
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+      var cleanHost = u.protocol + '//' + u.host;
+      if (cleanHost === window.location.origin) {
+        return (cleanHost + sanitisePath(u.pathname)).slice(0, 200);
+      }
+      return cleanHost;
+    } catch (e) {
+      return '';
+    }
+  }
+
   function sanitiseHref(rawHref) {
     if (!rawHref) return '';
     var trimmed = String(rawHref).trim();
@@ -421,11 +644,11 @@
     try {
       var u = new URL(trimmed, window.location.origin);
       if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
-      var cleanPath = sanitisePath(u.pathname);
-      if (u.origin === window.location.origin) {
-        return (cleanPath + sanitiseFragment(u.hash)).slice(0, 160);
+      var cleanHost = u.protocol + '//' + u.host;
+      if (cleanHost === window.location.origin) {
+        return (sanitisePath(u.pathname) + sanitiseFragment(u.hash)).slice(0, 160);
       }
-      return (u.origin + cleanPath).slice(0, 160);
+      return cleanHost;
     } catch (e) {
       return '';
     }
@@ -454,38 +677,91 @@
     return parts.join(' ').replace(/\s+/g, ' ').trim();
   }
 
-  function sanitiseExplicitLabel(rawLabel, pattern) {
-    var text = safeDecodeUri(String(rawLabel || '')).replace(/\s+/g, ' ').trim();
-    if (!text) return '';
-    if (containsPii(text) || countDigits(text) >= 6) return '';
-    if (!(pattern || SAFE_LABEL_RE).test(text)) return '';
-    return text.slice(0, 48);
+  function classifyPriceChipLabel(el) {
+    var modelNode = el.querySelector ? el.querySelector('.price-chip-model, .icp-price-chip-model') : null;
+    var raw = (
+      (el.getAttribute('data-ico11-wizard-series') || '') + ' ' +
+      extractStaticElementText(modelNode)
+    ).toLowerCase();
+    if (raw.indexOf('macbook air') !== -1) return 'macbook_air';
+    if (raw.indexOf('macbook pro') !== -1) return 'macbook_pro';
+    if (raw.indexOf('macbook') !== -1) return 'macbook';
+    if (raw.indexOf('iphone') !== -1) return 'iphone';
+    if (raw.indexOf('ipad') !== -1) return 'ipad';
+    if (raw.indexOf('watch') !== -1) return 'apple_watch';
+    if (raw.indexOf('imac') !== -1) return 'imac';
+    if (raw.indexOf('diagnostic') !== -1) return 'diagnostic';
+    if (raw.indexOf('board') !== -1) return 'board_repair';
+    if (raw.indexOf('screen') !== -1) return 'screen_repair';
+    if (raw.indexOf('battery') !== -1) return 'battery_repair';
+    if (raw.indexOf('collection') !== -1) return 'collection_return';
+    return 'price_chip';
   }
 
   function sanitiseCtaLabel(el, ctaType) {
     if (ctaType === 'phone') return 'phone_link';
     if (ctaType === 'whatsapp') return 'whatsapp_link';
     if (ctaType === 'wizard_help') return 'model_help';
+    if (ctaType === 'price_chip') return classifyPriceChipLabel(el);
 
-    var explicit = sanitiseExplicitLabel(el.getAttribute('data-cro-label'), SAFE_LABEL_RE);
-    if (explicit) return explicit;
-
-    if (ctaType === 'price_chip') {
-      var seriesAttr = sanitiseExplicitLabel(el.getAttribute('data-ico11-wizard-series'), SAFE_MODEL_RE);
-      if (seriesAttr) return seriesAttr;
-      var modelNode = el.querySelector ? el.querySelector('.price-chip-model, .icp-price-chip-model') : null;
-      var rawModel = extractStaticElementText(modelNode).replace(/(?:from\s*)?£\d[\d.,]*/gi, '').trim();
-      var modelText = sanitiseExplicitLabel(rawModel, SAFE_MODEL_RE);
-      return modelText || 'price_chip';
+    var explicit = String(el.getAttribute('data-cro-label') || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    if (explicit && hasOwn(CTA_LABEL_ALLOWLIST, explicit)) {
+      return CTA_LABEL_ALLOWLIST[explicit];
     }
 
-    var rawText = extractStaticElementText(el);
-    var normText = rawText.toLowerCase();
-    if (normText && Object.prototype.hasOwnProperty.call(CTA_LABEL_ALLOWLIST, normText)) {
+    var normText = extractStaticElementText(el).toLowerCase();
+    if (normText && hasOwn(CTA_LABEL_ALLOWLIST, normText)) {
       return CTA_LABEL_ALLOWLIST[normText];
     }
 
     return CTA_TYPE_FALLBACK_LABEL[ctaType] || 'cta_button';
+  }
+
+  function sanitisePostHogEvent(event) {
+    try {
+      if (!event || !event.properties || typeof event.properties !== 'object') return event;
+      var props = event.properties;
+      ['$current_url', '$referrer', '$initial_current_url', '$initial_referrer'].forEach(function (k) {
+        if (props[k]) props[k] = sanitiseUrl(props[k]);
+      });
+      if (props.$pathname) {
+        props.$pathname = sanitisePath(props.$pathname);
+      }
+      if (props.page_path) {
+        props.page_path = sanitisePath(props.page_path);
+      }
+      ['utm_source', 'utm_medium', 'utm_campaign'].forEach(function (k) {
+        if (k in props) {
+          var safeUtm = sanitiseUtmValue(k, props[k]);
+          if (safeUtm) {
+            props[k] = safeUtm;
+          } else {
+            delete props[k];
+          }
+        }
+      });
+      [
+        'utm_term', 'utm_content',
+        '$initial_utm_source', '$initial_utm_medium', '$initial_utm_campaign',
+        '$initial_utm_term', '$initial_utm_content'
+      ].forEach(function (k) {
+        if (k in props) delete props[k];
+      });
+      if (event.event === '$$heatmap' && props.$heatmap_data && typeof props.$heatmap_data === 'object') {
+        var nextMap = {};
+        Object.keys(props.$heatmap_data).forEach(function (urlKey) {
+          var ck = sanitiseUrl(urlKey) || (window.location.origin + '/[other]');
+          var bucket = props.$heatmap_data[urlKey];
+          if (Array.isArray(bucket)) {
+            nextMap[ck] = (nextMap[ck] || []).concat(bucket);
+          } else if (!hasOwn(nextMap, ck)) {
+            nextMap[ck] = bucket;
+          }
+        });
+        props.$heatmap_data = nextMap;
+      }
+    } catch (e) {}
+    return event;
   }
 
   function bindCtaClicks() {
@@ -609,6 +885,7 @@
   }
 
   try {
+    window.__icorrectSanitisePostHogEvent = sanitisePostHogEvent;
     bindCtaClicks();
     scheduleDeferredInit();
   } catch (e) {}

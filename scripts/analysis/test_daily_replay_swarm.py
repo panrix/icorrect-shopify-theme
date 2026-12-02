@@ -90,6 +90,21 @@ class TestBlobV2Unpacking(unittest.TestCase):
         self.assertEqual(stats["clicks"], 1)
         self.assertEqual(stats["max_scroll_y"], 920)
 
+    def test_malformed_timestamp_null_row_is_skipped_without_aborting_sort(self):
+        valid_a = {"type": 4, "timestamp": 1000, "data": {"width": 390, "height": 844}}
+        bad_null_ts = {"type": 3, "timestamp": None, "data": {"source": 2}}
+        bad_bool_ts = {"type": 3, "timestamp": True, "data": {"source": 2}}
+        valid_b = {"type": 3, "timestamp": 1500, "data": {"source": 2, "type": 2}}
+        raw = "\n".join([
+            json.dumps(["win-1", valid_b]),
+            json.dumps(["win-1", bad_null_ts]),
+            json.dumps(["win-1", bad_bool_ts]),
+            json.dumps(["win-1", valid_a]),
+        ]).encode("utf-8")
+        events, stats = drs.unpack_blob_v2_bytes(raw)
+        self.assertEqual([e["timestamp"] for e in events], [1000, 1500])
+        self.assertEqual(stats["parse_errors"], 2)
+
 
 class TestFunnelClassification(unittest.TestCase):
     def test_pre_wizard_session(self):
@@ -283,7 +298,7 @@ class TestPiiRedactionAndPlainEnglish(unittest.TestCase):
         ):
             self.assertIn(drs.normalise_validation_reason(msg), drs.VALIDATION_REASON_CODES)
 
-    def test_scrub_rrweb_events_scrubs_urls_dom_and_inputs_preserving_structure(self):
+    def test_scrub_rrweb_events_scrubs_urls_credentials_inputs_and_addresses(self):
         raw_events = [
             {
                 "type": 4,
@@ -291,7 +306,7 @@ class TestPiiRedactionAndPlainEnglish(unittest.TestCase):
                 "data": {
                     "width": 390,
                     "height": 844,
-                    "href": "https://icorrect.co.uk/pages/alice%40example.com?email=bob@example.com&utm_campaign=carol@example.com",
+                    "href": "https://user:secretpass@icorrect.co.uk/pages/alice%40example.com?email=bob@example.com&utm_campaign=carol@example.com",
                 },
             },
             {
@@ -307,14 +322,22 @@ class TestPiiRedactionAndPlainEnglish(unittest.TestCase):
                                 "id": 2,
                                 "tagName": "input",
                                 "attributes": {
-                                    "value": "alice@example.com",
+                                    "value": "Jane Example",
                                     "placeholder": "Call 07700 900123",
                                 },
                             },
                             {
+                                "type": 2,
+                                "id": 4,
+                                "tagName": "textarea",
+                                "childNodes": [
+                                    {"type": 3, "id": 5, "textContent": "Jane Example, 12 Baker Street, London"}
+                                ],
+                            },
+                            {
                                 "type": 3,
                                 "id": 3,
-                                "textContent": "Pickup from W1W 7BE or call 020 7946 0958 / +44 20 7946 0958 or email bob@example.com",
+                                "textContent": "Pickup from 12 Baker Street W1W 7BE or call 020 7946 0958 / +44 20 7946 0958 or email bob@example.com",
                             },
                         ],
                     },
@@ -327,14 +350,25 @@ class TestPiiRedactionAndPlainEnglish(unittest.TestCase):
                 "data": {
                     "source": 5,
                     "id": 2,
-                    "text": "07700 900123 SW1A 1AA",
+                    "text": "Jane Example 42 High Road",
                     "isChecked": False,
+                },
+            },
+            {
+                "type": 3,
+                "timestamp": 1250,
+                "data": {
+                    "source": 0,
+                    "texts": [{"id": 5, "value": "Jane Example 12 Baker Street"}],
                 },
             },
         ]
         scrubbed = drs.scrub_rrweb_events(raw_events)
         blob = json.dumps(scrubbed)
-        for leak in ("alice", "bob@example.com", "carol@example.com", "07700 900123", "7946", "W1W 7BE", "SW1A 1AA", "%40"):
+        for leak in (
+            "secretpass", "user:", "Jane Example", "12 Baker Street", "42 High Road",
+            "alice", "bob@example.com", "carol@example.com", "07700 900123", "7946", "W1W 7BE", "%40",
+        ):
             self.assertNotIn(leak, blob)
         # Verify structural keys remain intact
         self.assertEqual(scrubbed[0]["type"], 4)
@@ -439,6 +473,18 @@ class TestSafeErrorHandlingAndTransportFailures(unittest.TestCase):
         self.assertIn("SLACK_USER_TOKEN: invalid_auth", msg)
         for secret in ("xoxb-secret-first", "xoxb-secret-second", "xoxp-secret-third"):
             self.assertNotIn(secret, msg)
+
+    def test_slack_error_filter_rejects_token_shaped_strings_and_render_logs_fixed_codes(self):
+        self.assertEqual(drs._safe_slack_error_code("xoxb-123456-secret"), "api_error")
+        self.assertEqual(drs._safe_slack_error_code("invalid_auth"), "invalid_auth")
+        self.assertEqual(
+            drs._safe_render_error_code(RuntimeError("raw Playwright error with phx_secret_999")),
+            "render_failed",
+        )
+        self.assertEqual(
+            drs._safe_render_error_code(RuntimeError("PostHog replay request failed (HTTP 502)")),
+            "PostHog replay request failed (HTTP 502)",
+        )
 
 
 class TestSlackFormattingAndPrioritisation(unittest.TestCase):
@@ -549,11 +595,54 @@ class TestSlackFormattingAndPrioritisation(unittest.TestCase):
         self.assertNotIn("John Smith", serialised)
         self.assertNotIn("W1W 7BE", serialised)
         self.assertNotIn("deposit", serialised.lower())
-        self.assertIn("invalid_postcode", serialised)
+        self.assertNotIn("invalid_postcode", serialised)
+        self.assertIn("an invalid or incomplete postcode", serialised)
         self.assertIn("/pages/[redacted]", serialised)
         self.assertIn("Top drop-off step", serialised)
         self.assertIn("Concrete Next Action", serialised)
         self.assertIn("3 mobile, 2 desktop", serialised)
+
+    def test_top_drop_off_includes_pre_wizard_and_redacts_name_slugs(self):
+        sessions = [
+            {
+                "short_id": f"pre{i:05d}",
+                "focus_path": "/pages/jane-example",
+                "landing_path": "/pages/jane-example",
+                "device_type": "mobile",
+                "rage_clicks": 0,
+                "dead_clicks": 0,
+                "max_scroll_pct": 25,
+                "validation_failures": 0,
+                "validation_reasons": [],
+                "out_of_area_hits": 0,
+                "drop_off_step": "pre_wizard",
+                "reached_stages": [],
+            }
+            for i in range(24)
+        ] + [
+            {
+                "short_id": "price001",
+                "focus_path": "/collections/macbook-screen-repair-prices",
+                "landing_path": "/collections/macbook-screen-repair-prices",
+                "device_type": "desktop",
+                "rage_clicks": 0,
+                "dead_clicks": 0,
+                "max_scroll_pct": 75,
+                "validation_failures": 0,
+                "validation_reasons": [],
+                "out_of_area_hits": 0,
+                "drop_off_step": "price",
+                "reached_stages": ["device", "model", "fault", "price"],
+            }
+        ]
+        summary = drs.summarise_sessions(sessions)
+        self.assertEqual(summary["top_drop_off_step"], "pre_wizard")
+        self.assertEqual(summary["top_drop_off_count"], 24)
+        fallback, blocks = drs.build_slack_payload(days=1, summary=summary)
+        serialised = fallback + "\n" + json.dumps(blocks)
+        self.assertNotIn("jane-example", serialised.lower())
+        self.assertNotIn("jane", serialised.lower())
+        self.assertIn("Before starting the quote tool (24 sessions)", serialised)
 
     def test_commercial_path_priority_tiers(self):
         self.assertEqual(drs.path_priority_tier("/collections/macbook-screen-repair-prices"), 1)
@@ -575,6 +664,8 @@ class TestCroEventsAssetAndSnippet(unittest.TestCase):
         self.assertIn("defer", snippet)
         self.assertIn("data-template-name", snippet)
         self.assertIn("data-template-suffix", snippet)
+        self.assertNotIn("\u2014", snippet)
+        self.assertNotIn("\u2013", snippet)
         self.assertLess(len(snippet), 400)
 
     def test_cro_js_threshold_and_pii_allowlists_in_node(self):
@@ -655,8 +746,8 @@ const sandbox = {
     innerHeight: 844,
     location: {
       origin: 'https://icorrect.co.uk',
-      pathname: '/pages/alice%40example.com',
-      search: '?utm_source=google&utm_medium=07700900123&utm_campaign=alice%40example.com',
+      pathname: '/pages/jane-example',
+      search: '?utm_source=Jane-Example&utm_medium=cpc&utm_campaign=alice%40example.com',
     },
     posthog: {
       __loaded: true,
@@ -684,7 +775,21 @@ clickHandler({ target: fakeBtnBad });
 clickHandler({ target: fakePhone });
 clickHandler({ target: fakeWhatsapp });
 
-console.log(JSON.stringify({ captured, regOnce, reg, after1Pct, unobs1Pct, after35Pct, unobs35Pct }));
+// 4. Exercise before_send helper on SDK-enriched CRO + $$heatmap events
+const cleanedHeatmap = sandbox.window.__icorrectSanitisePostHogEvent({
+  event: '$$heatmap',
+  properties: {
+    $current_url: 'https://user:pass@icorrect.co.uk/pages/jane-example?email=alice@example.com',
+    $referrer: 'https://google.com/search?q=alice@example.com',
+    $pathname: '/pages/jane-example',
+    utm_source: 'Jane-Example',
+    $heatmap_data: {
+      'https://icorrect.co.uk/pages/jane-example?email=alice@example.com': [{ x: 1, y: 2 }],
+    },
+  },
+});
+
+console.log(JSON.stringify({ captured, regOnce, reg, after1Pct, unobs1Pct, after35Pct, unobs35Pct, cleanedHeatmap }));
 """
         proc = subprocess.run(
             ["node", "-e", harness, str(asset_path)],
@@ -695,19 +800,27 @@ console.log(JSON.stringify({ captured, regOnce, reg, after1Pct, unobs1Pct, after
         out = json.loads(proc.stdout)
         serialised = json.dumps(out)
 
-        # Zero PII or arbitrary unsafe strings anywhere
-        for forbidden in ("alice", "example.com", "07700900123", "7946", "john-smith"):
+        # Zero PII, names, credentials, or arbitrary unsafe strings anywhere
+        for forbidden in ("alice", "example.com", "jane-example", "jane", "07700900123", "7946", "john-smith", "user:pass"):
             self.assertNotIn(forbidden, serialised.lower())
 
-        # Safe UTM kept, unsafe UTMs omitted from register_once and cro_page_context
-        self.assertEqual(out["regOnce"][0].get("utm_source"), "google")
-        self.assertNotIn("utm_medium", out["regOnce"][0])
+        # Closed UTM allowlist keeps cpc, drops Jane-Example and alice@example.com
+        self.assertEqual(out["regOnce"][0].get("utm_medium"), "cpc")
+        self.assertNotIn("utm_source", out["regOnce"][0])
         self.assertNotIn("utm_campaign", out["regOnce"][0])
 
         ctx_ev = next(e for e in out["captured"] if e["name"] == "cro_page_context")
-        self.assertEqual(ctx_ev["props"]["page_path"], "/pages/[redacted]")
-        self.assertEqual(ctx_ev["props"].get("utm_source"), "google")
+        self.assertEqual(ctx_ev["props"]["page_path"], "/pages/[other]")
+        self.assertEqual(ctx_ev["props"].get("utm_medium"), "cpc")
+        self.assertNotIn("utm_source", ctx_ev["props"])
         self.assertNotIn("utm_campaign", ctx_ev["props"])
+
+        # Heatmap URL keys and SDK URL properties scrubbed cleanly
+        hm_props = out["cleanedHeatmap"]["properties"]
+        self.assertEqual(hm_props["$current_url"], "https://icorrect.co.uk/pages/[other]")
+        self.assertEqual(hm_props["$referrer"], "https://google.com")
+        self.assertNotIn("utm_source", hm_props)
+        self.assertEqual(list(hm_props["$heatmap_data"].keys()), ["https://icorrect.co.uk/pages/[other]"])
 
         # Section observer enforces intersectionRatio >= 0.35
         self.assertEqual(out["after1Pct"], 0)

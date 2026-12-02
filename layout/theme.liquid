@@ -426,18 +426,82 @@
         enable_heatmaps: true,
         capture_exceptions: true,
         before_send: function(event) {
-          if (!event || event.event !== '$exception') return event;
-
+          if (!event) return event;
           var properties = event.properties || {};
-          var values = JSON.stringify(properties.$exception_values || '');
-          var sources = JSON.stringify(properties.$exception_sources || '');
 
-          if (values.indexOf('_AutofillCallbackHandler') !== -1) return null;
-          if (values.indexOf('Script error.') !== -1 && sources === '[]') return null;
-          if (sources.indexOf('/cdn/shopifycloud/privacy-banner/') !== -1) return null;
-          if (sources.indexOf('/cdn/shopifycloud/storefront/assets/shop_events_listener') !== -1) return null;
-          if (sources.indexOf('/production-klarna-il-shopify-osm/') !== -1) return null;
-          if (sources.indexOf('/cdn/shopifycloud/storefront/assets/shopify_pay/') !== -1) return null;
+          if (event.event === '$exception') {
+            var values = JSON.stringify(properties.$exception_values || '');
+            var sources = JSON.stringify(properties.$exception_sources || '');
+
+            if (values.indexOf('_AutofillCallbackHandler') !== -1) return null;
+            if (values.indexOf('Script error.') !== -1 && sources === '[]') return null;
+            if (sources.indexOf('/cdn/shopifycloud/privacy-banner/') !== -1) return null;
+            if (sources.indexOf('/cdn/shopifycloud/storefront/assets/shop_events_listener') !== -1) return null;
+            if (sources.indexOf('/production-klarna-il-shopify-osm/') !== -1) return null;
+            if (sources.indexOf('/cdn/shopifycloud/storefront/assets/shopify_pay/') !== -1) return null;
+
+            return event;
+          }
+
+          if (
+            event.event === 'cro_page_context' ||
+            event.event === 'cro_cta_clicked' ||
+            event.event === 'section_viewed' ||
+            event.event === '$$heatmap'
+          ) {
+            if (typeof window.__icorrectSanitisePostHogEvent === 'function') {
+              return window.__icorrectSanitisePostHogEvent(event);
+            }
+            var cleanUrl = function(raw) {
+              if (!raw || typeof raw !== 'string') return '';
+              try {
+                var u = new URL(raw, window.location.origin);
+                if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+                var parts = (u.pathname || '/').split('/').filter(Boolean);
+                var safePath = '/';
+                if (parts.length > 0) {
+                  var head = parts[0].toLowerCase();
+                  if (head === 'collections' || head === 'pages' || head === 'products' || head === 'blogs') {
+                    safePath = '/' + head + '/[other]';
+                  } else if (head === 'cart' || head === 'search') {
+                    safePath = '/' + head;
+                  } else {
+                    safePath = '/[other]';
+                  }
+                }
+                return u.protocol + '//' + u.host + safePath;
+              } catch (e) {
+                return '';
+              }
+            };
+            ['$current_url', '$referrer', '$initial_current_url', '$initial_referrer'].forEach(function(k) {
+              if (properties[k]) properties[k] = cleanUrl(properties[k]);
+            });
+            if (properties.$pathname) {
+              try {
+                var parsedPath = cleanUrl(window.location.origin + properties.$pathname);
+                properties.$pathname = parsedPath ? new URL(parsedPath).pathname : '/';
+              } catch (e) {
+                properties.$pathname = '/';
+              }
+            }
+            ['utm_term', 'utm_content', '$initial_utm_source', '$initial_utm_medium', '$initial_utm_campaign', '$initial_utm_term', '$initial_utm_content'].forEach(function(k) {
+              if (k in properties) delete properties[k];
+            });
+            if (event.event === '$$heatmap' && properties.$heatmap_data && typeof properties.$heatmap_data === 'object') {
+              var nextMap = {};
+              Object.keys(properties.$heatmap_data).forEach(function(urlKey) {
+                var ck = cleanUrl(urlKey) || (window.location.origin + '/[other]');
+                var bucket = properties.$heatmap_data[urlKey];
+                if (Array.isArray(bucket)) {
+                  nextMap[ck] = (nextMap[ck] || []).concat(bucket);
+                } else if (!nextMap[ck]) {
+                  nextMap[ck] = bucket;
+                }
+              });
+              properties.$heatmap_data = nextMap;
+            }
+          }
 
           return event;
         },

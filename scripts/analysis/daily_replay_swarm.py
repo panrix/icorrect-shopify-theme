@@ -85,6 +85,14 @@ VALIDATION_REASON_CODES = (
     "other_validation",
 )
 
+VALIDATION_REASON_PLAIN_ENGLISH = {
+    "out_of_area": "address outside the London courier area",
+    "invalid_postcode": "an invalid or incomplete postcode",
+    "slot_unavailable": "an unavailable appointment slot",
+    "missing_required_field": "a missing required booking field",
+    "other_validation": "a booking form validation error",
+}
+
 PRICE_EVENTS = frozenset({
     "wizard_resolution",
     "wizard_service_selected",
@@ -104,20 +112,73 @@ ENCODED_EMAIL_RE = re.compile(
     re.IGNORECASE,
 )
 UK_POSTCODE_RE = re.compile(
-    r"\b([A-Za-z]{1,2}\d[A-Za-z\d]?\s*\d[A-Za-z]{2})\b"
+    r"\b([A-Za-z]{1,2}\d[A-Za-z\d]?[\s._-]*\d[A-Za-z]{2})\b"
 )
 COMPACT_UK_POSTCODE_RE = re.compile(r"^[A-Za-z]{1,2}\d[A-Za-z\d]?\d[A-Za-z]{2}$")
 PHONE_RE = re.compile(
     r"(?<!\w)(?:\+44[\s.-]?(?:\(0\)[\s.-]?)?|0)(?:7\d{3}|[1238]\d{1,3})[\s.-]?\d{3,4}[\s.-]?\d{3,4}(?!\w)"
 )
 RAW_LONG_DIGITS_RE = re.compile(r"(?<!\w)(?:\+\d{1,3}[\s.-]?)?(?:\d[\s.-]?){10,13}(?!\w)")
+STREET_ADDRESS_RE = re.compile(
+    r"\b\d{1,4}[A-Za-z]?\s+[A-Za-z][A-Za-z'.-]{1,24}(?:\s+[A-Za-z][A-Za-z'.-]{1,24}){0,2}\s+"
+    r"(?:Street|St|Road|Rd|Avenue|Ave|Lane|Ln|Drive|Dr|Close|Cl|Way|Place|Pl|Court|Ct|"
+    r"Gardens|Gdns|Terrace|Square|Sq|Crescent|Cres|Mews|Walk|Row|Hill|Park|Grove)\b",
+    re.IGNORECASE,
+)
+URL_CREDS_RE = re.compile(r"(https?://)([^/\s@]+)@", re.IGNORECASE)
 MAILTO_RE = re.compile(r"mailto:[^\s\"'<>]+", re.IGNORECASE)
 TEL_RE = re.compile(r"tel:[^\s\"'<>]+", re.IGNORECASE)
 EM_EN_DASH_RE = re.compile(r"[\u2014\u2013]")
-SAFE_SEGMENT_RE = re.compile(r"^[A-Za-z0-9._-]+$")
-SLACK_ERR_CODE_RE = re.compile(r"^[a-z0-9_.-]{1,64}$")
+SAFE_SEGMENT_RE = re.compile(r"^[a-z0-9-]+$")
+MODEL_CODE_RE = re.compile(r"^a\d{4}$")
+CHIP_GEN_RE = re.compile(r"^m[1-9]$")
+YEAR_TOKEN_RE = re.compile(r"^20[12]\d$")
 SAFE_PUBLIC_PREFIXES = frozenset({"collections", "pages", "products", "blogs", "cart", "search"})
 SENSITIVE_PATH_PREFIXES = frozenset({"account", "orders", "checkouts", "customers"})
+STOREFRONT_SLUG_TOKENS = frozenset({
+    "macbook", "air", "pro", "iphone", "ipad", "mini", "apple", "watch", "imac",
+    "ultra", "se", "plus", "max", "xr", "xs", "inch", "screen", "display", "lcd",
+    "oled", "battery", "charging", "port", "logic", "board", "liquid", "water",
+    "damage", "keyboard", "trackpad", "speaker", "camera", "glass", "back",
+    "housing", "hinge", "no", "power", "not", "turning", "on", "repair", "repairs",
+    "replacement", "price", "prices", "pricing", "cost", "service", "services",
+    "diagnostic", "diagnostics", "advanced", "london", "fitzrovia", "uk", "mail",
+    "in", "courier", "walk", "book", "booking", "quote", "contact", "about", "us",
+    "faq", "faqs", "warranty", "reviews", "how", "it", "works", "terms", "privacy",
+    "policy", "shipping", "returns", "business", "education", "bulk", "data",
+    "recovery", "upgrade", "ssd", "ram", "flexgate", "dustgate", "backlight",
+    "touch", "bar", "id", "face", "usb", "c", "hdmi", "audio", "mic", "microphone",
+    "fan", "thermal", "overheating", "slow", "boot", "stuck", "logo", "black",
+    "cracked", "broken", "smashed", "dead", "swollen", "drain", "draining",
+    "series", "gen", "generation", "all", "for", "and", "or", "the", "to", "of",
+    "with", "your", "my", "a", "model", "models", "finder", "check", "status",
+    "track", "help", "support", "blog", "blogs", "news", "guides", "guide", "case",
+    "studies", "study",
+    "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17",
+    "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th",
+})
+KNOWN_SLACK_ERROR_CODES = frozenset({
+    "invalid_auth",
+    "not_authed",
+    "account_inactive",
+    "token_revoked",
+    "token_expired",
+    "missing_scope",
+    "channel_not_found",
+    "not_in_channel",
+    "is_archived",
+    "msg_too_long",
+    "no_text",
+    "rate_limited",
+    "ratelimited",
+    "cant_post_to_channel",
+    "restricted_action",
+    "invalid_blocks",
+    "invalid_blocks_format",
+    "internal_error",
+    "fatal_error",
+    "service_unavailable",
+})
 
 
 def load_env_file(path):
@@ -220,11 +281,31 @@ def _segment_has_pii(seg):
     return False
 
 
+def _is_known_storefront_slug(decoded_seg):
+    low = str(decoded_seg or "").strip().lower()
+    if not low or len(low) > 80:
+        return False
+    if _segment_has_pii(low) or not SAFE_SEGMENT_RE.match(low):
+        return False
+    parts = [p for p in low.split("-") if p]
+    if not parts or len(parts) > 10:
+        return False
+    for tok in parts:
+        if (
+            tok not in STOREFRONT_SLUG_TOKENS
+            and not MODEL_CODE_RE.match(tok)
+            and not CHIP_GEN_RE.match(tok)
+            and not YEAR_TOKEN_RE.match(tok)
+        ):
+            return False
+    return True
+
+
 def normalise_path(path):
     """
-    URL-decode path segments before PII-checking and map paths strictly to safe
-    path prefixes, redacting any segment containing @, email, phone, postcode,
-    >= 6 digits, or unsafe characters.
+    URL-decode path segments before PII-checking and map paths strictly to
+    approved storefront routes and prefixes, redacting PII segments and
+    collapsing unknown slugs to [other] so names never leak into reports.
     """
     if not path:
         return "/"
@@ -240,32 +321,25 @@ def normalise_path(path):
     if first_decoded in SENSITIVE_PATH_PREFIXES:
         return f"/{first_decoded}/[redacted]" if len(raw_parts) > 1 else f"/{first_decoded}"
 
-    safe_parts = []
-    redacted_any = False
-    for raw_seg in raw_parts:
+    if first_decoded not in SAFE_PUBLIC_PREFIXES:
+        return "/[redacted]" if any(_segment_has_pii(safe_unquote(s)) for s in raw_parts) else "/[other]"
+
+    if first_decoded in ("cart", "search"):
+        return f"/{first_decoded}"
+
+    if len(raw_parts) == 1:
+        return f"/{first_decoded}"
+
+    safe_parts = [first_decoded]
+    for raw_seg in raw_parts[1:]:
         decoded = safe_unquote(raw_seg).strip()
         if not decoded:
             continue
-        if (
-            "/" in decoded
-            or _segment_has_pii(decoded)
-            or not SAFE_SEGMENT_RE.match(decoded)
-        ):
-            safe_parts.append("[redacted]")
-            redacted_any = True
-        else:
-            safe_parts.append(decoded)
-
-    if not safe_parts:
-        return "/"
-
-    if redacted_any:
-        if first_decoded in SAFE_PUBLIC_PREFIXES and safe_parts[0].lower() == first_decoded:
+        if "/" in decoded or _segment_has_pii(decoded):
             return f"/{first_decoded}/[redacted]"
-        return "/[redacted]"
-
-    if first_decoded not in SAFE_PUBLIC_PREFIXES:
-        return "/[redacted]"
+        if not _is_known_storefront_slug(decoded):
+            return f"/{first_decoded}/[other]"
+        safe_parts.append(decoded.lower())
 
     return "/" + "/".join(safe_parts)
 
@@ -279,7 +353,7 @@ def path_priority_tier(path):
         return 2
     if p in ("/pages/prices", "/"):
         return 3
-    if p.startswith(("/collections/", "/pages/", "/products/")) and "[redacted]" not in p:
+    if p.startswith(("/collections/", "/pages/", "/products/")) and "[redacted]" not in p and "[other]" not in p:
         return 4
     return 5
 
@@ -295,7 +369,7 @@ def friendly_page_name(path):
         return "Cart"
     if p == "/search":
         return "Search"
-    if "[redacted]" in p:
+    if "[redacted]" in p or "[other]" in p:
         if p.startswith("/account"):
             return "Account Page"
         if p.startswith("/orders"):
@@ -519,8 +593,10 @@ def unpack_blob_v2_bytes(raw_bytes):
             except Exception:
                 parse_errors += 1
                 continue
-            if isinstance(ev, dict) and "type" in ev and "timestamp" in ev:
+            if _is_valid_rrweb_event(ev):
                 windows.setdefault(wid, []).append(ev)
+            else:
+                parse_errors += 1
 
     if not windows:
         return [], {"window_count": 0, "parse_errors": parse_errors, "clicks": 0, "max_scroll_y": 0}
@@ -557,6 +633,18 @@ def unpack_blob_v2_bytes(raw_bytes):
     return main_events, stats
 
 
+def _is_valid_rrweb_event(ev):
+    if not isinstance(ev, dict):
+        return False
+    ev_type = ev.get("type")
+    ts = ev.get("timestamp")
+    if isinstance(ev_type, bool) or not isinstance(ev_type, int):
+        return False
+    if isinstance(ts, bool) or not isinstance(ts, (int, float)):
+        return False
+    return True
+
+
 RRWEB_SKIP_TEXT_KEYS = frozenset({
     "tagName",
     "xmlns",
@@ -571,24 +659,41 @@ RRWEB_SKIP_TEXT_KEYS = frozenset({
 })
 
 RRWEB_URL_KEYS = frozenset({"href", "url", "currentUrl"})
+RRWEB_INPUT_TAGS = frozenset({"input", "textarea"})
+RRWEB_SENSITIVE_ATTR_KEYS = frozenset({"value", "data-email", "data-phone", "data-postcode", "data-address", "data-name"})
 
 
 def scrub_rrweb_text(text):
-    """Scrub emails (raw or URL-encoded), UK postcodes, and UK phone numbers from rrweb text/values."""
+    """Scrub URL credentials, emails, UK postcodes, UK phones, and street addresses from rrweb text."""
     if not text:
         return ""
     cleaned = str(text)
+    cleaned = URL_CREDS_RE.sub(r"\1", cleaned)
     cleaned = MAILTO_RE.sub("mailto:[email redacted]", cleaned)
     cleaned = TEL_RE.sub("tel:[phone redacted]", cleaned)
     cleaned = ENCODED_EMAIL_RE.sub("[email redacted]", cleaned)
     cleaned = EMAIL_RE.sub("[email redacted]", cleaned)
     cleaned = UK_POSTCODE_RE.sub("[postcode redacted]", cleaned)
     cleaned = PHONE_RE.sub("[phone redacted]", cleaned)
+    cleaned = STREET_ADDRESS_RE.sub("[address redacted]", cleaned)
     return cleaned
 
 
+def _strip_netloc_credentials(parts):
+    host = parts.hostname or ""
+    if not host:
+        return ""
+    if ":" in host and not host.startswith("["):
+        host = f"[{host}]"
+    try:
+        port = parts.port
+    except ValueError:
+        port = None
+    return f"{host}:{port}" if port is not None else host
+
+
 def scrub_rrweb_url(raw_url, strip_query=False):
-    """Scrub PII from URLs inside rrweb events while preserving safe asset/page structure."""
+    """Scrub URL credentials and PII from URLs inside rrweb events while preserving safe assets."""
     if not raw_url:
         return ""
     val = str(raw_url).strip()
@@ -602,13 +707,15 @@ def scrub_rrweb_url(raw_url, strip_query=False):
     except Exception:
         return scrub_rrweb_text(val)
 
+    clean_netloc = _strip_netloc_credentials(parts)
+
     if strip_query:
         clean_path = normalise_path(parts.path) if parts.path else "/"
-        if parts.scheme and parts.netloc:
-            return urllib.parse.urlunsplit((parts.scheme, parts.netloc, clean_path, "", ""))
+        if parts.scheme and clean_netloc:
+            return urllib.parse.urlunsplit((parts.scheme, clean_netloc, clean_path, "", ""))
         return clean_path
 
-    # Preserve non-PII asset URLs (e.g. Shopify CDN ?v=...) while redacting PII segments/params
+    # Preserve non-PII asset URLs (e.g. Shopify CDN ?v=...) while stripping credentials & PII
     path_segs = parts.path.split("/") if parts.path else []
     clean_segs = []
     for seg in path_segs:
@@ -634,7 +741,8 @@ def scrub_rrweb_url(raw_url, strip_query=False):
                 or EMAIL_RE.search(v_dec)
                 or UK_POSTCODE_RE.search(v_dec)
                 or PHONE_RE.search(v_dec)
-                or any(tok in k_dec.lower() for tok in ("email", "phone", "postcode", "name", "address"))
+                or STREET_ADDRESS_RE.search(v_dec)
+                or any(tok in k_dec.lower() for tok in ("email", "phone", "postcode", "name", "address", "user", "pass", "token"))
             ):
                 safe_pairs.append((k, "[redacted]"))
             else:
@@ -649,31 +757,57 @@ def scrub_rrweb_url(raw_url, strip_query=False):
         else:
             clean_frag = scrub_rrweb_text(parts.fragment)
 
-    return urllib.parse.urlunsplit((parts.scheme, parts.netloc, clean_path, clean_query, clean_frag))
+    return urllib.parse.urlunsplit((parts.scheme, clean_netloc, clean_path, clean_query, clean_frag))
 
 
-def _scrub_rrweb_value(obj, parent_key=None, event_type=None):
+def _scrub_rrweb_value(obj, parent_key=None, event_type=None, in_input=False):
     if isinstance(obj, str):
+        if in_input and parent_key in ("textContent", "value", "text"):
+            return "[input redacted]" if obj.strip() else ""
+        if parent_key in RRWEB_SENSITIVE_ATTR_KEYS:
+            return "[input redacted]" if obj.strip() else ""
         if parent_key in RRWEB_URL_KEYS:
             return scrub_rrweb_url(obj, strip_query=(event_type == 4 and parent_key == "href"))
         if parent_key in RRWEB_SKIP_TEXT_KEYS:
             return obj
         return scrub_rrweb_text(obj)
     if isinstance(obj, list):
-        return [_scrub_rrweb_value(item, parent_key=parent_key, event_type=event_type) for item in obj]
+        return [
+            _scrub_rrweb_value(item, parent_key=parent_key, event_type=event_type, in_input=in_input)
+            for item in obj
+        ]
     if isinstance(obj, dict):
-        return {
-            k: _scrub_rrweb_value(v, parent_key=k, event_type=event_type)
-            for k, v in obj.items()
-        }
+        tag_name = str(obj.get("tagName") or "").lower()
+        next_in_input = in_input or (tag_name in RRWEB_INPUT_TAGS)
+        # IncrementalSnapshot Input (type 3, source 5) always masks user-typed text
+        if event_type == 3 and obj.get("source") == 5:
+            next_in_input = True
+        out = {}
+        for k, v in obj.items():
+            # Attribute mutation entries ({id, attributes: {value: ...}}) always mask value
+            if k == "text" and event_type == 3 and obj.get("source") == 5 and isinstance(v, str):
+                out[k] = "[input redacted]" if v.strip() else ""
+            elif k == "texts" and event_type == 3 and obj.get("source") == 0 and isinstance(v, list):
+                masked_texts = []
+                for entry in v:
+                    if isinstance(entry, dict) and isinstance(entry.get("value"), str):
+                        item_copy = dict(entry)
+                        item_copy["value"] = "[text redacted]" if item_copy["value"].strip() else ""
+                        masked_texts.append(item_copy)
+                    else:
+                        masked_texts.append(_scrub_rrweb_value(entry, parent_key=k, event_type=event_type, in_input=next_in_input))
+                out[k] = masked_texts
+            else:
+                out[k] = _scrub_rrweb_value(v, parent_key=k, event_type=event_type, in_input=next_in_input)
+        return out
     return obj
 
 
 def scrub_rrweb_events(events):
     """
-    Recursively scrub emails, UK postcodes, and UK phone numbers from rrweb
-    text, input value, attribute, and URL fields before writing events.json or
-    rendering replay HTML, keeping all structural keys intact.
+    Recursively mask user inputs, strip URL credentials, and scrub emails,
+    UK postcodes, UK phone numbers, and street addresses from rrweb events
+    before writing events.json or rendering replay HTML, keeping structural keys intact.
     """
     scrubbed = []
     for ev in events or []:
@@ -1049,16 +1183,13 @@ def summarise_sessions(sessions):
         elif drop == "pre_wizard":
             pre_wizard_count += 1
 
+    all_drops = {**drop_counts, "pre_wizard": pre_wizard_count}
     top_drop_step = None
     top_drop_count = 0
-    for stage in ("price", "fault", "model", "device"):
-        if drop_counts[stage] > top_drop_count:
+    for stage in ("price", "fault", "model", "device", "pre_wizard"):
+        if all_drops[stage] > top_drop_count:
             top_drop_step = stage
-            top_drop_count = drop_counts[stage]
-
-    if top_drop_step is None and pre_wizard_count > 0:
-        top_drop_step = "pre_wizard"
-        top_drop_count = pre_wizard_count
+            top_drop_count = all_drops[stage]
 
     patterns = []
 
@@ -1140,7 +1271,11 @@ def summarise_sessions(sessions):
             for r in s.get("validation_reasons", []):
                 code = normalise_validation_reason(r)
                 reasons[code] = reasons.get(code, 0) + 1
-        top_reason = max(reasons.keys(), key=lambda k: reasons[k]) if reasons else "missing_required_field"
+        top_reason_code = max(reasons.keys(), key=lambda k: reasons[k]) if reasons else "missing_required_field"
+        top_reason_plain = VALIDATION_REASON_PLAIN_ENGLISH.get(
+            top_reason_code,
+            "a booking form validation error",
+        )
         patterns.append({
             "key": "booking_validation",
             "severity": len(val_sessions) * 40,
@@ -1148,10 +1283,10 @@ def summarise_sessions(sessions):
             "title": "Booking form validation blocked ready-to-book visitors",
             "detail": (
                 f"{_plural(len(val_sessions), 'session')} ({_dev_split(val_sessions)}) hit booking validation failures "
-                f"(most common reason: {top_reason}) on {friendly_page_name(pg)} ({pg})."
+                f"(most common reason: {top_reason_plain}) on {friendly_page_name(pg)} ({pg})."
             ),
             "next_action": (
-                f"Clarify inline field guidance for '{top_reason}' before the Book button so high-intent "
+                f"Clarify inline field guidance for {top_reason_plain} before the Book button so high-intent "
                 "users can complete checkout on the first attempt."
             ),
         })
@@ -1368,7 +1503,7 @@ def build_slack_payload(days, summary, rendered_sessions=None):
 
 def _safe_slack_error_code(raw_err):
     val = str(raw_err or "").strip().lower()
-    if SLACK_ERR_CODE_RE.match(val):
+    if val in KNOWN_SLACK_ERROR_CODES:
         return val
     return "api_error"
 
@@ -1513,7 +1648,7 @@ def render_rrweb_session(events, out_dir, short_id, max_mp4_seconds=45):
     """
     from playwright.sync_api import sync_playwright
 
-    clean = [e for e in events if isinstance(e.get("type"), int) and 0 <= e["type"] <= 5]
+    clean = [e for e in events if _is_valid_rrweb_event(e) and 0 <= e["type"] <= 5]
     has_full_snapshot = any(e.get("type") == 2 for e in clean)
     if len(clean) < 2 or not has_full_snapshot:
         raise RuntimeError("Recording does not contain a renderable FullSnapshot")
@@ -1636,6 +1771,28 @@ def render_rrweb_session(events, out_dir, short_id, max_mp4_seconds=45):
     }
 
 
+FIXED_RENDER_ERRORS = frozenset({
+    "PostHog replay request failed (transport_error)",
+    "PostHog replay response parse failed",
+    "Recording does not contain a renderable FullSnapshot",
+    "rrweb Replayer init failed",
+})
+
+
+def _safe_render_error_code(exc):
+    """Map renderer exceptions to fixed codes so raw exception text never leaks to stderr."""
+    msg = str(exc)
+    if msg in FIXED_RENDER_ERRORS:
+        return msg
+    if re.match(r"^PostHog replay request failed \(HTTP \d{3}\)$", msg):
+        return msg
+    if isinstance(exc, ImportError):
+        return "renderer_dependency_missing"
+    if isinstance(exc, TimeoutError):
+        return "render_timeout"
+    return "render_failed"
+
+
 def render_top_sessions(ph, sessions, render_top, output_dir):
     """Render up to render_top highest-friction sessions that have valid blob_v2 snapshots."""
     if render_top <= 0:
@@ -1666,7 +1823,7 @@ def render_top_sessions(ph, sessions, render_top, output_dir):
             })
         except Exception as exc:
             sys.stderr.write(
-                f"[render] skipped session {short_id}: {sanitise_plain_english(str(exc))}\n"
+                f"[render] skipped session {short_id}: {_safe_render_error_code(exc)}\n"
             )
     return rendered
 
