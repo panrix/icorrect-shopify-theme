@@ -104,7 +104,6 @@ PRICE_EVENTS = frozenset({
     "wizard_out_of_area",
     "wizard_slot_selected",
     "book_now_validation_failed",
-    "email_quote_clicked",
 })
 
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
@@ -825,15 +824,83 @@ def _is_approved_class_token(tok):
     return tok in RRWEB_ALLOWED_CLASSES
 
 
+RRWEB_ALLOWED_CSS_PROPS = frozenset({
+    "display", "visibility", "opacity", "position", "top", "right", "bottom",
+    "left", "width", "height", "min-width", "max-width", "min-height",
+    "max-height", "margin", "margin-top", "margin-right", "margin-bottom",
+    "margin-left", "padding", "padding-top", "padding-right", "padding-bottom",
+    "padding-left", "color", "background-color", "border", "border-color",
+    "border-width", "border-style", "border-radius", "font-size", "font-weight",
+    "line-height", "text-align", "z-index", "overflow", "overflow-x",
+    "overflow-y", "flex", "flex-direction", "justify-content", "align-items",
+    "gap", "box-sizing", "pointer-events", "cursor",
+})
+RRWEB_SAFE_CSS_KEYWORDS = frozenset({
+    "none", "block", "inline", "inline-block", "flex", "inline-flex", "grid",
+    "hidden", "visible", "scroll", "auto", "relative", "absolute", "fixed",
+    "sticky", "static", "inherit", "initial", "unset", "center", "left",
+    "right", "top", "bottom", "bold", "normal", "solid", "dashed", "dotted",
+    "transparent", "currentcolor", "red", "blue", "green", "black", "white",
+    "gray", "grey", "row", "column", "wrap", "nowrap", "space-between",
+    "space-around", "stretch", "flex-start", "flex-end", "border-box",
+    "content-box", "pointer", "default", "!important",
+})
+RRWEB_SAFE_CSS_ATOM_RE = re.compile(
+    r"^(?:#[0-9a-f]{3,8}|-?\d+(?:\.\d+)?(?:px|rem|em|vh|vw|%|s|ms)?|rgba?\([0-9.,\s%]+\))$",
+    re.IGNORECASE,
+)
+
+
+def _is_safe_css_value(raw_val):
+    val = str(raw_val or "").strip()
+    if not val or len(val) > 120:
+        return False
+    if "--" in val or "url(" in val.lower() or "attr(" in val.lower() or '"' in val or "'" in val:
+        return False
+    # Allow rgb()/rgba() as single token by normalizing inner spaces
+    collapsed = re.sub(r"\(\s*([^()]+?)\s*\)", lambda m: "(" + re.sub(r"\s+", "", m.group(1)) + ")", val)
+    tokens = collapsed.split()
+    if not tokens:
+        return False
+    for tok in tokens:
+        low = tok.lower()
+        if low in RRWEB_SAFE_CSS_KEYWORDS or RRWEB_SAFE_CSS_ATOM_RE.match(tok):
+            continue
+        return False
+    return True
+
+
+def _scrub_rrweb_inline_style(style_text):
+    """Rebuild inline style strictly from allowlisted visual CSS properties and safe values."""
+    if not style_text:
+        return ""
+    cleaned = RRWEB_CSS_COMMENT_RE.sub("", str(style_text))
+    safe_decls = []
+    for decl in cleaned.split(";"):
+        if ":" not in decl:
+            continue
+        prop, val = decl.split(":", 1)
+        prop_name = prop.strip().lower()
+        val_clean = val.strip()
+        if prop_name in RRWEB_ALLOWED_CSS_PROPS and _is_safe_css_value(val_clean):
+            safe_decls.append(f"{prop_name}: {val_clean}")
+    return "; ".join(safe_decls) + (";" if safe_decls else "")
+
+
 def _scrub_rrweb_css(css_text):
-    """Sanitize inline style or <style> CSS: strip comments, @import, embedded url(...), and free-text CSS strings."""
+    """Sanitize <style> blocks by rebuilding every rule body from allowlisted visual CSS declarations."""
     if not css_text:
         return ""
     cleaned = RRWEB_CSS_COMMENT_RE.sub("", str(css_text))
     cleaned = RRWEB_CSS_IMPORT_RE.sub("", cleaned)
-    cleaned = RRWEB_CSS_URL_RE.sub("url()", cleaned)
-    cleaned = RRWEB_CSS_QUOTED_STR_RE.sub('""', cleaned)
-    return scrub_rrweb_text(cleaned)
+    cleaned = RRWEB_CSS_URL_RE.sub("", cleaned)
+    cleaned = RRWEB_CSS_QUOTED_STR_RE.sub("", cleaned)
+    # Scrub declarations inside `{ ... }` rule bodies via the strict declaration allowlist
+    def _scrub_block(match):
+        body = _scrub_rrweb_inline_style(match.group(1))
+        return "{ " + body + " }" if body else "{}"
+
+    return re.sub(r"\{([^{}]*)\}", _scrub_block, cleaned)
 
 
 def _scrub_rrweb_attributes(attrs):
@@ -857,7 +924,9 @@ def _scrub_rrweb_attributes(attrs):
         if k in ("href", "src"):
             clean_attrs[k] = scrub_rrweb_url(v, strip_query=False)
         elif k == "style":
-            clean_attrs[k] = _scrub_rrweb_css(v)
+            safe_style = _scrub_rrweb_inline_style(v)
+            if safe_style:
+                clean_attrs[k] = safe_style
         elif k == "id":
             if v.strip().lower() in RRWEB_ALLOWED_DOM_IDS:
                 clean_attrs[k] = v.strip()
@@ -1140,12 +1209,10 @@ def classify_funnel_progress(events_list):
             elif action in LEAD_CONVERSION_ACTIONS:
                 reached_device += 1
                 lead_actions += 1
-        elif ev_name in ("wizard_resolution", "wizard_resolution_abandoned", "wizard_postcode_entered"):
+        elif ev_name in ("wizard_resolution", "wizard_resolution_abandoned", "wizard_postcode_entered", "email_quote_clicked"):
             reached_fault += 1
         elif ev_name in PRICE_EVENTS:
             reached_price += 1
-            if ev_name == "email_quote_clicked":
-                lead_actions += 1
         elif ev_name == "wizard_step":
             step_str = str(step_val).strip().lower() if step_val is not None else ""
             if step_str in ("price", "quote"):
@@ -1203,6 +1270,29 @@ def score_session_friction(session):
     return score
 
 
+def _safe_hogql_int(val):
+    """Convert a HogQL numeric cell safely without echoing malformed upstream values in exceptions."""
+    if val is None:
+        return 0
+    if isinstance(val, bool):
+        return int(val)
+    if isinstance(val, int) and -10**12 <= val <= 10**12:
+        return val
+    if isinstance(val, float) and math.isfinite(val) and -10**12 <= val <= 10**12:
+        return int(val)
+    if isinstance(val, str):
+        s = val.strip()
+        if re.match(r"^-?\d{1,12}$", s):
+            return int(s)
+    raise RuntimeError("PostHog HogQL row parse failed")
+
+
+def _unpack_hogql_session_row(row):
+    if not isinstance(row, (list, tuple)) or len(row) != 21:
+        raise RuntimeError("PostHog HogQL row parse failed")
+    return row
+
+
 def query_recent_sessions(ph, days=1, max_sessions=25):
     """
     Query recent non-internal sessions (duration >= 10s), prioritising key
@@ -1248,7 +1338,7 @@ def query_recent_sessions(ph, days=1, max_sessions=25):
         )
       ) AS reached_model,
       countIf(
-        event IN ('wizard_resolution', 'wizard_resolution_abandoned', 'wizard_postcode_entered')
+        event IN ('wizard_resolution', 'wizard_resolution_abandoned', 'wizard_postcode_entered', 'email_quote_clicked')
         OR (
           event = 'wizard_step'
           AND lower(coalesce(toString(properties.step), '')) IN ('3', '3.0', '4', '4.0', 'fault', 'issue', 'resolution')
@@ -1258,8 +1348,7 @@ def query_recent_sessions(ph, days=1, max_sessions=25):
         event IN (
           'wizard_service_selected', 'wizard_courier_quoted',
           'wizard_mailin_confirmed', 'wizard_out_of_area',
-          'wizard_slot_selected', 'book_now_validation_failed',
-          'email_quote_clicked'
+          'wizard_slot_selected', 'book_now_validation_failed'
         )
         OR (
           event = 'wizard_step'
@@ -1282,11 +1371,8 @@ def query_recent_sessions(ph, days=1, max_sessions=25):
         )
       ) AS reached_book,
       countIf(
-        event = 'email_quote_clicked'
-        OR (
-          event = 'wizard_conversion'
-          AND lower(coalesce(toString(properties.action), '')) IN ('email_quote', 'question_submit', 'contact_submit')
-        )
+        event = 'wizard_conversion'
+        AND lower(coalesce(toString(properties.action), '')) IN ('email_quote', 'question_submit', 'contact_submit')
       ) AS lead_actions,
       countIf(event = 'wizard_out_of_area') > 0 AS has_out_of_area,
       countIf(event = '$rageclick') > 0 AS has_rage_click,
@@ -1353,7 +1439,23 @@ def query_recent_sessions(ph, days=1, max_sessions=25):
             has_rage_click,
             has_validation_fail,
             raw_validation_reasons,
-        ) = row
+        ) = _unpack_hogql_session_row(row)
+
+        if not isinstance(sid, str) or not sid.strip():
+            raise RuntimeError("PostHog HogQL row parse failed")
+
+        dur_i = _safe_hogql_int(dur_s)
+        rage_i = _safe_hogql_int(rage_clicks)
+        dead_i = _safe_hogql_int(dead_clicks)
+        scroll_i = _safe_hogql_int(max_scroll_pct)
+        val_fail_i = _safe_hogql_int(validation_failures)
+        ooa_i = _safe_hogql_int(out_of_area_hits)
+        r_dev_i = _safe_hogql_int(reached_device)
+        r_mod_i = _safe_hogql_int(reached_model)
+        r_flt_i = _safe_hogql_int(reached_fault)
+        r_prc_i = _safe_hogql_int(reached_price)
+        r_bok_i = _safe_hogql_int(reached_book)
+        lead_i = _safe_hogql_int(lead_actions)
 
         landing = normalise_path(landing_path)
         paths = [normalise_path(p) for p in (visited_paths or []) if p]
@@ -1370,31 +1472,31 @@ def query_recent_sessions(ph, days=1, max_sessions=25):
         ]
 
         funnel = classify_funnel_from_counts(
-            reached_device=reached_device,
-            reached_model=reached_model,
-            reached_fault=reached_fault,
-            reached_price=reached_price,
-            reached_book=reached_book,
-            lead_actions=lead_actions,
+            reached_device=r_dev_i,
+            reached_model=r_mod_i,
+            reached_fault=r_flt_i,
+            reached_price=r_prc_i,
+            reached_book=r_bok_i,
+            lead_actions=lead_i,
         )
         sess = {
             "session_id": str(sid),
             "short_id": hashlib.sha256(str(sid).encode("utf-8")).hexdigest()[:12],
             "first_ts": str(first_ts),
-            "duration_s": int(dur_s or 0),
+            "duration_s": dur_i,
             "landing_path": landing,
             "focus_path": focus_path,
             "priority_tier": best_tier,
             "device_type": normalise_device_type(dev_type),
-            "rage_clicks": int(rage_clicks or 0),
-            "dead_clicks": int(dead_clicks or 0),
-            "max_scroll_pct": int(max_scroll_pct or 0),
-            "validation_failures": int(validation_failures or 0),
+            "rage_clicks": rage_i,
+            "dead_clicks": dead_i,
+            "max_scroll_pct": scroll_i,
+            "validation_failures": val_fail_i,
             "validation_reasons": val_reasons,
-            "out_of_area_hits": int(out_of_area_hits or 0),
-            "has_out_of_area": bool(has_out_of_area) or int(out_of_area_hits or 0) > 0,
-            "has_rage_click": bool(has_rage_click) or int(rage_clicks or 0) > 0,
-            "has_validation_fail": bool(has_validation_fail) or int(validation_failures or 0) > 0,
+            "out_of_area_hits": ooa_i,
+            "has_out_of_area": bool(has_out_of_area) or ooa_i > 0,
+            "has_rage_click": bool(has_rage_click) or rage_i > 0,
+            "has_validation_fail": bool(has_validation_fail) or val_fail_i > 0,
             **funnel,
         }
         sess["friction_score"] = score_session_friction(sess)
@@ -2063,7 +2165,7 @@ def _safe_render_error_code(exc):
     return "render_failed"
 
 
-def render_top_sessions(ph, sessions, render_top, output_dir):
+def render_top_sessions(ph, sessions, render_top, output_dir, failed_out=None):
     """Render up to render_top highest-friction sessions that have valid blob_v2 snapshots."""
     if render_top <= 0:
         return []
@@ -2092,8 +2194,11 @@ def render_top_sessions(ph, sessions, render_top, output_dir):
                 **artifact,
             })
         except Exception as exc:
+            err_code = _safe_render_error_code(exc)
+            if isinstance(failed_out, list):
+                failed_out.append({"short_id": short_id, "error": err_code})
             sys.stderr.write(
-                f"[render] skipped session {short_id}: {_safe_render_error_code(exc)}\n"
+                f"[render] skipped session {short_id}: {err_code}\n"
             )
     return rendered
 
@@ -2127,7 +2232,14 @@ def main(argv=None):
     ph = PostHogClient(api_key=api_key, project_id=project_id, host=host)
     sessions = query_recent_sessions(ph, days=args.days, max_sessions=args.max_sessions)
     summary = summarise_sessions(sessions)
-    rendered = render_top_sessions(ph, sessions, args.render_top, args.output_dir)
+    render_failures = []
+    rendered = render_top_sessions(ph, sessions, args.render_top, args.output_dir, failed_out=render_failures)
+
+    if args.render_top > 0 and render_failures and not rendered:
+        sys.stderr.write(
+            f"[render] all {len(render_failures)} attempted session renders failed\n"
+        )
+        return 1
 
     fallback_text, blocks = build_slack_payload(args.days, summary, rendered_sessions=rendered)
     print(fallback_text)

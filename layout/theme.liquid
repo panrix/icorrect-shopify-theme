@@ -423,7 +423,6 @@
       posthog.init('phc_E4K3ulD49Fth2l3WOFjPpBbdgsbJwRMrErbWGjpppLB', {
         api_host: 'https://us.i.posthog.com',
         person_profiles: 'always',
-        enable_heatmaps: false,
         capture_exceptions: true,
         loaded: function() {
           if (typeof window.__icorrectFlushCroQueue === 'function') {
@@ -451,8 +450,7 @@
           if (
             event.event === 'cro_page_context' ||
             event.event === 'cro_cta_clicked' ||
-            event.event === 'section_viewed' ||
-            event.event === '$$heatmap'
+            event.event === 'section_viewed'
           ) {
             if (typeof window.__icorrectSanitisePostHogEvent === 'function') {
               return window.__icorrectSanitisePostHogEvent(event);
