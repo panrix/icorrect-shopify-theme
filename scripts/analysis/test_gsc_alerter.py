@@ -45,8 +45,42 @@ class TestGscRankAlerter(unittest.TestCase):
         surges, drops = gsc.classify_movers(cur, prev)
         self.assertEqual(len(surges), 1)
         self.assertEqual(len(drops), 0)
-        self.assertIn("Entered Top 3", surges[0]["reasons"][0])
+        self.assertIn("Climbed into the Google top 3", surges[0]["reasons"][0])
+        self.assertNotIn("->", " ".join(surges[0]["reasons"]))
         self.assertEqual(surges[0]["label"], "MacBook Air 15 M3 A3114 2024 Screen Repair")
+
+    def test_impression_expansion_does_not_trigger_false_positive_rank_drop(self):
+        prev = {
+            "/collections/iphone-repair-prices": {
+                "path": "/collections/iphone-repair-prices",
+                "clicks": 38,
+                "impressions": 2400,
+                "position": 9.1,
+            },
+            "/": {
+                "path": "/",
+                "clicks": 121,
+                "impressions": 3542,
+                "position": 7.3,
+            },
+        }
+        cur = {
+            "/collections/iphone-repair-prices": {
+                "path": "/collections/iphone-repair-prices",
+                "clicks": 35,
+                "impressions": 3040,
+                "position": 16.2,
+            },
+            "/": {
+                "path": "/",
+                "clicks": 99,
+                "impressions": 3541,
+                "position": 15.5,
+            },
+        }
+        surges, drops = gsc.classify_movers(cur, prev)
+        self.assertEqual(len(surges), 0)
+        self.assertEqual(len(drops), 0)
 
     def test_classify_seo_regression_drop_requires_real_traffic(self):
         prev = {

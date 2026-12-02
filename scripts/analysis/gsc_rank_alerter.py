@@ -12,9 +12,9 @@ Only surfaces actionable items (max 4 Stock Watch + max 4 SEO Drops):
      - Entered Top 3 / #1 (pos <= 3.5 from > 3.5) with >= 40 impr or >= 5 clicks
      - Page-1 jump (+4.0 pos into <= #8.0) with >= 100 impr and >= 3 clicks
      - Traffic surge (>= 10 clicks & +50%+ clicks WoW, or >= 500 impr & +75%+ impr & >= 5 clicks)
-  2. SEO DROP (DOWN - pages with real traffic only, zero 0->0 click noise):
+  2. SEO DROP (DOWN - pages with real traffic only, zero 0->0 noise or impression-expansion false positives):
      - Prev clicks >= 10 AND lost >= 20% clicks (min 4 lost clicks), OR
-     - Prev clicks >= 10 AND rank dropped >= 3.0 places while losing clicks or >= 25% impressions
+     - Prev clicks >= 10 AND rank dropped >= 3.0 places while impressions ALSO fell (impr <= -10% with >= 2 lost clicks, or impr <= -25%)
 
 Usage:
     python3 scripts/analysis/gsc_rank_alerter.py --dry-run
@@ -274,13 +274,21 @@ def classify_movers(cur_pages, prev_pages):
 
             reasons = []
             if entered_top3:
-                reasons.append(f"Entered Top 3 (#{prev_pos:.1f} -> #{cur_pos:.1f})")
+                reasons.append(
+                    f"Climbed into the Google top 3 (up from position {round(prev_pos)} to {round(cur_pos)})"
+                )
             elif page1_jump:
-                reasons.append(f"Jumped to Page 1 (#{prev_pos:.1f} -> #{cur_pos:.1f})")
+                reasons.append(
+                    f"Jumped onto Google page 1 (up from position {round(prev_pos)} to {round(cur_pos)})"
+                )
             if click_surge:
-                reasons.append(f"Clicks +{clicks_pct:.0f}% ({prev_clicks} -> {cur_clicks})")
+                reasons.append(
+                    f"Google clicks up {clicks_pct:.0f}% (from {prev_clicks} to {cur_clicks} this week)"
+                )
             if impr_surge:
-                reasons.append(f"Impressions +{impr_pct:.0f}% ({prev_impr:,} -> {cur_impr:,})")
+                reasons.append(
+                    f"Google views up {impr_pct:.0f}% (from {prev_impr:,} to {cur_impr:,} this week)"
+                )
 
             if reasons:
                 score = (
@@ -306,19 +314,31 @@ def classify_movers(cur_pages, prev_pages):
                 })
                 continue
 
-        # --- 2. SEO DROP (DOWN — real traffic pages only, zero 0->0 noise) ---
+        # --- 2. SEO DROP (DOWN - real traffic pages only; never flag rank drop when impressions grew) ---
         if prev_clicks >= 10:
             lost_clicks = prev_clicks - cur_clicks
             click_drop = lost_clicks >= 4 and clicks_pct <= -20.0
-            rank_drop = pos_gain <= -3.0 and (lost_clicks >= 2 or impr_pct <= -25.0)
+            # Never trigger a rank-drop alert when impressions are flat or growing
+            # (Google expanding impressions onto broader queries naturally lowers avg position).
+            rank_drop = (
+                pos_gain <= -3.0
+                and impr_pct <= -10.0
+                and (lost_clicks >= 2 or impr_pct <= -25.0)
+            )
             if click_drop or rank_drop:
                 reasons = []
-                if pos_gain <= -3.0:
-                    reasons.append(f"Rank dropped #{prev_pos:.1f} -> #{cur_pos:.1f}")
+                if pos_gain <= -3.0 and impr_pct <= 0.0:
+                    reasons.append(
+                        f"Average Google rank fell from position {round(prev_pos)} to {round(cur_pos)}"
+                    )
                 if click_drop:
-                    reasons.append(f"Clicks {prev_clicks} -> {cur_clicks} ({clicks_pct:.0f}%)")
+                    reasons.append(
+                        f"Google clicks fell {abs(clicks_pct):.0f}% (from {prev_clicks} down to {cur_clicks} this week)"
+                    )
                 if impr_pct <= -25.0:
-                    reasons.append(f"Impressions {prev_impr:,} -> {cur_impr:,} ({impr_pct:.0f}%)")
+                    reasons.append(
+                        f"Google views fell {abs(impr_pct):.0f}% (from {prev_impr:,} down to {cur_impr:,} this week)"
+                    )
 
                 score = (
                     (50 if path == "/" or "macbook" in path else 15)
@@ -391,18 +411,18 @@ def build_slack_payload(cur_range, prev_range, surges, drops, max_rows=4):
     if top_surges:
         blocks.append({
             "type": "section",
-            "text": {"type": "mrkdwn", "text": f"*:rotating_light: Stock Watch — Demand Moving Up ({len(top_surges)} priority)*"},
+            "text": {"type": "mrkdwn", "text": f"*:rotating_light: Stock Watch: Demand Moving Up ({len(top_surges)} priority)*"},
         })
         for it in top_surges:
             url = f"{SITE_ORIGIN}{it['path']}"
-            q_line = f"\nTop search: _{it['top_query']}_ (pos #{it['top_query_pos']})" if it.get("top_query") else ""
+            q_line = f"\nTop search: _{it['top_query']}_ (Google position {round(it['top_query_pos'])})" if it.get("top_query") else ""
             blocks.append({
                 "type": "section",
                 "text": {
                     "type": "mrkdwn",
                     "text": (
                         f"*<{url}|{it['label']}>* (`{it['path']}`)\n"
-                        f"• *What moved:* {' · '.join(it['reasons'])}{q_line}\n"
+                        f"• *What moved:* {'; '.join(it['reasons'])}{q_line}\n"
                         f"• *Next step:* {it['next_step']}"
                     ),
                 },
@@ -419,7 +439,7 @@ def build_slack_payload(cur_range, prev_range, surges, drops, max_rows=4):
     if top_drops:
         blocks.append({
             "type": "section",
-            "text": {"type": "mrkdwn", "text": f"*:warning: SEO Drops — Needs a Look ({len(top_drops)} priority)*"},
+            "text": {"type": "mrkdwn", "text": f"*:warning: SEO Drops: Needs a Look ({len(top_drops)} priority)*"},
         })
         for it in top_drops:
             url = f"{SITE_ORIGIN}{it['path']}"
@@ -430,7 +450,7 @@ def build_slack_payload(cur_range, prev_range, surges, drops, max_rows=4):
                     "type": "mrkdwn",
                     "text": (
                         f"*<{url}|{it['label']}>* (`{it['path']}`)\n"
-                        f"• *What dropped:* {' · '.join(it['reasons'])}{q_line}\n"
+                        f"• *What dropped:* {'; '.join(it['reasons'])}{q_line}\n"
                         f"• *Next step:* {it['next_step']}"
                     ),
                 },
@@ -445,10 +465,10 @@ def build_slack_payload(cur_range, prev_range, surges, drops, max_rows=4):
     fallback_lines = [f"Daily Search & Stock Watch ({cur_s} to {cur_e} vs {prev_s} to {prev_e})"]
     fallback_lines.append(f"Stock Watch ({len(top_surges)}):")
     for it in top_surges:
-        fallback_lines.append(f"  - {it['label']} ({it['path']}): {' | '.join(it['reasons'])} -> {it['next_step']}")
+        fallback_lines.append(f"  - {it['label']} ({it['path']}): {'; '.join(it['reasons'])} | Next: {it['next_step']}")
     fallback_lines.append(f"SEO Drops ({len(top_drops)}):")
     for it in top_drops:
-        fallback_lines.append(f"  - {it['label']} ({it['path']}): {' | '.join(it['reasons'])} -> {it['next_step']}")
+        fallback_lines.append(f"  - {it['label']} ({it['path']}): {'; '.join(it['reasons'])} | Next: {it['next_step']}")
 
     return "\n".join(fallback_lines), blocks
 
