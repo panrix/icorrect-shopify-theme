@@ -1,18 +1,25 @@
 #!/usr/bin/env python3
-"""Unit tests for daily_replay_swarm.py (ICO-212)."""
+"""Unit tests for daily_replay_swarm.py and posthog-cro-events.js (ICO-212)."""
 
 import gzip
+import io
 import json
+import pathlib
+import subprocess
 import unittest
+import urllib.error
+from unittest import mock
 
 import daily_replay_swarm as drs
+
+REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
 class TestBlobV2Unpacking(unittest.TestCase):
     def _gzip_latin1(self, obj):
         return gzip.compress(json.dumps(obj).encode("utf-8")).decode("latin-1")
 
-    def test_unpacks_full_and_partial_cv_2024_10_gzip_and_handles_nel_bytes(self):
+    def test_unpacks_full_and_partial_cv_2024_10_gzip_and_handles_raw_nel_bytes(self):
         # Construct payloads that exercise both full-data gzip and partial dict-field gzip
         full_snapshot_data = {
             "node": {"type": 0, "id": 1, "childNodes": [{"type": 1, "name": "html"}]},
@@ -37,20 +44,28 @@ class TestBlobV2Unpacking(unittest.TestCase):
         # Secondary window with fewer events (should not be chosen as main window)
         ev_other_win = {"type": 4, "timestamp": 1005, "data": {"width": 390, "height": 844}}
 
-        # Include a literal Unicode NEL (U+0085) in a JSON string to prove b"\n" splitting
-        # never breaks NDJSON lines (unlike str.splitlines()).
+        # Embed actual raw UTF-8 NEL bytes (U+0085 -> b"\xc2\x85") inside a JSON line
+        # using ensure_ascii=False to prove str.splitlines() WOULD break the line while
+        # raw_bytes.split(b"\n") preserves it cleanly.
         ev_nel_marker = {"type": 5, "timestamp": 1900, "data": {"tag": "nel\u0085safe"}}
 
         lines = [
-            json.dumps(["win-main", json.dumps(ev_scroll)]),
-            json.dumps(["win-main", ev_meta]),
-            json.dumps(["win-main", ev_full]),
-            json.dumps(["win-main", ev_inc_partial]),
-            json.dumps(["win-main", ev_click]),
-            json.dumps(["win-main", ev_nel_marker]),
-            json.dumps(["win-aux", ev_other_win]),
+            json.dumps(["win-main", json.dumps(ev_scroll)], ensure_ascii=False),
+            json.dumps(["win-main", ev_meta], ensure_ascii=False),
+            json.dumps(["win-main", ev_full], ensure_ascii=False),
+            json.dumps(["win-main", ev_inc_partial], ensure_ascii=False),
+            json.dumps(["win-main", ev_click], ensure_ascii=False),
+            json.dumps(["win-main", ev_nel_marker], ensure_ascii=False),
+            json.dumps(["win-aux", ev_other_win], ensure_ascii=False),
         ]
         raw_bytes = ("\n".join(lines) + "\n").encode("utf-8")
+
+        # Prove the fixture actually contains raw UTF-8 NEL bytes that break str.splitlines()
+        self.assertIn(b"\xc2\x85", raw_bytes)
+        self.assertGreater(
+            len(raw_bytes.decode("utf-8").splitlines()),
+            len([ln for ln in raw_bytes.split(b"\n") if ln.strip()]),
+        )
 
         events, stats = drs.unpack_blob_v2_bytes(raw_bytes)
         self.assertEqual(stats["window_count"], 2)
@@ -58,6 +73,7 @@ class TestBlobV2Unpacking(unittest.TestCase):
         self.assertEqual(stats["parse_errors"], 0)
         self.assertEqual(len(events), 6)
         self.assertEqual([e["timestamp"] for e in events], [1000, 1010, 1250, 1500, 1800, 1900])
+        self.assertEqual(events[-1]["data"]["tag"], "nel\u0085safe")
 
         # Verify full decompression and cv removal
         full_ev = events[1]
@@ -81,6 +97,7 @@ class TestFunnelClassification(unittest.TestCase):
         self.assertEqual(res["max_step"], "pre_wizard")
         self.assertEqual(res["drop_off_step"], "pre_wizard")
         self.assertFalse(res["converted"])
+        self.assertFalse(res["lead_action"])
         self.assertEqual(res["reached_stages"], [])
 
     def test_device_drop_off(self):
@@ -117,16 +134,107 @@ class TestFunnelClassification(unittest.TestCase):
         self.assertFalse(res["converted"])
         self.assertEqual(res["reached_stages"], ["device", "model", "fault", "price"])
 
-    def test_book_conversion(self):
+    def test_wizard_conversion_email_quote_not_counted_as_book(self):
         res = drs.classify_funnel_progress([
             {"event": "wizard_entry"},
             {"event": "wizard_resolution"},
-            {"event": "book_now_clicked"},
+            {"event": "wizard_conversion", "properties": {"action": "email_quote"}},
         ])
-        self.assertEqual(res["max_step"], "book")
-        self.assertEqual(res["drop_off_step"], "none")
-        self.assertTrue(res["converted"])
-        self.assertEqual(res["reached_stages"], ["device", "model", "fault", "price", "book"])
+        self.assertEqual(res["max_step"], "price")
+        self.assertEqual(res["drop_off_step"], "price")
+        self.assertFalse(res["converted"])
+        self.assertTrue(res["lead_action"])
+        self.assertEqual(res["lead_actions"], 1)
+        self.assertNotIn("book", res["reached_stages"])
+
+    def test_wizard_conversion_question_and_contact_not_counted_as_book(self):
+        for act in ("question_submit", "contact_submit"):
+            res = drs.classify_funnel_progress([
+                {"event": "wizard_entry"},
+                {"event": "wizard_conversion", "action": act},
+            ])
+            self.assertFalse(res["converted"])
+            self.assertTrue(res["lead_action"])
+            self.assertNotIn("book", res["reached_stages"])
+
+    def test_wizard_conversion_book_repair_and_diagnostic_counted_as_book(self):
+        for act in ("book_repair", "book_diagnostic"):
+            res = drs.classify_funnel_progress([
+                {"event": "wizard_entry"},
+                {"event": "wizard_resolution"},
+                {"event": "wizard_conversion", "properties": {"action": act}},
+            ])
+            self.assertEqual(res["max_step"], "book")
+            self.assertEqual(res["drop_off_step"], "none")
+            self.assertTrue(res["converted"])
+            self.assertFalse(res["lead_action"])
+            self.assertEqual(res["reached_stages"], ["device", "model", "fault", "price", "book"])
+
+    def test_explicit_book_events_counted_as_book(self):
+        for ev in ("book_now_clicked", "wizard_proceed", "checkout_redirected", "purchase_completed"):
+            res = drs.classify_funnel_progress([{"event": ev}])
+            self.assertTrue(res["converted"], f"{ev} should count as book")
+            self.assertEqual(res["max_step"], "book")
+
+    def test_query_recent_sessions_uses_full_session_countif_without_60_event_cap(self):
+        captured_sql = []
+
+        class FakePH:
+            def hogql(self, sql, timeout=60):
+                captured_sql.append(sql)
+                return [
+                    (
+                        "sess-12345678",
+                        "2026-12-01T10:00:00Z",
+                        120,
+                        "/pages/alice%40example.com",
+                        ["/pages/alice%40example.com", "/collections/macbook-screen-repair-prices"],
+                        "mobile",
+                        2,
+                        1,
+                        75,
+                        1,
+                        1,
+                        3,
+                        1,  # reached_device
+                        1,  # reached_model
+                        1,  # reached_fault
+                        1,  # reached_price
+                        0,  # reached_book
+                        1,  # lead_actions
+                        1,  # has_out_of_area
+                        1,  # has_rage_click
+                        1,  # has_validation_fail
+                        ["", "Customer John Smith entered invalid postcode W1W 7BE"],
+                    )
+                ]
+
+        sessions = drs.query_recent_sessions(FakePH(), days=1, max_sessions=10)
+        self.assertEqual(len(captured_sql), 1)
+        sql = captured_sql[0]
+        self.assertNotIn("groupArray(60)", sql)
+        for col in (
+            "reached_device",
+            "reached_model",
+            "reached_fault",
+            "reached_price",
+            "reached_book",
+            "has_out_of_area",
+            "has_rage_click",
+            "has_validation_fail",
+        ):
+            self.assertIn(col, sql)
+        self.assertIn("book_repair", sql)
+        self.assertIn("book_diagnostic", sql)
+
+        self.assertEqual(len(sessions), 1)
+        s = sessions[0]
+        self.assertEqual(s["landing_path"], "/pages/[redacted]")
+        self.assertEqual(s["focus_path"], "/collections/macbook-screen-repair-prices")
+        self.assertEqual(s["validation_reasons"], ["invalid_postcode"])
+        self.assertEqual(s["max_step"], "price")
+        self.assertFalse(s["converted"])
+        self.assertTrue(s["lead_action"])
 
 
 class TestPiiRedactionAndPlainEnglish(unittest.TestCase):
@@ -161,21 +269,192 @@ class TestPiiRedactionAndPlainEnglish(unittest.TestCase):
         self.assertNotIn("07700 900123", cleaned["sessions"][0]["reason"])
         self.assertEqual(cleaned["sessions"][0]["count"], 2)
 
+    def test_validation_reason_maps_to_closed_allowlist(self):
+        self.assertEqual(drs.normalise_validation_reason("John Smith is outside London courier area"), "out_of_area")
+        self.assertEqual(drs.normalise_validation_reason("Invalid postcode W1W 7BE for Jane"), "invalid_postcode")
+        self.assertEqual(drs.normalise_validation_reason("Selected appointment slot unavailable"), "slot_unavailable")
+        self.assertEqual(drs.normalise_validation_reason("Please enter required name field"), "missing_required_field")
+        self.assertEqual(drs.normalise_validation_reason("Unexpected error for John Smith"), "other_validation")
+        for msg in (
+            "John Smith",
+            "Jane Doe custom error",
+            "alice@example.com",
+            "postcode broken",
+        ):
+            self.assertIn(drs.normalise_validation_reason(msg), drs.VALIDATION_REASON_CODES)
+
+    def test_scrub_rrweb_events_scrubs_urls_dom_and_inputs_preserving_structure(self):
+        raw_events = [
+            {
+                "type": 4,
+                "timestamp": 1000,
+                "data": {
+                    "width": 390,
+                    "height": 844,
+                    "href": "https://icorrect.co.uk/pages/alice%40example.com?email=bob@example.com&utm_campaign=carol@example.com",
+                },
+            },
+            {
+                "type": 2,
+                "timestamp": 1010,
+                "data": {
+                    "node": {
+                        "type": 0,
+                        "id": 1,
+                        "childNodes": [
+                            {
+                                "type": 2,
+                                "id": 2,
+                                "tagName": "input",
+                                "attributes": {
+                                    "value": "alice@example.com",
+                                    "placeholder": "Call 07700 900123",
+                                },
+                            },
+                            {
+                                "type": 3,
+                                "id": 3,
+                                "textContent": "Pickup from W1W 7BE or call 020 7946 0958 / +44 20 7946 0958 or email bob@example.com",
+                            },
+                        ],
+                    },
+                    "initialOffset": {"left": 0, "top": 0},
+                },
+            },
+            {
+                "type": 3,
+                "timestamp": 1200,
+                "data": {
+                    "source": 5,
+                    "id": 2,
+                    "text": "07700 900123 SW1A 1AA",
+                    "isChecked": False,
+                },
+            },
+        ]
+        scrubbed = drs.scrub_rrweb_events(raw_events)
+        blob = json.dumps(scrubbed)
+        for leak in ("alice", "bob@example.com", "carol@example.com", "07700 900123", "7946", "W1W 7BE", "SW1A 1AA", "%40"):
+            self.assertNotIn(leak, blob)
+        # Verify structural keys remain intact
+        self.assertEqual(scrubbed[0]["type"], 4)
+        self.assertEqual(scrubbed[0]["data"]["width"], 390)
+        self.assertEqual(scrubbed[0]["data"]["href"], "https://icorrect.co.uk/pages/[redacted]")
+        self.assertEqual(scrubbed[1]["data"]["node"]["childNodes"][0]["tagName"], "input")
+        self.assertEqual(scrubbed[2]["data"]["source"], 5)
+        self.assertFalse(scrubbed[2]["data"]["isChecked"])
+
+
+class TestSafeErrorHandlingAndTransportFailures(unittest.TestCase):
+    def test_hogql_http_error_does_not_echo_response_body_or_secrets(self):
+        client = drs.PostHogClient(api_key="phx_client_secret")
+        body = io.BytesIO(b'{"detail": "token phx_LEAKED_BODY_TOKEN_12345 failed for alice@example.com"}')
+        http_err = urllib.error.HTTPError(
+            url="https://us.posthog.com/api/projects/296651/query/",
+            code=500,
+            msg="Internal Server Error",
+            hdrs=None,
+            fp=body,
+        )
+        with mock.patch("urllib.request.urlopen", side_effect=http_err):
+            with self.assertRaises(RuntimeError) as ctx:
+                client.hogql("SELECT 1")
+        msg = str(ctx.exception)
+        self.assertEqual(msg, "PostHog HogQL HTTP 500")
+        self.assertNotIn("phx_LEAKED_BODY_TOKEN_12345", msg)
+        self.assertNotIn("alice@example.com", msg)
+
+    def test_replay_discovery_distinguishes_404_from_transport_and_http_errors(self):
+        client = drs.PostHogClient(api_key="phx_client_secret")
+
+        err_404 = urllib.error.HTTPError(
+            url="https://us.posthog.com/api/projects/296651/session_recordings/abc/snapshots/",
+            code=404,
+            msg="Not Found",
+            hdrs=None,
+            fp=io.BytesIO(b"not found"),
+        )
+        with mock.patch("urllib.request.urlopen", side_effect=err_404):
+            self.assertEqual(client.fetch_session_blob_keys("abc"), [])
+
+        err_502 = urllib.error.HTTPError(
+            url="https://us.posthog.com/api/projects/296651/session_recordings/abc/snapshots/",
+            code=502,
+            msg="Bad Gateway",
+            hdrs=None,
+            fp=io.BytesIO(b"secret_upstream_token"),
+        )
+        with mock.patch("urllib.request.urlopen", side_effect=err_502):
+            with self.assertRaises(RuntimeError) as ctx:
+                client.fetch_session_blob_keys("abc")
+        self.assertEqual(str(ctx.exception), "PostHog replay request failed (HTTP 502)")
+        self.assertNotIn("secret_upstream_token", str(ctx.exception))
+
+        with mock.patch("urllib.request.urlopen", side_effect=urllib.error.URLError("connection reset")):
+            with self.assertRaises(RuntimeError) as ctx:
+                client.fetch_session_blob_keys("abc")
+        self.assertEqual(str(ctx.exception), "PostHog replay request failed (transport_error)")
+
+    def test_slack_transport_error_falls_through_to_next_token_without_leaking_secrets(self):
+        creds = {
+            "SLACK_AUTOMATIONS_BOT_TOKEN": "xoxb-secret-first",
+            "SLACK_BOT_TOKEN": "xoxb-secret-second",
+            "SLACK_USER_TOKEN": "xoxp-secret-third",
+        }
+
+        class FakeResp:
+            def __init__(self, payload):
+                self._payload = payload
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self):
+                return json.dumps(self._payload).encode("utf-8")
+
+        side_effects = [
+            urllib.error.URLError("timed out with xoxb-secret-first"),
+            FakeResp({"ok": True, "ts": "1700000000.000100"}),
+        ]
+        with mock.patch("urllib.request.urlopen", side_effect=side_effects):
+            tok_name, ts = drs.post_to_slack("hello", [], "C123", creds)
+        self.assertEqual(tok_name, "SLACK_BOT_TOKEN")
+        self.assertEqual(ts, "1700000000.000100")
+
+        # When all tokens fail, error message uses fixed codes and leaks zero tokens/bodies
+        all_fail = [
+            TimeoutError("timeout xoxb-secret-first"),
+            urllib.error.HTTPError("https://slack.com/api/chat.postMessage", 502, "Bad Gateway", None, io.BytesIO(b"xoxb-secret-second")),
+            FakeResp({"ok": False, "error": "invalid_auth"}),
+        ]
+        with mock.patch("urllib.request.urlopen", side_effect=all_fail):
+            with self.assertRaises(RuntimeError) as ctx:
+                drs.post_to_slack("hello", [], "C123", creds)
+        msg = str(ctx.exception)
+        self.assertIn("SLACK_AUTOMATIONS_BOT_TOKEN: transport_error", msg)
+        self.assertIn("SLACK_BOT_TOKEN: http_502", msg)
+        self.assertIn("SLACK_USER_TOKEN: invalid_auth", msg)
+        for secret in ("xoxb-secret-first", "xoxb-secret-second", "xoxp-secret-third"):
+            self.assertNotIn(secret, msg)
+
 
 class TestSlackFormattingAndPrioritisation(unittest.TestCase):
-    def test_slack_payload_caps_patterns_at_4_and_enforces_plain_english(self):
+    def test_slack_payload_caps_patterns_at_4_and_redacts_encoded_email_paths_and_names(self):
         sessions = [
-            # Price drop with validation failure & out-of-area
+            # Price drop with validation failure containing synthetic name + URL-encoded email path
             {
                 "short_id": "aaaa1111",
-                "focus_path": "/collections/macbook-screen-repair-prices",
-                "landing_path": "/collections/macbook-screen-repair-prices",
+                "focus_path": "/pages/alice%40example.com",
+                "landing_path": "/pages/alice%40example.com",
                 "device_type": "mobile",
                 "rage_clicks": 2,
                 "dead_clicks": 3,
                 "max_scroll_pct": 75,
                 "validation_failures": 1,
-                "validation_reasons": ["missing postcode W1W 7BE for alice@example.com"],
+                "validation_reasons": ["Customer John Smith missing postcode W1W 7BE for alice@example.com"],
                 "out_of_area_hits": 1,
                 "drop_off_step": "price",
                 "reached_stages": ["device", "model", "fault", "price"],
@@ -247,15 +526,31 @@ class TestSlackFormattingAndPrioritisation(unittest.TestCase):
         self.assertLessEqual(len(summary["top_patterns"]), 4)
         self.assertEqual(summary["top_drop_off_step"], "price")
 
-        fallback, blocks = drs.build_slack_payload(days=1, summary=summary)
+        fallback, blocks = drs.build_slack_payload(
+            days=1,
+            summary=summary,
+            rendered_sessions=[
+                {
+                    "short_id": "aaaa1111",
+                    "focus_path": "/pages/alice%40example.com",
+                    "device_type": "mobile",
+                    "keyframe_count": 4,
+                }
+            ],
+        )
         serialised = fallback + "\n" + json.dumps(blocks)
 
         self.assertNotIn("->", serialised)
         self.assertNotIn("\u2014", serialised)
         self.assertNotIn("\u2013", serialised)
-        self.assertNotIn("alice@example.com", serialised)
+        self.assertNotIn("alice", serialised.lower())
+        self.assertNotIn("example.com", serialised.lower())
+        self.assertNotIn("%40", serialised)
+        self.assertNotIn("John Smith", serialised)
         self.assertNotIn("W1W 7BE", serialised)
         self.assertNotIn("deposit", serialised.lower())
+        self.assertIn("invalid_postcode", serialised)
+        self.assertIn("/pages/[redacted]", serialised)
         self.assertIn("Top drop-off step", serialised)
         self.assertIn("Concrete Next Action", serialised)
         self.assertIn("3 mobile, 2 desktop", serialised)
@@ -271,6 +566,163 @@ class TestSlackFormattingAndPrioritisation(unittest.TestCase):
     def test_replayer_html_contains_canvas_and_qw_step_css_fixes(self):
         self.assertIn(".replayer-wrapper > canvas { position: absolute !important;", drs.REPLAYER_HTML)
         self.assertIn(".qw-step { animation: none !important; opacity: 1 !important;", drs.REPLAYER_HTML)
+
+
+class TestCroEventsAssetAndSnippet(unittest.TestCase):
+    def test_snippet_uses_deferred_static_asset_without_inline_js(self):
+        snippet = (REPO_ROOT / "snippets" / "posthog-cro-events.liquid").read_text(encoding="utf-8")
+        self.assertIn("posthog-cro-events.js", snippet)
+        self.assertIn("defer", snippet)
+        self.assertIn("data-template-name", snippet)
+        self.assertIn("data-template-suffix", snippet)
+        self.assertLess(len(snippet), 400)
+
+    def test_cro_js_threshold_and_pii_allowlists_in_node(self):
+        asset_path = REPO_ROOT / "assets" / "posthog-cro-events.js"
+        self.assertTrue(asset_path.exists())
+        source = asset_path.read_text(encoding="utf-8")
+        self.assertIn("entry.intersectionRatio < 0.35", source)
+
+        harness = r"""
+const fs = require('fs');
+const vm = require('vm');
+const code = fs.readFileSync(process.argv[1], 'utf8');
+
+const captured = [];
+const regOnce = [];
+const reg = [];
+let clickHandler = null;
+let ioCallback = null;
+const unobserved = [];
+
+const fakeSection = { id: 'starting-prices', tagName: 'SECTION' };
+const fakeBtnBad = {
+  tagName: 'A',
+  nodeType: 1,
+  classList: { contains: (c) => c === 'btn-dark' },
+  getAttribute: (k) => (k === 'href' ? '#john-smith-secret' : null),
+  childNodes: [{ nodeType: 3, nodeValue: 'Email alice@example.com now' }],
+  parentElement: fakeSection,
+  closest: function () { return this; },
+};
+const fakePhone = {
+  tagName: 'A',
+  nodeType: 1,
+  classList: { contains: () => false },
+  getAttribute: (k) => (k === 'href' ? 'tel:+442079460958' : null),
+  childNodes: [{ nodeType: 3, nodeValue: '020 7946 0958' }],
+  parentElement: fakeSection,
+  closest: function () { return this; },
+};
+const fakeWhatsapp = {
+  tagName: 'A',
+  nodeType: 1,
+  classList: { contains: () => false },
+  getAttribute: (k) => (k === 'href' ? 'https://wa.me/447700900123?text=hello' : null),
+  childNodes: [{ nodeType: 3, nodeValue: 'WhatsApp 07700 900123' }],
+  parentElement: fakeSection,
+  closest: function () { return this; },
+};
+
+const scriptEl = {
+  getAttribute: (k) => (k === 'data-template-name' ? 'collection' : (k === 'data-template-suffix' ? 'macbook' : '')),
+};
+
+const sandbox = {
+  URL,
+  URLSearchParams,
+  setTimeout: (fn) => fn(),
+  requestIdleCallback: (fn) => fn(),
+  IntersectionObserver: function (cb) {
+    ioCallback = cb;
+    return {
+      observe: () => {},
+      unobserve: (el) => unobserved.push(el.id),
+    };
+  },
+  document: {
+    readyState: 'complete',
+    referrer: 'https://chatgpt.com/',
+    currentScript: scriptEl,
+    body: {},
+    documentElement: { clientWidth: 390, clientHeight: 844 },
+    querySelector: (sel) => (sel === '.ico11-shopify' ? {} : null),
+    querySelectorAll: () => [fakeSection],
+    addEventListener: (ev, fn) => { if (ev === 'click') clickHandler = fn; },
+  },
+  window: {
+    innerWidth: 390,
+    innerHeight: 844,
+    location: {
+      origin: 'https://icorrect.co.uk',
+      pathname: '/pages/alice%40example.com',
+      search: '?utm_source=google&utm_medium=07700900123&utm_campaign=alice%40example.com',
+    },
+    posthog: {
+      __loaded: true,
+      capture: (name, props) => captured.push({ name, props }),
+      register_once: (props) => regOnce.push(props),
+      register: (props) => reg.push(props),
+    },
+  },
+};
+sandbox.window.requestIdleCallback = sandbox.requestIdleCallback;
+vm.runInNewContext(code, sandbox);
+
+// 1. Trigger section observer at 1% (must NOT emit or unobserve)
+ioCallback([{ isIntersecting: true, intersectionRatio: 0.01, target: fakeSection }]);
+const after1Pct = captured.filter((e) => e.name === 'section_viewed').length;
+const unobs1Pct = unobserved.length;
+
+// 2. Trigger section observer at 35% (MUST emit once and unobserve)
+ioCallback([{ isIntersecting: true, intersectionRatio: 0.35, target: fakeSection }]);
+const after35Pct = captured.filter((e) => e.name === 'section_viewed').length;
+const unobs35Pct = unobserved.length;
+
+// 3. Trigger CTA clicks
+clickHandler({ target: fakeBtnBad });
+clickHandler({ target: fakePhone });
+clickHandler({ target: fakeWhatsapp });
+
+console.log(JSON.stringify({ captured, regOnce, reg, after1Pct, unobs1Pct, after35Pct, unobs35Pct }));
+"""
+        proc = subprocess.run(
+            ["node", "-e", harness, str(asset_path)],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        out = json.loads(proc.stdout)
+        serialised = json.dumps(out)
+
+        # Zero PII or arbitrary unsafe strings anywhere
+        for forbidden in ("alice", "example.com", "07700900123", "7946", "john-smith"):
+            self.assertNotIn(forbidden, serialised.lower())
+
+        # Safe UTM kept, unsafe UTMs omitted from register_once and cro_page_context
+        self.assertEqual(out["regOnce"][0].get("utm_source"), "google")
+        self.assertNotIn("utm_medium", out["regOnce"][0])
+        self.assertNotIn("utm_campaign", out["regOnce"][0])
+
+        ctx_ev = next(e for e in out["captured"] if e["name"] == "cro_page_context")
+        self.assertEqual(ctx_ev["props"]["page_path"], "/pages/[redacted]")
+        self.assertEqual(ctx_ev["props"].get("utm_source"), "google")
+        self.assertNotIn("utm_campaign", ctx_ev["props"])
+
+        # Section observer enforces intersectionRatio >= 0.35
+        self.assertEqual(out["after1Pct"], 0)
+        self.assertEqual(out["unobs1Pct"], 0)
+        self.assertEqual(out["after35Pct"], 1)
+        self.assertEqual(out["unobs35Pct"], 1)
+
+        # CTA clicks strictly allowlisted/redacted
+        ctas = [e["props"] for e in out["captured"] if e["name"] == "cro_cta_clicked"]
+        self.assertEqual(ctas[0]["label"], "primary_cta")
+        self.assertEqual(ctas[0]["href"], "")
+        self.assertEqual(ctas[1]["label"], "phone_link")
+        self.assertEqual(ctas[1]["href"], "tel:[redacted]")
+        self.assertEqual(ctas[2]["label"], "whatsapp_link")
+        self.assertEqual(ctas[2]["href"], "whatsapp:[redacted]")
 
 
 if __name__ == "__main__":
