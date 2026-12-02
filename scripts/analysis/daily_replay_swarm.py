@@ -96,7 +96,6 @@ VALIDATION_REASON_PLAIN_ENGLISH = {
 }
 
 PRICE_EVENTS = frozenset({
-    "wizard_resolution",
     "wizard_service_selected",
     "wizard_postcode_entered",
     "wizard_courier_quoted",
@@ -107,6 +106,8 @@ PRICE_EVENTS = frozenset({
     "book_now_validation_failed",
     "email_quote_clicked",
 })
+
+PRICE_RESOLUTION_ROUTES = frozenset({"repair", "diagnostic"})
 
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 ENCODED_EMAIL_RE = re.compile(
@@ -153,7 +154,12 @@ STOREFRONT_SLUG_TOKENS = frozenset({
     "fan", "thermal", "overheating", "slow", "boot", "stuck", "logo", "black",
     "cracked", "broken", "smashed", "dead", "swollen", "drain", "draining",
     "series", "gen", "generation", "all", "for", "and", "or", "the", "to", "of",
-    "with", "your", "my", "a", "model", "models", "finder", "check", "status",
+    "with", "your", "my", "our", "testing", "process", "team", "story", "location",
+    "locations", "areas", "covered", "express", "same", "day", "turnaround", "mac",
+    "studio", "airpods", "accessories", "true", "tone", "waterproof", "seal", "parts",
+    "original", "genuine", "oem", "quality", "standards", "sustainability",
+    "recycling", "trade", "corporate", "schools", "universities", "insurance",
+    "report", "valuation", "a", "model", "models", "finder", "check", "status",
     "track", "help", "support", "blog", "blogs", "news", "guides", "guide", "case",
     "studies", "study",
     "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17",
@@ -725,7 +731,18 @@ RRWEB_ALLOWED_DOM_IDS = frozenset({
     "main-content", "qw-s1", "qw-s2", "qw-s3", "qw-s4", "qwrescard",
     "qwwalkinerr", "qwpostcode", "mobile-sticky-cta", "icp-mobile-sticky-cta",
 })
+RRWEB_ALLOWED_CLASS_PREFIXES = (
+    "qw-", "ico11-", "icp-", "ic-", "btn", "price-chip", "wizard-", "shopify-",
+    "section-", "page-width", "grid", "flex", "hidden", "active", "open",
+    "selected", "disabled", "container", "wrapper", "header", "footer", "nav",
+    "hero", "card", "modal", "accordion", "faq", "review", "badge", "tag",
+    "title", "subtitle", "button", "link", "icon", "img", "image", "form",
+    "input", "field", "error", "label", "row", "col", "list", "item", "step",
+    "tab", "panel", "banner", "strip", "cta", "replayer-",
+)
 RRWEB_SAFE_CLASS_TOKEN_RE = re.compile(r"^[a-z][a-z0-9_-]{0,48}$")
+RRWEB_CSS_URL_RE = re.compile(r"url\(\s*(?:\"([^\"]*)\"|'([^']*)'|([^)\s\"']+))\s*\)", re.IGNORECASE)
+RRWEB_CSS_IMPORT_RE = re.compile(r"@import\s+[^;]+;?", re.IGNORECASE)
 RRWEB_ALLOWED_URL_HOSTS = frozenset({"icorrect.co.uk", "www.icorrect.co.uk", "cdn.shopify.com"})
 RRWEB_CDN_EPOCH_V_RE = re.compile(r"^1[5-9]\d{8}$")
 RRWEB_CDN_DIM_RE = re.compile(r"^[1-9]\d{1,3}$")
@@ -741,8 +758,33 @@ def _mask_rrweb_visible_text(text):
     return RRWEB_MASK_NON_WS_RE.sub("*", str(text))
 
 
+def _is_approved_class_token(tok):
+    if not RRWEB_SAFE_CLASS_TOKEN_RE.match(tok) or _segment_has_pii(tok):
+        return False
+    return any(tok == p or tok.startswith(p) for p in RRWEB_ALLOWED_CLASS_PREFIXES)
+
+
+def _scrub_rrweb_css(css_text):
+    """Sanitize inline style or <style> CSS by dropping @import and scrubbing embedded url(...)."""
+    if not css_text:
+        return ""
+    cleaned = RRWEB_CSS_IMPORT_RE.sub("", str(css_text))
+
+    def _replace_url(match):
+        raw_inner = next((g for g in match.groups() if g is not None), "").strip()
+        if not raw_inner:
+            return "url()"
+        safe_url = scrub_rrweb_url(raw_inner, strip_query=False)
+        if not safe_url or "[external-origin]" in safe_url or "[asset]" in safe_url or "[redacted]" in safe_url:
+            return "url()"
+        return f'url("{safe_url}")'
+
+    cleaned = RRWEB_CSS_URL_RE.sub(_replace_url, cleaned)
+    return scrub_rrweb_text(cleaned)
+
+
 def _scrub_rrweb_attributes(attrs):
-    """Preserve only explicitly approved structural DOM attributes; drop arbitrary ids and data-*/aria-* attributes."""
+    """Preserve only explicitly approved structural DOM attributes; drop arbitrary ids, classes, and data-*/aria-*."""
     if not isinstance(attrs, dict):
         return {}
     clean_attrs = {}
@@ -751,24 +793,23 @@ def _scrub_rrweb_attributes(attrs):
             continue
         if k not in RRWEB_ALLOWED_ATTR_KEYS:
             continue
-        if isinstance(v, (bool, int, float)):
+        if isinstance(v, bool):
             clean_attrs[k] = v
+            continue
+        if isinstance(v, (int, float)):
+            clean_attrs[k] = v if _is_bounded_number(v, -10**9, 10**9) else 0
             continue
         if not isinstance(v, str):
             continue
         if k in ("href", "src"):
             clean_attrs[k] = scrub_rrweb_url(v, strip_query=False)
         elif k == "style":
-            clean_attrs[k] = scrub_rrweb_text(v)
+            clean_attrs[k] = _scrub_rrweb_css(v)
         elif k == "id":
             if v.strip().lower() in RRWEB_ALLOWED_DOM_IDS:
                 clean_attrs[k] = v.strip()
         elif k == "class":
-            safe_tokens = [
-                tok
-                for tok in v.split()
-                if RRWEB_SAFE_CLASS_TOKEN_RE.match(tok) and not _segment_has_pii(tok)
-            ]
+            safe_tokens = [tok for tok in v.split() if _is_approved_class_token(tok)]
             if safe_tokens:
                 clean_attrs[k] = " ".join(safe_tokens)
         else:
@@ -863,6 +904,12 @@ def scrub_rrweb_url(raw_url, strip_query=False):
 
 
 def _scrub_rrweb_value(obj, parent_key=None, event_type=None, in_input=False, in_style=False):
+    if isinstance(obj, bool):
+        return obj
+    if isinstance(obj, (int, float)):
+        if _is_bounded_number(obj, -10**15, 10**15):
+            return obj
+        return 0
     if isinstance(obj, str):
         if in_input and parent_key in ("textContent", "value", "text"):
             return "[input redacted]" if obj.strip() else ""
@@ -872,7 +919,7 @@ def _scrub_rrweb_value(obj, parent_key=None, event_type=None, in_input=False, in
             return obj
         if parent_key == "textContent":
             if in_style:
-                return scrub_rrweb_text(obj)
+                return _scrub_rrweb_css(obj)
             return _mask_rrweb_visible_text(obj)
         return scrub_rrweb_text(obj)
     if isinstance(obj, list):
@@ -1030,15 +1077,22 @@ def classify_funnel_progress(events_list):
             elif action in LEAD_CONVERSION_ACTIONS:
                 reached_device += 1
                 lead_actions += 1
+        elif ev_name == "wizard_resolution":
+            raw_route = item.get("route") if item.get("route") is not None else props.get("route")
+            route = str(raw_route or "").strip().lower()
+            if route in PRICE_RESOLUTION_ROUTES:
+                reached_price += 1
+            else:
+                reached_fault += 1
         elif ev_name in PRICE_EVENTS:
             reached_price += 1
             if ev_name == "email_quote_clicked":
                 lead_actions += 1
         elif ev_name == "wizard_step":
             step_str = str(step_val).strip().lower() if step_val is not None else ""
-            if step_str in ("resolution", "price", "quote"):
+            if step_str in ("price", "quote"):
                 reached_price += 1
-            elif step_str in ("3", "3.0", "4", "4.0", "fault", "issue"):
+            elif step_str in ("3", "3.0", "4", "4.0", "fault", "issue", "resolution"):
                 reached_fault += 1
             elif step_str in ("2", "2.0", "model"):
                 reached_model += 1
@@ -1137,19 +1191,29 @@ def query_recent_sessions(ph, days=1, max_sessions=25):
         )
       ) AS reached_model,
       countIf(
-        event = 'wizard_step'
-        AND lower(coalesce(toString(properties.step), '')) IN ('3', '3.0', '4', '4.0', 'fault', 'issue')
+        (
+          event = 'wizard_step'
+          AND lower(coalesce(toString(properties.step), '')) IN ('3', '3.0', '4', '4.0', 'fault', 'issue', 'resolution')
+        )
+        OR (
+          event = 'wizard_resolution'
+          AND lower(coalesce(toString(properties.route), '')) NOT IN ('repair', 'diagnostic')
+        )
       ) AS reached_fault,
       countIf(
         event IN (
-          'wizard_resolution', 'wizard_service_selected', 'wizard_postcode_entered',
+          'wizard_service_selected', 'wizard_postcode_entered',
           'wizard_courier_quoted', 'wizard_mailin_confirmed', 'wizard_out_of_area',
           'wizard_slot_selected', 'wizard_resolution_abandoned',
           'book_now_validation_failed', 'email_quote_clicked'
         )
         OR (
+          event = 'wizard_resolution'
+          AND lower(coalesce(toString(properties.route), '')) IN ('repair', 'diagnostic')
+        )
+        OR (
           event = 'wizard_step'
-          AND lower(coalesce(toString(properties.step), '')) IN ('resolution', 'price', 'quote')
+          AND lower(coalesce(toString(properties.step), '')) IN ('price', 'quote')
         )
         OR (
           event = 'wizard_conversion'
@@ -1815,7 +1879,7 @@ def render_rrweb_session(events, out_dir, short_id, max_mp4_seconds=45):
     frames_dir.mkdir(parents=True, exist_ok=True)
 
     events_path = session_dir / "events.json"
-    events_path.write_text(json.dumps(clean), encoding="utf-8")
+    events_path.write_text(json.dumps(clean, allow_nan=False), encoding="utf-8")
 
     t0, t1 = clean[0]["timestamp"], clean[-1]["timestamp"]
     dur_ms = max(1000, int(t1 - t0))

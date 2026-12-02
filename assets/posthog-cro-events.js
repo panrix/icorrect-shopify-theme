@@ -143,6 +143,14 @@
     smashed: true, dead: true, swollen: true, drain: true, draining: true,
     series: true, gen: true, generation: true, all: true, for: true, and: true,
     or: true, the: true, to: true, of: true, with: true, your: true, my: true,
+    our: true, testing: true, process: true, team: true, story: true,
+    location: true, locations: true, areas: true, covered: true, express: true,
+    same: true, day: true, turnaround: true, mac: true, studio: true,
+    airpods: true, accessories: true, true: true, tone: true, waterproof: true,
+    seal: true, parts: true, original: true, genuine: true, oem: true,
+    quality: true, standards: true, sustainability: true, recycling: true,
+    trade: true, corporate: true, schools: true, universities: true,
+    insurance: true, report: true, valuation: true,
     a: true, model: true, models: true, finder: true, check: true, status: true,
     track: true, help: true, support: true, blog: true, blogs: true, news: true,
     guides: true, guide: true, case: true, studies: true, study: true,
@@ -746,9 +754,17 @@
   }
 
   var POSTHOG_TOKEN_RE = /^phc_[a-zA-Z0-9_-]{8,128}$/;
-  var SAFE_OPAQUE_ID_RE = /^[a-zA-Z0-9_-]{4,128}$/;
+  var POSTHOG_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   var VIEWPORT_STR_RE = /^\d{1,5}x\d{1,5}$/;
   var LIB_VERSION_RE = /^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]{1,32})?$/;
+
+  var ALLOWED_HEATMAP_TYPES = {
+    click: true,
+    rageclick: true,
+    deadclick: true,
+    mousemove: true,
+    scrolldepth: true
+  };
 
   var ALLOWED_TEMPLATE_VARIANTS = {
     'ico-11': true,
@@ -820,6 +836,39 @@
     }
   }
 
+  function sanitiseHeatmapPoint(pt) {
+    if (!pt || typeof pt !== 'object') return null;
+    var x = pt.x;
+    var y = pt.y;
+    var type = pt.type;
+    if (typeof x !== 'number' || !isFinite(x) || x < 0 || x > 20000) return null;
+    if (typeof y !== 'number' || !isFinite(y) || y < 0 || y > 100000) return null;
+    if (typeof type !== 'string' || !hasOwn(ALLOWED_HEATMAP_TYPES, type)) return null;
+    return {
+      x: Math.round(x),
+      y: Math.round(y),
+      target_fixed: Boolean(pt.target_fixed),
+      type: type
+    };
+  }
+
+  function sanitiseHeatmapUrlKey(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== 'string') return '';
+    try {
+      var u = new URL(rawUrl, window.location.origin);
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+      var cleanHost = u.protocol + '//' + u.host;
+      if (cleanHost !== window.location.origin) return '';
+      var cleanPath = sanitisePath(u.pathname);
+      if (cleanPath.indexOf('[other]') !== -1 || cleanPath.indexOf('[redacted]') !== -1) {
+        return '';
+      }
+      return (cleanHost + cleanPath).slice(0, 200);
+    } catch (e) {
+      return '';
+    }
+  }
+
   function sanitisePostHogEvent(event) {
     try {
       if (!event || typeof event !== 'object') return null;
@@ -831,7 +880,7 @@
         safeProps.token = props.token;
       }
       ['$session_id', '$window_id', '$device_id'].forEach(function (idKey) {
-        if (typeof props[idKey] === 'string' && SAFE_OPAQUE_ID_RE.test(props[idKey])) {
+        if (typeof props[idKey] === 'string' && POSTHOG_UUID_RE.test(props[idKey])) {
           safeProps[idKey] = props[idKey];
         }
       });
@@ -902,28 +951,36 @@
         }
       });
 
-      if (event.event === '$$heatmap' && props.$heatmap_data && typeof props.$heatmap_data === 'object') {
+      if (event.event === '$$heatmap') {
         var nextMap = {};
-        Object.keys(props.$heatmap_data).forEach(function (urlKey) {
-          var ck = sanitiseUrl(urlKey) || (window.location.origin + '/[other]');
-          var bucket = props.$heatmap_data[urlKey];
-          if (Array.isArray(bucket)) {
-            nextMap[ck] = (nextMap[ck] || []).concat(bucket);
-          } else if (!hasOwn(nextMap, ck)) {
-            nextMap[ck] = bucket;
-          }
-        });
+        var hasHeatmapKeys = false;
+        if (props.$heatmap_data && typeof props.$heatmap_data === 'object') {
+          Object.keys(props.$heatmap_data).forEach(function (urlKey) {
+            var ck = sanitiseHeatmapUrlKey(urlKey);
+            if (!ck) return;
+            var bucket = props.$heatmap_data[urlKey];
+            if (!Array.isArray(bucket)) return;
+            var cleanPoints = [];
+            for (var pi = 0; pi < bucket.length; pi += 1) {
+              var cleanPt = sanitiseHeatmapPoint(bucket[pi]);
+              if (cleanPt) cleanPoints.push(cleanPt);
+            }
+            if (cleanPoints.length > 0) {
+              nextMap[ck] = (nextMap[ck] || []).concat(cleanPoints);
+              hasHeatmapKeys = true;
+            }
+          });
+        }
+        if (!hasHeatmapKeys) return null;
         safeProps.$heatmap_data = nextMap;
       }
 
       var anonId = safeProps.$device_id || safeProps.$session_id || 'anon_cro';
-      if (typeof event.distinct_id === 'string' && !SAFE_OPAQUE_ID_RE.test(event.distinct_id)) {
-        event.distinct_id = anonId;
-      } else if (typeof event.distinct_id === 'string' && containsPii(event.distinct_id)) {
+      if (typeof event.distinct_id === 'string' && !POSTHOG_UUID_RE.test(event.distinct_id)) {
         event.distinct_id = anonId;
       }
       if (hasOwn(props, 'distinct_id')) {
-        safeProps.distinct_id = (typeof props.distinct_id === 'string' && SAFE_OPAQUE_ID_RE.test(props.distinct_id) && !containsPii(props.distinct_id))
+        safeProps.distinct_id = (typeof props.distinct_id === 'string' && POSTHOG_UUID_RE.test(props.distinct_id))
           ? props.distinct_id
           : anonId;
       }
