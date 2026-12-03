@@ -2,8 +2,8 @@
   MacBook Board Repair Pillar Page (Liquid Damage / Logic Board & No Power)
   Split section (render_part: 'top' | 'bottom' | 'all') aligned to the signed-off /ico-11/ 5033f06 system.
   Band order (strict alternating surfaces, 0 adjacent same-surface bands):
-    1 Hero (#fff), 2 4-Pillar Authority (#fafafa), 3 Fitzrovia Bench Case Studies (#fff),
-    4 Reviews (#fafafa), 5 Price Anchor Plate (#fff),
+    1 Hero (#fff), 2 Fitzrovia Bench Case Studies (#fafafa), 3 Reviews (#fff),
+    4 4-Pillar Authority (#fafafa), 5 Price Anchor Plate (#fff),
     6 Quote wizard (#f4f4f5, full bleed + subtle scroll cue),
     7 Click-to-Play Fitzrovia Bench Videos (#fff), 8 Process rail (#fafafa),
     9 Comparison (#fff), 10 Workshop & Warranty (#fafafa), 11 Symptoms (#fff),
@@ -12,7 +12,7 @@
 {% endcomment %}
 
 {%- assign render_part = section.settings.render_part | default: 'all' -%}
-{%- assign cta_label = section.settings.cta_primary_label | default: 'Book your £49 diagnostic' -%}
+{%- assign cta_label = section.settings.cta_primary_label | default: 'Book your diagnostic' -%}
 {%- assign cta_secondary_label = section.settings.cta_secondary_label | default: 'See how it works' -%}
 {%- assign ti_id = section.settings.trustindex_widget_id | default: '47cc7ef8590e8871fa062160cf7' -%}
 
@@ -470,6 +470,19 @@
     height: 328px;
     object-fit: contain;
     margin: 0 auto;
+  }
+  .icp-diagram-frame.is-photo {
+    width: 100%;
+    border-radius: var(--icp-r-md);
+    overflow: hidden;
+    border: 1px solid var(--icp-line);
+    background: var(--icp-bg-3);
+  }
+  .icp-diagram-frame.is-photo img {
+    width: 100%;
+    height: 296px;
+    object-fit: cover;
+    margin: 0;
   }
   .icp-diagram-groups {
     display: flex;
@@ -1123,16 +1136,36 @@
 
   /* 4. SPATIAL TIMELINE RAIL */
   .icp-timeline-head {
-    max-width: 760px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--icp-space-3) var(--icp-space-6);
+    flex-wrap: wrap;
     margin-bottom: var(--icp-space-8);
   }
   .icp-timeline-head h2 {
     margin: 0;
+    max-width: 720px;
     font-size: var(--icp-text-xl);
     font-weight: 600;
     line-height: 1.25;
     letter-spacing: -0.03em;
     color: var(--icp-fg-1);
+  }
+  .icp-express-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--icp-space-2);
+    padding: 7px var(--icp-space-4);
+    border-radius: var(--icp-r-pill);
+    background: var(--icp-accent-soft);
+    border: 1px solid var(--icp-accent-line);
+    color: var(--icp-accent);
+    font-size: var(--icp-text-xs);
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
   .icp-timeline-rail-wrap {
     position: relative;
@@ -1945,6 +1978,11 @@
       height: auto;
       max-height: 320px;
     }
+    .icp-diagram-frame.is-photo img {
+      width: 100%;
+      height: 220px;
+      object-fit: cover;
+    }
     .icp-diagram-groups {
       padding: 0;
       gap: var(--icp-space-2);
@@ -2092,6 +2130,7 @@
     .icp-section { padding: var(--icp-space-8) 0; }
     .icp-section-compact { padding: var(--icp-space-6) 0; }
     .icp-section-head { margin-bottom: var(--icp-space-4); }
+    .icp-timeline-head { margin-bottom: var(--icp-space-4); }
     .icp-section-title { font-size: var(--icp-text-xl); }
     .icp-faq-btn { min-height: 52px; padding: var(--icp-space-3) 0; }
     .icp-faq-answer { padding: 0 0 var(--icp-space-4); }
@@ -2279,12 +2318,17 @@
           </div>
 
           <div class="icp-diagram-body">
-            <div class="icp-diagram-frame">
+            {%- assign hero_asset = section.settings.hero_diagram_asset -%}
+            {%- assign hero_is_photo = false -%}
+            {%- if hero_asset contains '.webp' or hero_asset contains '.jpg' or hero_asset contains '.jpeg' or hero_asset contains '.png' -%}
+              {%- assign hero_is_photo = true -%}
+            {%- endif -%}
+            <div class="icp-diagram-frame{% if hero_is_photo %} is-photo{% endif %}">
               <img
-                src="{{ section.settings.hero_diagram_asset | asset_url }}"
+                src="{{ hero_asset | asset_url }}"
                 alt="{{ section.settings.hero_diagram_alt | escape }}"
-                width="420"
-                height="290"
+                width="{% if hero_is_photo %}960{% else %}420{% endif %}"
+                height="{% if hero_is_photo %}720{% else %}290{% endif %}"
                 fetchpriority="high"
                 decoding="async"
               >
@@ -2327,7 +2371,7 @@
           <li class="icp-stamp-cell">
             <a class="icp-stamp-link" href="#prices">
               <span class="icp-stamp-figure">{{ section.settings.stamp2_figure | default: '£49 diagnostic' }}</span>
-              <span class="icp-stamp-label">{{ section.settings.stamp2_label | default: 'credited, repairs from £249' }}</span>
+              <span class="icp-stamp-label">{{ section.settings.stamp2_label | default: 'Credited towards your repair' }}</span>
             </a>
           </li>
           <li class="icp-stamp-cell">
@@ -2345,31 +2389,7 @@
     </div>
   </section>
 
-  <!-- BAND 2: 4-PILLAR AUTHORITY (#fafafa, compact) -->
-  {%- assign authority_blocks = section.blocks | where: 'type', 'authority_pillar' -%}
-  {%- if authority_blocks.size > 0 -%}
-  <section class="icp-section icp-section-soft icp-section-compact" id="why-specialist">
-    <div class="icp-container">
-      <div class="icp-section-head">
-        <h2 class="icp-section-title">{{ section.settings.authority_heading | default: 'Why you only get one proper diagnostic' }}</h2>
-        {%- if section.settings.authority_lead != blank -%}
-          <p class="icp-section-lead">{{ section.settings.authority_lead }}</p>
-        {%- endif -%}
-      </div>
-      <ol class="icp-authority-grid" aria-label="Why specialist microelectronics diagnosis matters">
-        {%- for block in authority_blocks -%}
-        <li class="icp-authority-cell" {{ block.shopify_attributes }}>
-          <span class="icp-authority-num">{%- if block.settings.number != blank -%}{{ block.settings.number }}{%- else -%}0{{ forloop.index }}{%- endif -%}</span>
-          <h3 class="icp-authority-title">{{ block.settings.title }}</h3>
-          <p class="icp-authority-body">{{ block.settings.body }}</p>
-        </li>
-        {%- endfor -%}
-      </ol>
-    </div>
-  </section>
-  {%- endif -%}
-
-  <!-- BAND 3: REAL FITZROVIA BENCH CASE STUDIES (#ffffff, compact) -->
+  <!-- BAND 2: REAL FITZROVIA BENCH CASE STUDIES (#fafafa, compact) -->
   {%- assign proof_blocks = section.blocks | where: 'type', 'proof_photo' -%}
   {%- if proof_blocks.size > 0 -%}
   {%- assign has_case_1 = false -%}
@@ -2381,7 +2401,7 @@
       {%- assign has_case_1 = true -%}
     {%- endif -%}
   {%- endfor -%}
-  <section class="icp-section icp-section-compact" id="bench-cases">
+  <section class="icp-section icp-section-soft icp-section-compact" id="bench-cases">
     <div class="icp-container">
       <div class="icp-section-head">
         <h2 class="icp-section-title">{{ section.settings.bench_heading | default: 'From our Fitzrovia bench' }}</h2>
@@ -2395,7 +2415,9 @@
           {%- if section.settings.case_1_title != blank -%}
           <div class="icp-case-header">
             <div class="icp-case-title-wrap">
-              <span class="icp-case-num">Case 01</span>
+              {%- if has_case_2 -%}
+                <span class="icp-case-num">Case 01</span>
+              {%- endif -%}
               <h3 class="icp-case-title">{{ section.settings.case_1_title }}</h3>
             </div>
             {%- if section.settings.case_1_outcome != blank -%}
@@ -2470,8 +2492,8 @@
   </section>
   {%- endif -%}
 
-  <!-- BAND 4: GOOGLE REVIEWS (#fafafa, compact) -->
-  <section class="icp-section icp-section-soft icp-section-compact" id="google-reviews">
+  <!-- BAND 3: GOOGLE REVIEWS (#ffffff, compact) -->
+  <section class="icp-section icp-section-compact" id="google-reviews">
     <div class="icp-container">
       <div class="icp-reviews-head">
         <div class="icp-reviews-head-main">
@@ -2497,7 +2519,31 @@
     </div>
   </section>
 
-  <!-- BAND 3: PRICE ANCHOR PLATE (#ffffff, compact) -->
+  <!-- BAND 4: 4-PILLAR AUTHORITY (#fafafa, compact) -->
+  {%- assign authority_blocks = section.blocks | where: 'type', 'authority_pillar' -%}
+  {%- if authority_blocks.size > 0 -%}
+  <section class="icp-section icp-section-soft icp-section-compact" id="why-specialist">
+    <div class="icp-container">
+      <div class="icp-section-head">
+        <h2 class="icp-section-title">{{ section.settings.authority_heading | default: 'Why you only get one proper diagnostic' }}</h2>
+        {%- if section.settings.authority_lead != blank -%}
+          <p class="icp-section-lead">{{ section.settings.authority_lead }}</p>
+        {%- endif -%}
+      </div>
+      <ol class="icp-authority-grid" aria-label="Why specialist microelectronics diagnosis matters">
+        {%- for block in authority_blocks -%}
+        <li class="icp-authority-cell" {{ block.shopify_attributes }}>
+          <span class="icp-authority-num">{%- if block.settings.number != blank -%}{{ block.settings.number }}{%- else -%}0{{ forloop.index }}{%- endif -%}</span>
+          <h3 class="icp-authority-title">{{ block.settings.title }}</h3>
+          <p class="icp-authority-body">{{ block.settings.body }}</p>
+        </li>
+        {%- endfor -%}
+      </ol>
+    </div>
+  </section>
+  {%- endif -%}
+
+  <!-- BAND 5: PRICE ANCHOR PLATE (#ffffff, compact) -->
   <section class="icp-section icp-section-compact" id="prices">
     <div class="icp-container">
       <div class="icp-section-head">
@@ -2629,6 +2675,12 @@
     <div class="icp-container">
       <div class="icp-timeline-head">
         <h2>{{ section.settings.rail_heading | default: 'Diagnosed in 2 working days. Repaired in 2 working days once you approve.' }}</h2>
+        {%- if section.settings.rail_express_badge != blank -%}
+        <span class="icp-express-pill">
+          <span class="icp-diagram-pill-dot" aria-hidden="true"></span>
+          <span>{{ section.settings.rail_express_badge }}</span>
+        </span>
+        {%- endif -%}
       </div>
       <div class="icp-timeline-rail-wrap">
         <div class="icp-timeline-bracket-grid" aria-hidden="true">
@@ -3210,7 +3262,7 @@
         { "value": "cross", "label": "Cross" }
       ]
     },
-    { "type": "text", "id": "cta_primary_label", "label": "Primary CTA label", "default": "Book your £49 diagnostic" },
+    { "type": "text", "id": "cta_primary_label", "label": "Primary CTA label", "default": "Book your diagnostic" },
     { "type": "text", "id": "cta_secondary_label", "label": "Secondary CTA label", "default": "See how it works" },
     { "type": "text", "id": "diagram_title", "label": "Diagram header title" },
     { "type": "text", "id": "diagram_pill", "label": "Diagram header pill" },
@@ -3224,7 +3276,7 @@
     { "type": "text", "id": "diagram_neutral_sub", "label": "Diagram neutral group subline" },
     { "type": "text", "id": "hero_diagram_caption", "label": "Hero diagram caption" },
     { "type": "text", "id": "stamp2_figure", "label": "Stamp 2 figure", "default": "£49 diagnostic" },
-    { "type": "text", "id": "stamp2_label", "label": "Stamp 2 label", "default": "credited, repairs from £249" },
+    { "type": "text", "id": "stamp2_label", "label": "Stamp 2 label", "default": "Credited towards your repair" },
     { "type": "text", "id": "stamp3_figure", "label": "Stamp 3 figure", "default": "2 working days" },
     { "type": "text", "id": "stamp3_label", "label": "Stamp 3 label", "default": "to your written fixed quote" },
     { "type": "text", "id": "stamp4_figure", "label": "Stamp 4 figure", "default": "2-year warranty" },
@@ -3243,6 +3295,7 @@
     { "type": "textarea", "id": "videos_lead", "label": "Videos lead" },
     { "type": "text", "id": "videos_badge", "label": "Videos header badge" },
     { "type": "text", "id": "rail_heading", "label": "Process rail heading", "default": "Diagnosed in 2 working days. Repaired in 2 working days once you approve." },
+    { "type": "text", "id": "rail_express_badge", "label": "Express turnaround pill", "default": "Express turnarounds available" },
     { "type": "text", "id": "compare_heading", "label": "Comparison heading" },
     { "type": "textarea", "id": "compare_lead", "label": "Comparison lead" },
     { "type": "text", "id": "warranty_exclusion_2", "label": "Second warranty exclusion" },

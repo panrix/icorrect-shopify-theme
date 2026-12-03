@@ -216,7 +216,7 @@ async function renderPillarPage(outFile, title, pageHandle, templateFile) {
   const bottomSettings = (tpl.sections.pillar_bottom && tpl.sections.pillar_bottom.settings) || {};
   const wizardIntro = topSettings.wizard_intro || '';
   const wizardScrollCue = bottomSettings.wizard_scroll_cue || 'Want to watch real Fitzrovia bench repairs, see our 4-step process, or compare with Apple?';
-  const ctaLabel = topSettings.cta_primary_label || 'Book your £49 diagnostic';
+  const ctaLabel = topSettings.cta_primary_label || 'Book your diagnostic';
 
   for (const key of tpl.order || []) {
     const sec = tpl.sections[key];
