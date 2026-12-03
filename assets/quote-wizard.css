@@ -2988,21 +2988,40 @@ button.qw-dot.qw-prog-s .qw-prog-lbl {
 #qwResCard .qw-klarna-line:not([hidden]):not(.is-waiting){margin-top:8px}
 
 @media (min-width:720px){
-  #qwResCard{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);grid-template-areas:"top top" "cross price" "cross tat" "note klarna" "proc proc" "side turn" "cta cta" "more more";column-gap:16px;padding:0 24px 20px}
-  /* No speeds to choose: the right panel is short, so checkout sits under it. */
-  #qwResCard:not(:has(.qw-turn .qw-opt-card)){grid-template-areas:"top top" "cross price" "cross tat" "note klarna" "proc proc" "side turn" "side cta" "more more";grid-template-rows:auto auto auto auto auto auto 1fr auto}
+  /* Price bar, four badges, the two choices, then what applies to the order, then checkout. */
+  #qwResCard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"top top" "price price" "cross cross" "proc proc" "side turn" "note klarna" "cta cta" "more more";column-gap:16px;padding:0 24px 20px}
   /* No dates to pick (mail-in, or not answered yet): both panels go full width. */
-  #qwResCard:has(#qwSlotPanel[hidden]){grid-template-areas:"top top" "cross price" "cross tat" "note klarna" "proc proc" "side side" "turn turn" "cta cta" "more more"!important;grid-template-rows:none}
-  #qwResCard:has(#qwSlotPanel[hidden]) .qw-turn:has(.qw-opt-card){display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:14px 16px}
+  #qwResCard:has(#qwSlotPanel[hidden]){grid-template-areas:"top top" "price price" "cross cross" "proc proc" "side side" "turn turn" "note klarna" "cta cta" "more more"}
+  #qwResCard:has(#qwSlotPanel[hidden]) .qw-turn:has(.qw-opt-card){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
   #qwResCard:has(#qwSlotPanel[hidden]) .qw-turn>:is(.qw-panel-h,.qw-speed-note){grid-column:1/-1}
-  #qwResCard>.qw-collect-notice{grid-area:note;margin:16px 0 10px;align-items:center}
-  #qwResCard:has(>.qw-collect-notice[hidden]) .qw-klarna-line{grid-column:1/-1}
-  #qwResCard:has(.qw-klarna-line[hidden]) .qw-tat{grid-row:3/5}
-  #qwResCard .qw-tat{grid-area:tat;margin:8px 0 0}
   #qwResCard .qw-res-top{grid-area:top;padding:20px 0 0!important}
-  #qwResCard .qw-price-trust-price{grid-area:price;margin:8px 0 0!important}
-  #qwResCard .qw-klarna-line{grid-area:klarna;margin:8px 0 0!important;align-self:start}
-  #qwResCard .qw-trust-cross{grid-area:cross;margin:8px 0 0!important}
+  #qwResCard .qw-price-trust-price{grid-area:price;margin:8px 0 0!important;padding:16px 20px}
+  #qwResCard .qw-price-big-wrap:not([hidden]){display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:24px;align-items:center;width:100%;max-width:none;margin:0;text-align:left}
+  #qwResCard .qw-price-row{justify-content:flex-start}
+  #qwResCard .qw-price-big-wrap :is(.qw-price-from,.qw-price-note){text-align:left}
+  #qwResCard :is(.qw-nofix,.qw-feeoff){grid-column:2;grid-row:1/span 3;justify-self:end;align-items:flex-end;margin:0;text-align:right}
+  #qwResCard :is(.qw-nofix,.qw-feeoff)>div{text-align:right}
+  #qwResCard .qw-trust-cross{grid-area:cross;margin:8px 0 0!important;grid-template-columns:repeat(4,minmax(0,1fr))}
+  #qwResCard .qw-trust-cross>.qw-trust-cell{grid-column:auto;box-shadow:inset -1px 0 0 #e6e6e6!important}
+  #qwResCard :is(.qw-trust-cell,.qw-tat){flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;padding:14px 10px;text-align:center}
+  #qwResCard .qw-tat{grid-area:cross;justify-self:end;width:25%;margin:8px 0 0;box-shadow:none}
+  #qwResCard .qw-trust-reviews-meta{align-items:center}
+  #qwResCard .qw-tat-copy{display:flex;flex-direction:column;align-items:center;flex:none}
+  #qwResCard .qw-tat-val{order:-1;font-size:14px;line-height:1.25}
+  #qwResCard :is(.qw-trust-sub,.qw-tat-lbl){font-size:12px}
+  /* The faster options are the next thing down, so the jump link is not needed here. */
+  #qwResCard .qw-tat .qw-res-link{display:none}
+  #qwResCard>.qw-collect-notice{grid-area:note;margin:16px 0 0;align-items:center}
+  #qwResCard .qw-klarna-line{grid-area:klarna;margin:16px 0 0!important;align-self:stretch}
+  #qwResCard:not(:has(#qwSlotPanel[hidden])) .qw-delivery-card{padding:14px 8px!important;gap:6px}
+  #qwResCard .qw-delivery-title{letter-spacing:-.25px}
+  #qwResCard .qw-date-dow{letter-spacing:0}
+  #qwResCard:not(:has(#qwSlotPanel[hidden])) .qw-delivery-price{margin-left:24px!important}
+  #qwResCard .qw-slot-panel{margin-top:20px}
+  #qwResCard .qw-date-btn{padding-top:18px!important;padding-bottom:18px!important}
+  #qwResCard .qw-side .qw-slot-panel .qw-section-label{margin-bottom:12px}
+  #qwResCard .qw-window-strip{margin-top:16px}
+  #qwResCard:has(>.qw-collect-notice[hidden]) .qw-klarna-line,#qwResCard:has(.qw-klarna-line[hidden])>.qw-collect-notice{grid-column:1/-1}
   #qwResCard .qw-proc{grid-area:proc;margin:16px 0 0}
   .qw-proc-steps{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
   .qw-proc-steps li{flex-direction:column;gap:6px}
@@ -3016,12 +3035,12 @@ button.qw-dot.qw-prog-s .qw-prog-lbl {
   #qwWall .qw-price-trust-price .qw-price-big{font-size:48px}
   :is(#qwResCard,#qwWall) .qw-price-trust-price{display:flex;flex-direction:column;justify-content:center}
   :is(#qwResCard,#qwWall) .qw-trust-title{font-size:14px}
-  #qwResCard .qw-trust-score{font-size:28px}
-  #qwResCard:is(:has(.qw-turn .qw-opt-card),:has(#qwSlotPanel[hidden])) .qw-res-cta{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:10px 16px}
-  #qwResCard:is(:has(.qw-turn .qw-opt-card),:has(#qwSlotPanel[hidden])) .qw-btn-q{grid-column:1;grid-row:2}
-  #qwResCard:is(:has(.qw-turn .qw-opt-card),:has(#qwSlotPanel[hidden])) .qw-btn-book{grid-column:2;grid-row:2}
-  #qwResCard:is(:has(.qw-turn .qw-opt-card),:has(#qwSlotPanel[hidden])) .qw-res-cta>:is(.qw-courier-err,.qw-res-links){grid-column:1/-1}
-  #qwResCard:is(:has(.qw-turn .qw-opt-card),:has(#qwSlotPanel[hidden])) .qw-res-links{grid-row:3}
+  #qwResCard .qw-trust-score{font-size:28px;line-height:32px}
+  #qwResCard .qw-res-cta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
+  #qwResCard .qw-btn-q{grid-column:1;grid-row:2}
+  #qwResCard .qw-btn-book{grid-column:2;grid-row:2}
+  #qwResCard .qw-res-cta>:is(.qw-courier-err,.qw-res-links){grid-column:1/-1}
+  #qwResCard .qw-res-links{grid-row:3}
   #qwResCard .qw-contact-acc,#qwResCard .qw-c-acc{grid-column:1/-1}
   #qwResCard .qw-price-trust-price .qw-price-big{font-size:48px}
   #qwResCard .qw-btn-book{padding:16px 12px}
@@ -3029,6 +3048,7 @@ button.qw-dot.qw-prog-s .qw-prog-lbl {
   #qwResCard .qw-res-links{flex-direction:column;align-items:center}
   .qw-res-link{min-height:32px}
 }
+@media (min-width:720px) and (max-width:899px){#qwResCard .qw-date-dow{font-size:10px!important;letter-spacing:-.3px}}
 @media (max-width:719px){
   #qwResCard .qw-res-top{padding-left:16px;padding-right:16px}
   #qwResCard .qw-price-trust-price,#qwResCard .qw-trust-cross,#qwResCard .qw-klarna-line,.qw-tat,.qw-panel{margin-left:16px;margin-right:16px}
