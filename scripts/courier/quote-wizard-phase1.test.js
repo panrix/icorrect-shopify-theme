@@ -68,7 +68,7 @@ describe('partsClaimLabel reads parts quality from the Shopify product title', (
   });
 });
 
-describe('ICorrectWalkin dates, 3pm cutoff, same-day toggle, afternoon auto-PM and diagnostic journey', () => {
+describe('ICorrectWalkin dates, 3pm cutoff, same-day toggle, hourly appointments and diagnostic journey', () => {
   const walkin = loadWalkin();
   const baseTomorrow = [{ iso: '2026-11-24', date: new Date(2026, 10, 24), headline: 'Tomorrow' }];
   const isoOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -98,48 +98,32 @@ describe('ICorrectWalkin dates, 3pm cutoff, same-day toggle, afternoon auto-PM a
     assert.equal(res[0].iso, '2026-11-24');
   });
 
-  it('after midday switches AM to PM via onAutoPM without invoking button.click()', () => {
-    let clicked = 0;
-    let autoPmCalled = 0;
-    const makeBtn = (part, active) => {
-      const classes = new Set(active ? ['active'] : []);
-      const attrs = { 'data-part': part };
-      const detailEl = { textContent: '' };
-      return {
-        disabled: false,
-        classList: {
-          add: (c) => classes.add(c),
-          remove: (c) => classes.delete(c),
-          contains: (c) => classes.has(c),
-          toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)),
-        },
-        getAttribute: (k) => attrs[k] || '',
-        setAttribute: (k, v) => { attrs[k] = v; },
-        removeAttribute: (k) => { delete attrs[k]; },
-        querySelector: () => detailEl,
-        click: () => { clicked++; },
-      };
-    };
-    const am = makeBtn('AM', true);
-    const pm = makeBtn('PM', false);
-    const panel = {
-      querySelector: (sel) => (sel === '.qw-section-label' ? { textContent: '' } : null),
-      querySelectorAll: () => [am, pm],
-    };
+  it('offers hourly appointments from 9am to 5pm', () => {
+    assert.equal(walkin.times(0, false).map((t) => t.label).join(), '9am,10am,11am,12pm,1pm,2pm,3pm,4pm,5pm');
+  });
 
-    walkin.applyMode(panel, {
-      workshop: true,
-      selected: { iso: '2026-11-23', date: new Date(2026, 10, 23) },
-      todayIso: '2026-11-23',
-      hour: 13.5,
-      onAutoPM: () => { autoPmCalled++; },
+  it('today only offers hours that have not started', () => {
+    assert.equal(walkin.times(10.1, false)[0].label, '11am');
+    assert.equal(walkin.times(14.99, false).map((t) => t.label).join(), '3pm,4pm,5pm');
+  });
+
+  it('Same-Day Express only offers the morning', () => {
+    assert.equal(walkin.times(9.5, true).map((t) => t.label).join(), '10am,11am');
+  });
+
+  it('every time carries the half day the diagnostic clock needs, and a label the order handler can read', () => {
+    /* Same pattern as walkInTime24 in shopify-order-handler/lib/transform-order.js. */
+    const to24 = (v) => { const m = v.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i); let h = +m[1]; if (/pm/i.test(m[3]) && h !== 12) h += 12; return h; };
+    walkin.times(0, false).forEach((t, i) => {
+      assert.equal(to24(t.label), 9 + i);
+      assert.equal(t.half, 9 + i < 12 ? 'AM' : 'PM');
     });
+  });
 
-    assert.equal(clicked, 0, 'must not trigger synthetic click');
-    assert.equal(autoPmCalled, 1);
-    assert.equal(am.disabled, true);
-    assert.equal(am.classList.contains('active'), false);
-    assert.equal(pm.classList.contains('active'), true);
+  it('the journey shows the appointment time once one is picked', () => {
+    const h = { drop: new Date(2026, 10, 23), bench: 2, turnaround: '2 working days', fmt: () => 'Mon 23 Nov', addWorkingDays: (d) => d };
+    assert.equal(walkin.journey({ ...h, time: '10am' }).steps[0].meta, 'Mon 23 Nov, 10am');
+    assert.equal(walkin.journey(h).steps[0].meta, 'Mon 23 Nov');
   });
 
   it('builds a diagnostic journey with quoteDate for walk-in diagnostic orders', () => {

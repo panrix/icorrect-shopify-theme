@@ -77,15 +77,60 @@ describe('MacBook fault tiles', () => {
 describe('MacBook series', () => {
   it('Pros by size, then Airs', () => {
     const ctx = vm.createContext({ MODELS: { macbook: ['MacBook Air 13', 'MacBook Pro 16', 'MacBook Air 15', 'MacBook Pro 13', 'MacBook Pro 15', 'MacBook Pro 14'].map((group) => ({ group, models: [1] })) }, offeredGroup: (d, g) => g });
-    vm.runInContext(slice('  function offeredGroups(dev)', '\n\n  var _catalogueRerenderDone'), ctx);
+    vm.runInContext(slice('  function seriesNumber(g)', '\n\n  var _catalogueRerenderDone'), ctx);
     assert.equal(JSON.stringify(ctx.offeredGroups('macbook').map((g) => g.group.slice(8))), JSON.stringify(['Pro 13', 'Pro 14', 'Pro 15', 'Pro 16', 'Air 13', 'Air 15']));
+  });
+});
+
+describe('iPhone series', () => {
+  it('newest first', () => {
+    const ctx = vm.createContext({ MODELS: { iphone: ['iPhone 11', 'iPhone SE', 'iPhone 14', 'iPhone X', 'iPhone Air', 'iPhone 17', 'iPhone 17e', 'iPhone XR', 'iPhone 8', 'iPhone 16'].map((group) => ({ group, models: [1] })) }, offeredGroup: (d, g) => g });
+    vm.runInContext(slice('  function seriesNumber(g)', '\n\n  var _catalogueRerenderDone'), ctx);
+    assert.equal(JSON.stringify(ctx.offeredGroups('iphone').map((g) => g.group.slice(7))), JSON.stringify(['17', '17e', 'Air', '16', '14', '11', 'SE', 'XR', 'X', '8']));
+  });
+});
+
+describe('model list', () => {
+  const list = slice('  function renderModelList(dev, group)', '  async function pickModel(');
+  it('one helper button for every device, and no second way back', () => {
+    assert.equal(list.includes('Choose a different model'), false);
+    assert.match(list, /renderHelper\(dev\);/);
+    assert.match(js, /hT\.lastChild\.textContent = ' Unsure which model you have\?'/);
+  });
+});
+
+describe('Back from a product page', () => {
+  it('draws the model step when it was skipped', () => {
+    assert.match(slice('  function go(n) {', 'if (n < S.step)'), /n === 2 && S\.device && modelBox && !modelBox\.firstChild\) renderModelGroups\(S\.device\)/);
+  });
+});
+
+describe('price box and turnaround block', () => {
+  const block = slice('  function buildPriceTrustBlock(', '  /* =============================================\n     SERVICE STEP');
+  it('price and Inc. VAT share a line; the details screen says From on the same line', () => {
+    assert.match(block, /qw-price-row[\s\S]{0,120}From<[\s\S]{0,160}qwPriceBig[\s\S]{0,160}Inc\. VAT/);
+  });
+  it('turnaround sits in its own block on the quote card', () => {
+    assert.match(block, /id="qwTat"[\s\S]{0,300}Standard turnaround time[\s\S]{0,120}id="qwTrustTurnaround"/);
+    assert.match(js, /Express options below/);
+  });
+  it('no collection-included line on £200+ repairs; the £25 warning stays below that', () => {
+    assert.equal(js.includes('Central London collection or UK mail-in included'), false);
+    assert.match(js, /o\.price >= 200 \? '' : 'Collection may add up to £25/);
+  });
+});
+
+describe('walk-in appointment', () => {
+  it('is never preselected and is required before checkout', () => {
+    assert.match(slice('  function renderSlotParts()', '  function renderCollectionSlots('), /walkin \? null :/);
+    assert.match(slice('  function wireQuoteCard(', '  /* ---- REPAIR CARD'), /!_collectionSlot\.part\) \{[\s\S]{0,200}Pick an appointment time\.[\s\S]{0,200}return;[\s\S]{0,60}_resolutionConverted = true/);
   });
 });
 
 describe('default collection day', () => {
   const pick = (hour, list, workshop) => {
     const ctx = vm.createContext({ londonWall: () => ({ hour }) });
-    vm.runInContext(slice('  function defaultSlotDate(', '  function renderCollectionSlots('), ctx);
+    vm.runInContext(slice('  function defaultSlotDate(', '  /* Courier: a morning or afternoon window'), ctx);
     return ctx.defaultSlotDate(list, workshop);
   };
   const today = { iso: 'today', isToday: true };
@@ -174,7 +219,7 @@ describe('layout sections', () => {
     const wall = slice('  function showDetailsWall(', '  /* ---- SHARED QUOTE CARD');
     assert.match(wall, /The last few details from you before our instant quote/);
     assert.match(wall, /buildPriceTrustBlock\([\s\S]{0,60}guide: true/);
-    assert.match(js, /opts\.guide \? '' : '<div class="qw-klarna-line"/);
+    assert.match(js, /opts\.guide \? '' : '<div class="qw-tat"[\s\S]*?<div class="qw-klarna-line"/);
   });
   it('service on one side; speeds above the estimate on the other', () => {
     const card = slice('  function quoteCardHtml(o)', '  function wireQuoteCard(');

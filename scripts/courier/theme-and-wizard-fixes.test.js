@@ -170,15 +170,9 @@ describe('Item 2: remove star icons and set Fitzrovia hours to Mon to Fri 9am to
     assert.match(chunk, /renderKlarnaLine\(0\)/);
   });
 
-  it('uses Mon to Fri 9am to 6pm on Fitzrovia drop-off card and walk-in morning window on Fridays', () => {
-    assert.match(wizardJs, /12 Margaret Street, Fitzrovia W1W 8JQ\.<\/strong><span class=\"qw-collect-rest\">Mon to Fri 9am to 6pm\./);
-    assert.equal(/Fri 10am to 6pm/.test(wizardJs), false);
-
-    const sandbox = { window: {} };
-    vm.runInNewContext(wizardWalkinJs, sandbox);
-    const friday = new Date(2026, 10, 27);
-    assert.equal(friday.getDay(), 5);
-    assert.equal(sandbox.window.ICorrectWalkin.windowLabel('AM', friday), '9am \u2013 12pm');
+  it('walk-in note gives the address and the email, not bold, with no opening hours', () => {
+    assert.match(wizardJs, /<span class="qw-collect-rest">Bring it to 12 Margaret Street, Fitzrovia W1W 8JQ\.<\/span> <span class="qw-collect-rest">We’ll email to confirm your appointment\./);
+    assert.equal(/Mon to Fri 9am to 6pm|Fri 10am to 6pm/.test(wizardJs), false);
   });
 });
 

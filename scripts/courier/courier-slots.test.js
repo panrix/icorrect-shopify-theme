@@ -165,10 +165,10 @@ describe('closure note is wired into the date picker', () => {
   const css = fs.readFileSync(path.join(ROOT, 'assets/quote-wizard.css'), 'utf8');
   const liquid = fs.readFileSync(path.join(ROOT, 'sections/quote-wizard.liquid'), 'utf8');
 
-  it('shows the shared sentence beside the date strip and the more-dates calendar', () => {
+  it('shows the shared sentence in the more-dates calendar only', () => {
     assert.match(wizard, /function closureNoteText/);
     assert.match(wizard, /noteForSpan/);
-    assert.match(wizard, /id="qwClosureNote"/);
+    assert.equal(wizard.includes('qwClosureNote'), false);
     assert.match(wizard, /id="qwCalClosureNote"/);
     assert.match(css, /\.qw-closure-note/);
     assert.match(liquid, /closed-dates\.js/);

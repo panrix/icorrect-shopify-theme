@@ -1346,6 +1346,9 @@
         '<div class="qw-nofix-title">No fix, no fee.</div>' +
         '<div class="qw-nofix-sub">If we can’t repair, we refund your payment</div>' +
       '</div>';
+    /* Details screen: a repair shows its "From" price, a diagnostic its fixed fee. */
+    var from = opts.guide && !opts.diagnostic;
+    var faceId = needsAppleFaceIdModule(device, { model: model });
     var priceInner = opts.gate
       ? '<div class="qw-price-gate qw-price-gate--inline" id="qwPriceGate">' + esc(gateCopy) + '</div>' +
         '<div class="qw-price-big-wrap" id="qwPriceBigWrap" hidden>' +
@@ -1354,15 +1357,28 @@
           noFixHtml +
         '</div>'
       : '<div class="qw-price-big-wrap" id="qwPriceBigWrap">' +
-          '<div class="qw-price-from" id="qwPriceFrom">' + (opts.diagnostic ? 'Diagnostic fee' : opts.guide ? 'From' : 'Your fixed price') + '</div>' +
-          '<div class="qw-price-big" id="qwPriceBig">' + (opts.priceHtml || '') + '</div>' +
+          '<div class="qw-price-row">' +
+            (from ? '<div class="qw-price-word">From</div>' : '') +
+            '<div class="qw-price-big" id="qwPriceBig">' + (opts.priceHtml || '') + '</div>' +
+            (from ? '' : '<div class="qw-price-word qw-price-vat">Inc. VAT</div>') +
+          '</div>' +
+          (from ? '' : '<div class="qw-price-from" id="qwPriceFrom">' + (opts.diagnostic ? 'Diagnostic fee' : 'Your fixed price') + '</div>') +
           (opts.priceNote ? '<div class="qw-price-note" id="qwPriceNote">' + esc(opts.priceNote) + '</div>' : '') +
           noFixHtml +
         '</div>';
     return '<div class="qw-price-trust" id="qwPriceTrust">' +
       '<div class="qw-price-trust-price">' + priceInner + '</div>' +
-      (opts.guide ? '' : '<div class="qw-klarna-line" id="qwKlarna" hidden></div>') +
-      '<ul class="qw-trust-cross" role="list" aria-label="Trust signals">' +
+      (opts.guide ? '' : '<div class="qw-tat" id="qwTat">' +
+        '<span class="qw-trust-ico" aria-hidden="true">' + clockSvg + '</span>' +
+        '<div class="qw-tat-copy">' +
+          '<div class="qw-tat-lbl" id="qwTatLbl">Standard turnaround time</div>' +
+          '<div class="qw-tat-val" id="qwTrustTurnaround">' + esc(turnaround) + '</div>' +
+          (faceId && !opts.diagnostic ? '<div class="qw-tat-lbl">Face ID module from Apple</div>' : '') +
+          '<button type="button" class="qw-res-link" id="qwTatMore" hidden></button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="qw-klarna-line" id="qwKlarna" hidden></div>') +
+      '<ul class="qw-trust-cross' + (opts.guide ? '' : ' qw-trust-cross--3') + '" role="list" aria-label="Trust signals">' +
         '<li class="qw-trust-cell qw-trust-reviews" aria-label="4.8 from 750+ Google reviews">' +
           '<span class="qw-trust-score">4.8</span>' +
           '<span class="qw-trust-reviews-meta">' +
@@ -1377,13 +1393,13 @@
             '<span class="qw-trust-sub">' + (opts.diagnostic ? (board ? 'Component-level repair' : 'Tested in-house') : 'Calibrated in-house') + '</span>' +
           '</span>' +
         '</li>' +
-        '<li class="qw-trust-cell qw-trust-turnaround" aria-label="Turnaround: ' + esc(turnaround) + '">' +
+        (!opts.guide ? '' : '<li class="qw-trust-cell qw-trust-turnaround" aria-label="Turnaround: ' + esc(turnaround) + '">' +
           '<span class="qw-trust-ico" aria-hidden="true">' + clockSvg + '</span>' +
           '<span class="qw-trust-copy">' +
-            '<span class="qw-trust-title" id="qwTrustTurnaround">' + esc(turnaround) + '</span>' +
-            '<span class="qw-trust-sub">' + (opts.diagnostic ? 'Itemised and emailed to you' : (needsAppleFaceIdModule(device, { model: model }) ? 'Face ID module from Apple' : 'Typical repair time')) + '</span>' +
+            '<span class="qw-trust-title">' + esc(turnaround) + '</span>' +
+            '<span class="qw-trust-sub">' + (opts.diagnostic ? 'Itemised and emailed to you' : (faceId ? 'Face ID module from Apple' : 'Typical repair time')) + '</span>' +
           '</span>' +
-        '</li>' +
+        '</li>') +
         '<li class="qw-trust-cell qw-trust-warranty" aria-label="2-year warranty">' +
           '<span class="qw-trust-ico" aria-hidden="true">' + shieldSvg + '</span>' +
           '<span class="qw-trust-copy">' +
@@ -1528,7 +1544,8 @@
   }
 
   function diagnosticClock() {
-    var part = _collectionSlot.part && _collectionSlot.part.id;
+    var slot = _collectionSlot.part;
+    var part = slot && (slot.half || slot.id);
     var wall = londonWall();
     return { speed: selectedSpeed(), part: part || (wall.hour >= 12 ? 'PM' : 'AM') };
   }
@@ -1698,6 +1715,7 @@
     el.textContent = document.querySelector('.qw-turn [data-opt="speed"]')
       ? (diagnostic ? 'Need your quote faster?' : 'Need it repaired faster?')
       : (diagnostic ? 'When you get your quote' : 'Repair turnaround');
+    paintTatLink();
   }
 
   function refreshServiceJourney() {
@@ -1718,7 +1736,7 @@
   /* Workshop drop-off journey (helpers: assets/quote-wizard-walkin.js). */
   function buildWorkshopJourneyModel() {
     var drop = _collectionSlot.date && _collectionSlot.date.iso ? parseISODate(_collectionSlot.date.iso) : null;
-    return window.ICorrectWalkin.journey({ drop: drop, bench: repairBenchDays(S.device), turnaround: turnaroundClaimLabel(S.device),
+    return window.ICorrectWalkin.journey({ drop: drop, time: _collectionSlot.part && _collectionSlot.part.label, bench: repairBenchDays(S.device), turnaround: turnaroundClaimLabel(S.device),
       quoteDate: drop && window.ICorrectRepairJourney ? window.ICorrectRepairJourney.diagnosticQuoteDate(drop, diagnosticClock()) : null,
       note: turnaroundNote(S.device), diagnostic: S.route === 'diagnostic', fmt: formatJourneyDate, addWorkingDays: addWorkingDays });
   }
@@ -1817,9 +1835,9 @@
       '<div class="qw-f-lbl" id="qwLocQ">Are you based in London?</div>' +
       '<div class="qw-loc-row">' + btn(1, 'Yes') + btn(0, 'No') + '</div>' +
       '<div class="qw-loc-area" id="qwLocArea"' + (_loc.london ? '' : ' hidden') + '>' +
-        '<label class="qw-f-lbl" for="qwPostcode">First part of your postcode</label>' +
+        '<label class="qw-f-lbl" for="qwPostcode">Enter the <strong>first part</strong> of your postcode</label>' +
         '<input class="qw-f-inp" id="qwPostcode" type="text" placeholder="e.g. N1 or W1T" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" maxlength="8" value="' + esc(_loc.area) + '">' +
-        '<span class="qw-loc-hint">Just the first half, so we can show your quickest collection times.</span>' +
+        '<span class="qw-loc-hint">We’ll show you our quickest collection times.</span>' +
       '</div>' +
       '<span class="qw-f-err" id="qwLocErr" role="alert"></span>' +
     '</div>';
@@ -2246,7 +2264,6 @@
               '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
             '</button>' +
           '</div>' +
-          '<p class="qw-closure-note" id="qwClosureNote" hidden></p>' +
           '<div class="qw-window-strip" id="qwSlotParts" role="listbox" aria-label="Collection times"></div>' +
         '</div>' +
         '<div class="qw-cal-modal" id="qwCalModal" hidden>' +
@@ -2335,30 +2352,12 @@
     return window.ICorrectWalkin ? window.ICorrectWalkin.dates(list, londonWall(), isoJourneyDate, { allowSameDay: CFG.sameDayDropOff !== false }) : list;
   }
 
-  function applySlotMode() {
-    var panel = document.getElementById('qwSlotPanel');
-    if (!panel || !window.ICorrectWalkin) return;
-    var wall = londonWall();
-    window.ICorrectWalkin.applyMode(panel, {
-      workshop: selectedServiceKind() === 'workshop',
-      selected: _collectionSlot.date,
-      todayIso: isoJourneyDate(wall.date),
-      hour: wall.hour,
-      onAutoPM: function () {
-        var parts = window.ICorrectCourierSlots ? window.ICorrectCourierSlots.dayParts() : [];
-        _collectionSlot.part = parts.filter(function (p) { return p.id === 'PM'; })[0] || parts[1] || _collectionSlot.part;
-        syncIcorrectQuote();
-        refreshServiceJourney();
-      }
-    });
-  }
-
   function selectCollectionDate(iso) {
     var found = findSlotDate(iso);
     if (!found) return;
     _collectionSlot.date = found;
     paintDateStrip();
-    applySlotMode();
+    renderSlotParts();
     syncIcorrectQuote();
     refreshServiceJourney();
     trackSlotSelected();
@@ -2381,11 +2380,6 @@
 
   function updateClosureNote(dates) {
     var text = closureNoteText(dates);
-    var datesEl = document.getElementById('qwSlotDates');
-    if (datesEl) {
-      if (text) datesEl.setAttribute('aria-describedby', 'qwClosureNote');
-      else datesEl.removeAttribute('aria-describedby');
-    }
     var grid = document.getElementById('qwCalGrid');
     if (grid) {
       if (text) grid.setAttribute('aria-describedby', 'qwCalClosureNote');
@@ -2404,7 +2398,10 @@
     if (speed === 'same') {
       var todayIso = isoJourneyDate(londonWall().date);
       var today = list.filter(function(d) { return d.iso === todayIso; });
-      if (londonWall().hour < 12 && today.length) list = today;
+      /* The last walk-in time that makes it is 11am, so it has to be booked before 11. */
+      var cutoff = selectedServiceKind() === 'workshop' ? 11 : 12;
+      if (londonWall().hour < cutoff && today.length) list = today;
+      else if (cutoff === 11 && londonWall().hour < 12 && today.length) { resetSpeedToStandard(); note = 'The last Same-Day Express appointment today was 11am. You are on Standard, included in the price.'; }
       else { resetSpeedToStandard(); note = 'Same-Day Express needs a central London collection or drop-off today before 12:00 PM. You are on Standard, included in the price.'; }
     } else if (speed !== 'standard') {
       var from = speedFromDate();
@@ -2432,6 +2429,19 @@
   function paintTrustTurnaround() {
     var trust = document.getElementById('qwTrustTurnaround');
     if (trust) trust.textContent = turnaroundClaimLabel(S.device, {});
+    paintTatLink();
+  }
+
+  /* Turnaround block under the price. The link shows only when a faster option can be picked. */
+  function paintTatLink() {
+    var lbl = document.getElementById('qwTatLbl');
+    var more = document.getElementById('qwTatMore');
+    if (!lbl || !more) return;
+    var chosen = document.querySelector('.qw-turn .qw-opt-card.sel[data-opt="speed"]');
+    var faster = document.querySelector('.qw-turn .qw-opt-card[data-opt="speed"]:not([data-speed="standard"]):not([aria-disabled])');
+    lbl.textContent = chosen && parseFloat(chosen.dataset.add || 0) > 0 ? 'Your turnaround time' : 'Standard turnaround time';
+    more.textContent = S.route === 'diagnostic' ? 'Faster quote options below' : 'Express options below';
+    more.hidden = !faster;
   }
 
   function onSpeedPicked(card) {
@@ -2456,6 +2466,53 @@
     return first;
   }
 
+  /* Courier: a morning or afternoon window, first one preselected.
+     Walk-in: an hourly appointment the customer has to pick. */
+  function renderSlotParts() {
+    var panel = document.getElementById('qwSlotPanel');
+    var partsEl = document.getElementById('qwSlotParts');
+    if (!panel || !partsEl || !_collectionSlot.date) return;
+    var wall = londonWall();
+    var walkin = selectedServiceKind() === 'workshop' && !!window.ICorrectWalkin;
+    var same = selectedSpeed() === 'same';
+    var parts = walkin
+      ? window.ICorrectWalkin.times(_collectionSlot.date.iso === isoJourneyDate(wall.date) ? wall.hour : 0, same)
+      : window.ICorrectCourierSlots.dayParts().filter(function(p) { return !same || p.id === 'AM'; });
+    var keepPart = _collectionSlot.part && _collectionSlot.part.id;
+    /* Today after 12:00 starts on Afternoon, never on a window that has passed. */
+    var pastMorning = !walkin && _collectionSlot.date.isToday && wall.hour >= 12;
+    var activePart = parts.filter(function(p) { return p.id === keepPart && !(pastMorning && p.id === 'AM'); })[0] ||
+      (walkin ? null : (pastMorning ? parts[1] : null) || parts[0]) || null;
+    _collectionSlot.part = activePart;
+    panel.querySelector('.qw-section-label').textContent = walkin ? 'Pick an appointment time' : 'Pick a collection window';
+    document.getElementById('qwSlotDates').setAttribute('aria-label', walkin ? 'Appointment dates' : 'Collection dates');
+    partsEl.setAttribute('aria-label', walkin ? 'Appointment times' : 'Collection times');
+    partsEl.classList.toggle('qw-window-strip--times', walkin);
+    partsEl.innerHTML = parts.map(function(p) {
+      var on = activePart && p.id === activePart.id;
+      return '<button type="button" class="qw-window-btn' + (on ? ' active' : '') + '" data-part="' + p.id + '" role="option" aria-selected="' + (on ? 'true' : 'false') + '">' +
+        '<span class="qw-window-label">' + p.label + '</span>' +
+        (p.detail ? '<span class="qw-window-detail">' + String(p.detail).replace(' \u2013 ', ' to ') + '</span>' : '') + '</button>';
+    }).join('');
+    partsEl.querySelectorAll('.qw-window-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        partsEl.querySelectorAll('.qw-window-btn').forEach(function(b) {
+          b.classList.remove('active');
+          b.setAttribute('aria-selected', 'false');
+        });
+        btn.classList.add('active');
+        btn.setAttribute('aria-selected', 'true');
+        var id = btn.getAttribute('data-part');
+        _collectionSlot.part = parts.filter(function(p) { return p.id === id; })[0] || null;
+        var err = document.getElementById('qwServiceErr');
+        if (err && walkin) err.textContent = '';
+        syncIcorrectQuote();
+        refreshServiceJourney();
+        trackSlotSelected();
+      });
+    });
+  }
+
   function renderCollectionSlots(band) {
     var panel = document.getElementById('qwSlotPanel');
     var datesEl = document.getElementById('qwSlotDates');
@@ -2477,37 +2534,7 @@
     _collectionSlot.date = (keepIso && findSlotDate(keepIso)) || defaultSlotDate(_collectionSlotDates, selectedServiceKind() === 'workshop');
     paintDateStrip();
 
-    var parts = window.ICorrectCourierSlots.dayParts();
-    var keepPart = _collectionSlot.part && _collectionSlot.part.id;
-    if (selectedSpeed() === 'same') parts = parts.filter(function(p) { return p.id === 'AM'; });
-    /* Today after 12:00 starts on Afternoon, never on a window that has passed. */
-    var pastMorning = _collectionSlot.date.isToday && londonWall().hour >= 12;
-    var activePart = parts.filter(function(p) { return p.id === keepPart && !(pastMorning && p.id === 'AM'); })[0] ||
-      (pastMorning ? parts[1] : null) || parts[0] || null;
-    _collectionSlot.part = activePart;
-    partsEl.innerHTML = parts.map(function(p) {
-      var on = activePart && p.id === activePart.id;
-      return '<button type="button" class="qw-window-btn' + (on ? ' active' : '') + '" data-part="' + p.id + '" role="option" aria-selected="' + (on ? 'true' : 'false') + '">' +
-        '<span class="qw-window-label">' + p.label + '</span>' +
-        '<span class="qw-window-detail">' + String(p.detail).replace(' \u2013 ', ' to ') + '</span></button>';
-    }).join('');
-    partsEl.querySelectorAll('.qw-window-btn').forEach(function(btn) {
-      btn.addEventListener('click', function() {
-        partsEl.querySelectorAll('.qw-window-btn').forEach(function(b) {
-          b.classList.remove('active');
-          b.setAttribute('aria-selected', 'false');
-        });
-        btn.classList.add('active');
-        btn.setAttribute('aria-selected', 'true');
-        var id = btn.getAttribute('data-part');
-        _collectionSlot.part = parts.filter(function(p) { return p.id === id; })[0] || null;
-        syncIcorrectQuote();
-        refreshServiceJourney();
-        trackSlotSelected();
-      });
-    });
-
-    applySlotMode();
+    renderSlotParts();
     if (moreBtn && !moreBtn._qwWired) {
       moreBtn._qwWired = true;
       moreBtn.addEventListener('click', openCollectionCalendar);
@@ -2548,7 +2575,7 @@
     var key = walkin ? 'walk-in' : area;
     if (el.getAttribute('data-pc') !== key) {
       el.innerHTML = COLLECT_PIN_SVG + '<p class="qw-collect-copy">' + (walkin
-        ? '<strong class="qw-collect-strong">Bring it to 12 Margaret Street, Fitzrovia W1W 8JQ.</strong><span class="qw-collect-rest">Mon to Fri 9am to 6pm.</span>'
+        ? '<span class="qw-collect-rest">Bring it to 12 Margaret Street, Fitzrovia W1W 8JQ.</span> <span class="qw-collect-rest">We’ll email to confirm your appointment.</span>'
         : '<strong class="qw-collect-strong">Collecting from ' + esc(area) + '.</strong><span class="qw-collect-rest">Please use your collection address as your shipping address at checkout.</span>') + '</p>';
       el.setAttribute('data-pc', key);
     }
@@ -2835,6 +2862,9 @@
   }
 
   function go(n) {
+    /* Product pages start past the model step, so Back needs it drawn first. */
+    var modelBox = document.getElementById('qw-mC');
+    if (n === 2 && S.device && modelBox && !modelBox.firstChild) renderModelGroups(S.device);
     var anchor = document.querySelector('.qw-prog') || document.querySelector('.qw-wizard');
     var beforeTop = anchor ? anchor.getBoundingClientRect().top : null;
     if (n < S.step) clearTrackedStepsAfter(n);
@@ -3021,10 +3051,19 @@
     return Object.assign({}, group, { models: models });
   }
 
+  function seriesNumber(g) { return parseInt((g.group.match(/\d+/) || [])[0], 10) || 0; }
+  function macFamily(g) { return /Pro/.test(g.group) ? 'pro' : /Air/.test(g.group) ? 'air' : 'other'; }
+
   function offeredGroups(dev) {
     var groups = (MODELS[dev] || []).map(function(g) { return offeredGroup(dev, g); }).filter(function(g) { return g.models.length > 0; });
+    /* iPhone: newest series first. The ones with no number go by when they came out; SE sits with the older phones. */
+    if (dev === 'iphone') {
+      var unnumbered = { Air: 16.9, SE: 10.8, Xs: 10.6, XR: 10.5, X: 10 };
+      var age = function(g) { return seriesNumber(g) || unnumbered[g.group.replace('iPhone ', '')] || 0; };
+      return groups.sort(function(a, b) { return age(b) - age(a); });
+    }
     if (dev !== 'macbook') return groups;
-    function rank(g) { return (/Pro/.test(g.group) ? 0 : /Air/.test(g.group) ? 100 : 200) + (parseInt((g.group.match(/\d+/) || [])[0], 10) || 0); }
+    function rank(g) { return ({ pro: 0, air: 100, other: 200 })[macFamily(g)] + seriesNumber(g); }
     return groups.sort(function(a, b) { return rank(a) - rank(b); });
   }
 
@@ -3070,7 +3109,12 @@
     }
 
     var w = document.createElement('div'); w.className = 'qw-series-grid';
-    groups.forEach(function(g) {
+    groups.forEach(function(g, i) {
+      if (dev === 'macbook' && i && macFamily(g) !== macFamily(groups[i - 1])) {
+        var gap = document.createElement('div');
+        gap.className = 'qw-series-gap';
+        w.appendChild(gap);
+      }
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'qw-series-card';
@@ -3145,11 +3189,9 @@
     if (subEl) {
       subEl.textContent = dev === 'macbook' ? seriesLabel + '. Pick the chip and year.' : 'Choose the exact ' + (DN[dev] || '') + ' model from ' + seriesLabel + '.';
     }
-    var hT = document.getElementById('qw-hT');
-    if (hT) hT.style.display = 'none';
     var hP = document.getElementById('qw-hP');
-    if (hP) { hP.classList.remove('open'); hP.innerHTML = ''; }
-    if (dev === 'macbook') renderHelper(dev);
+    if (hP) hP.classList.remove('open');
+    renderHelper(dev);
 
     var list = document.createElement('div'); list.className = 'qw-m-list qw-m-list--flat' + (dev === 'macbook' ? ' qw-m-list--mac' : '');
     var sorted = sortModels(offeredGroup(dev, group).models);
@@ -3162,17 +3204,6 @@
       it.onclick = function() { pickModel(m.name, m.collectionHandle, it); };
       list.appendChild(it);
     });
-
-    /* Wrong-model escape: go back to series/model picker (essential on PDP prefill). */
-    if (sorted.length > 0) {
-      var change = document.createElement('button');
-      change.type = 'button';
-      change.className = 'qw-m-item qw-choice-btn qw-m-item--change-model';
-      change.innerHTML = '<span class="qw-mn">Choose a different model</span>';
-      wireA11y(change, 'Choose a different model');
-      change.onclick = function() { changeModelSelection(); };
-      list.appendChild(change);
-    }
 
     c.appendChild(list);
   }
@@ -3286,7 +3317,7 @@
     if (!hT || !hP) return;
     hT.style.display = '';
     hP.innerHTML = '';
-    hT.lastChild.textContent = dev === 'macbook' ? ' Unsure which model you have?' : ' Not sure which model? We\'ll help you find it.';
+    hT.lastChild.textContent = ' Unsure which model you have?';
     hT.onclick = function() {
       hP.classList.toggle('open');
       var inp = document.getElementById('qwMbSearch');
@@ -3945,7 +3976,7 @@
       }
     } else if (svcKind === 'workshop') {
       if (!_collectionSlot.date || !_collectionSlot.part) {
-        if (errBox) errBox.textContent = 'Pick a drop-off day and time.';
+        if (errBox) errBox.textContent = 'Pick an appointment time.';
         return null;
       }
       var wsProps = window.ICorrectCourierSlots
@@ -3953,8 +3984,8 @@
         : null;
       items[0].properties['Service Type'] = 'Walk-in';
       if (wsProps) items[0].properties['Drop-off Date'] = wsProps['Collection Date'];
-      items[0].properties['Drop-off Window'] = window.ICorrectWalkin
-        ? window.ICorrectWalkin.windowLabel(_collectionSlot.part.id, _collectionSlot.date.date) : _collectionSlot.part.label;
+      /* The order handler reads this as the drop-off time, e.g. "10am". */
+      items[0].properties['Drop-off Window'] = _collectionSlot.part.label;
       var postcodeWs = currentPostcodeValue();
       if (postcodeWs) items[0].properties['Postcode'] = postcodeWs.toUpperCase();
     } else {
@@ -4456,7 +4487,8 @@
     var wa = whatsappUrl('Hi iCorrect, a quick question about my quote: ' + [S.model, o.title, gbp.format(o.price)].filter(Boolean).join(', '));
     /* Courier policy v2: diagnostics (not Watch) are all included; £200+ repairs are free in B1/B2 and by post. */
     var priceNote = o.diagnostic && S.device !== 'watch' ? 'Collection and return included'
-      : o.price >= 200 ? 'Central London collection or UK mail-in included' : 'Collection may add up to £25. You see it before you pay.';
+      
+      : o.price >= 200 ? '' : 'Collection may add up to £25. You see it before you pay.';
     var trust = buildPriceTrustBlock(S.device, S.model, {
       diagnostic: o.diagnostic, priceHtml: gbp.format(o.price), priceNote: priceNote,
       partsLabel: o.diagnostic ? '' : partsProofLabel(S.device, S.model, o.title)
@@ -4534,6 +4566,8 @@
       S.issue = 'Not sure of the fault';
       showResolution({ label: S.issue, route: 'diagnostic', repairType: 'diagnostic', copy: 'We test your device on the bench, find the fault and email you a fixed quote.' });
     };
+    var tatMore = document.getElementById('qwTatMore');
+    if (tatMore) tatMore.onclick = function() { scrollToEl(container.querySelector('.qw-turn'), 0, 'start'); };
     var bookBtn = container.querySelector('#qwBookBtn');
     if (bookBtn) {
       bookBtn.onclick = function() {
@@ -4542,6 +4576,13 @@
           resolveLocation();
           if (!_postcodeResolved) paintLocationError();
           scrollToEl(document.getElementById('qwService'), 40, 'start');
+          return;
+        }
+        /* An appointment is never picked for the customer. */
+        if (selectedServiceKind() === 'workshop' && !_collectionSlot.part) {
+          var timeErr = document.getElementById('qwServiceErr');
+          if (timeErr) timeErr.textContent = 'Pick an appointment time.';
+          scrollToEl(document.getElementById('qwSlotPanel'), 0, 'center');
           return;
         }
         _resolutionConverted = true;
