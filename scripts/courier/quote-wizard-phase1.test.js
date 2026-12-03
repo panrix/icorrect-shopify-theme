@@ -167,13 +167,14 @@ describe('quote wizard phase 1 contracts in JS, CSS and Liquid', () => {
     assert.doesNotMatch(wizardJs, /qw-delivery-title qw-opt-name">Free courier collection</);
   });
 
-  it('Walk-in cart skips homeAddress SKU, skips shipping zip prefill, and includes drop-off slot in Order summary', () => {
+  it('Walk-in cart skips homeAddress SKU, checkout never prefills a postcode, and includes drop-off slot in Order summary', () => {
     const cart = sliceFn(wizardJs, 'function buildCartItems()', 'function orderSummaryText(props)');
     const summary = sliceFn(wizardJs, 'function orderSummaryText(props)', 'function getShopifyRoot()');
     assert.match(cart, /if \(homeVid && svcKind !== 'workshop'\)/);
     assert.match(summary, /add\('Drop-off date', 'Drop-off Date'\)/);
     assert.match(summary, /add\('Drop-off window', 'Drop-off Window'\)/);
-    assert.match(wizardJs, /var isWalkin = !!\(items\[0\] && items\[0\]\.properties && items\[0\]\.properties\['Service Type'\] === 'Walk-in'\)/);
+    assert.doesNotMatch(sliceFn(wizardJs, 'function checkoutUrl()', 'CART'), /zip|postcode/i);
+    assert.equal(wizardJs.includes('checkout[shipping_address]'), false);
   });
 
   /* GRO-8: asserts #134 wizard internals that the pre-23 Nov restore replaced */

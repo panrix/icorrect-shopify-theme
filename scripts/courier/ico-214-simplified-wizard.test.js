@@ -63,11 +63,39 @@ describe('MacBook fault tiles', () => {
   const ctx = vm.createContext({});
   vm.runInContext(slice('  var MAC_TILES =', '  var BENCH_LINE'), ctx);
   it('only liquid, no power, data and other ask anything first', () => {
-    assert.equal(JSON.stringify(ctx.MAC_TILES.filter((t) => t.triage).map((t) => t.id)), JSON.stringify(['liquid', 'no-power', 'data', 'other']));
+    assert.equal(JSON.stringify(ctx.MAC_TILES.filter((t) => t.triage).map((t) => t.id)), JSON.stringify(['no-power', 'liquid', 'data', 'other']));
     ctx.MAC_TILES.filter((t) => !t.triage).forEach((t) => assert.ok(t.repairType, t.id));
+  });
+  it('most picked first', () => {
+    assert.equal(JSON.stringify(ctx.MAC_TILES.map((t) => t.id)), JSON.stringify(['screen', 'no-power', 'battery', 'liquid', 'keyboard', 'trackpad', 'charging-port', 'touch-bar', 'loudspeaker', 'front-camera', 'data', 'other']));
   });
   it('display check is Intel only', () => {
     assert.match(js, /iss\.displayCheck = t\.id === 'screen' && macModelLabel\(S\.model\)\.chip === 'Intel'/);
+  });
+});
+
+describe('MacBook series', () => {
+  it('Pros by size, then Airs', () => {
+    const ctx = vm.createContext({ MODELS: { macbook: ['MacBook Air 13', 'MacBook Pro 16', 'MacBook Air 15', 'MacBook Pro 13', 'MacBook Pro 15', 'MacBook Pro 14'].map((group) => ({ group, models: [1] })) }, offeredGroup: (d, g) => g });
+    vm.runInContext(slice('  function offeredGroups(dev)', '\n\n  var _catalogueRerenderDone'), ctx);
+    assert.equal(JSON.stringify(ctx.offeredGroups('macbook').map((g) => g.group.slice(8))), JSON.stringify(['Pro 13', 'Pro 14', 'Pro 15', 'Pro 16', 'Air 13', 'Air 15']));
+  });
+});
+
+describe('default collection day', () => {
+  const pick = (hour, list, workshop) => {
+    const ctx = vm.createContext({ londonWall: () => ({ hour }) });
+    vm.runInContext(slice('  function defaultSlotDate(', '  function renderCollectionSlots('), ctx);
+    return ctx.defaultSlotDate(list, workshop);
+  };
+  const today = { iso: 'today', isToday: true };
+  const next = { iso: 'next', isToday: false };
+  it('today until 12:00, then the next day', () => {
+    assert.equal(pick(11, [today, next], false).iso, 'today');
+    assert.equal(pick(12, [today, next], false).iso, 'next');
+    assert.equal(pick(9, [next], false).iso, 'next');
+    assert.equal(pick(13, [today, next], true).iso, 'today');
+    assert.equal(pick(13, [], false), null);
   });
 });
 
@@ -77,8 +105,8 @@ describe('price before postcode', () => {
     assert.equal(slice('  function refreshAllInTotal()', '\n  }\n').includes('setPriceVisibility(false)'), false);
   });
   it('out-of-area courier card is removed on every screen size', () => {
-    const fn = slice('  function setMailInOptionVisible(show)', '  /* Two short screens');
-    assert.match(fn, /if \(courierUnavailable\) \{\s*courierCard\.hidden = true;/);
+    const fn = slice('  function paintServiceGrid(quote)', '  function paintBookButton()');
+    assert.match(fn, /courierCard\.hidden = courierUnavailable;/);
   });
 });
 
@@ -118,10 +146,15 @@ describe('Express', () => {
 });
 
 describe('Option C', () => {
-  it('defaults off, needs an endpoint, and consent is unticked and optional', () => {
+  it('defaults off, needs an endpoint, and the quote tick is unticked and required', () => {
     assert.match(read('sections/quote-wizard.liquid'), /"id": "option_c_mode"[\s\S]{0,420}"default": "off"/);
     assert.match(js, /if \(mode === 'off' \|\| !CFG\.leadUrl\) return 'control';/);
-    assert.match(js, /<input type="checkbox" id="qwWallC">/);
+    assert.match(js, /<input type="checkbox" id="qwWallC"><span>I’d like you to email and WhatsApp the detailed quote\.<\/span>/);
+    assert.match(js, /qwWallC: g\('qwWallC'\)\.checked \? '' : 'Tick the box so we can send your quote\.'/);
+    assert.equal(/marketing_consent|consent_marketing/.test(js), false);
+  });
+  it('the email link is for people who have not left their details', () => {
+    assert.match(slice('  function quoteCardHtml(o)', '  function wireQuoteCard('), /_lead \? '' :[^;]*qwEmailQuote/);
   });
   it('sends no personal details to analytics', () => {
     const wall = slice('  function showDetailsWall(', '  /* ---- SHARED QUOTE CARD');
@@ -130,7 +163,7 @@ describe('Option C', () => {
 });
 
 describe('copy rules', () => {
-  it('new copy has no dashes, deposit wording or stars', () => {
+  it('new copy has no dashes or deposit wording', () => {
     const added = ['  function showDetailsWall(', '  function quoteCardHtml(o)', '  function buildSpeedCards(', '  function showDisplayCheck('];
     for (const from of added) {
       const body = slice(from, '\n  }\n');

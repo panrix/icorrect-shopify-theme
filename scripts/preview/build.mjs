@@ -167,7 +167,7 @@ const toggles = `<style>
 </style>
 <script>
 (function () {
-  var KEY = 'qwPreview', v = { funnel: 'control', express: 'open', clock: 'real' };
+  var KEY = 'qwPreview2', v = { funnel: 'option_c', express: 'open', clock: 'real' };
   try { v = Object.assign(v, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
   var q = new URLSearchParams(location.search);
   ['funnel', 'express', 'clock'].forEach(function (k) { if (q.get(k)) v[k] = q.get(k); });
@@ -187,11 +187,18 @@ const toggles = `<style>
     F.prototype = R.prototype; F.UTC = R.UTC; F.parse = R.parse; F.now = function () { return R.now() + shift; };
     window.Date = F;
   }
+  /* Stand-in for the Klarna On-Site Messaging badge. The live store loads the real one. */
+  if (window.customElements && !customElements.get('klarna-placement')) customElements.define('klarna-placement', class extends HTMLElement {
+    connectedCallback() {
+      var third = (Number(this.getAttribute('data-purchase-amount')) / 300).toFixed(2);
+      this.innerHTML = '<div style="display:flex;gap:14px;align-items:center;padding:12px 14px;border:1px solid #e6e6e6;font:400 14px/1.45 Arial,sans-serif;color:#0b051d"><span style="flex:none;padding:6px 8px;border-radius:6px;background:#f1aecd;font-weight:700">Klarna</span><div>3 payments of <b>£' + third + '</b> at 0% interest with Klarna. T&amp;Cs apply. <u>Check purchase power</u></div></div>';
+    }
+  });
   document.addEventListener('DOMContentLoaded', function () {
     var el = document.createElement('details'); el.className = 'qwp section-header-qwp';
     function sel(k, label, opts) { return '<label>' + label + '<select data-k="' + k + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (v[k] === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>'; }
     el.innerHTML = '<summary>Preview options</summary><div>' +
-      sel('funnel', 'Quote test', [['control', 'Control: price first'], ['option_c', 'Option C: details first']]) +
+      sel('funnel', 'Quote test', [['option_c', 'Option C: details first'], ['control', 'Control: price first']]) +
       sel('express', 'Express slots today', [['open', '2 left'], ['last', '1 left'], ['full', 'Full'], ['off', 'Off (as live today)']]) +
       sel('clock', 'London time', [['real', 'Real time'], ['10:30', '10:30 (before 12:00 PM)'], ['13:15', '13:15 (after 12:00 PM)']]) + '</div>';
     document.body.appendChild(el);

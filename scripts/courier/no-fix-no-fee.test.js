@@ -28,6 +28,7 @@ function loadBuilder() {
     partsClaimLabel: () => 'Genuine parts',
     turnaroundClaimLabel: () => 'Same day',
     needsAppleFaceIdModule: () => false,
+    QW_STARS: '',
     esc: (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   };
   vm.createContext(ctx);

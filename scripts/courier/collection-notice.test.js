@@ -13,59 +13,34 @@ const root = path.join(__dirname, '../..');
 const js = fs.readFileSync(path.join(root, 'assets/quote-wizard.js'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'assets/quote-wizard.css'), 'utf8');
 
-function loadNoticeFns() {
-  const start = js.indexOf('function formatDisplayPostcode');
-  const end = js.indexOf('function collectionNoticePostcode');
-  assert.ok(start > 0 && end > start, 'notice helpers missing');
-  const chunk = js.slice(start, end);
-  return new Function(chunk + '\nreturn { formatDisplayPostcode, shouldShowCollectionNotice };')();
+function loadNotice() {
+  const start = js.indexOf('function shouldShowCollectionNotice');
+  const end = js.indexOf('var COLLECT_PIN_SVG');
+  assert.ok(start > 0 && end > start, 'notice helper missing');
+  return new Function(js.slice(start, end) + '\nreturn shouldShowCollectionNotice;')();
 }
 
-const { formatDisplayPostcode, shouldShowCollectionNotice } = loadNoticeFns();
-
-describe('formatDisplayPostcode', () => {
-  it('formats a full postcode the way the field shows it', () => {
-    assert.equal(formatDisplayPostcode('ec4y 0ay'), 'EC4Y 0AY');
-    assert.equal(formatDisplayPostcode('EC4Y0AY'), 'EC4Y 0AY');
-    assert.equal(formatDisplayPostcode('  sw11   8bj '), 'SW11 8BJ');
-    assert.equal(formatDisplayPostcode('m1 1ae'), 'M1 1AE');
-    assert.equal(formatDisplayPostcode('M11AE'), 'M1 1AE');
-  });
-
-  it('leaves an incomplete code as typed, uppercased', () => {
-    assert.equal(formatDisplayPostcode('EC4Y 0'), 'EC4Y 0');
-    assert.equal(formatDisplayPostcode(''), '');
-    assert.equal(formatDisplayPostcode('   '), '');
-  });
-});
+const shouldShowCollectionNotice = loadNotice();
 
 describe('shouldShowCollectionNotice', () => {
   const courierQuote = { service: 'courier', outward: 'EC4Y', forcedMailIn: false, band: 'B1' };
 
-  it('shows for a resolved courier postcode', () => {
-    assert.equal(shouldShowCollectionNotice(true, courierQuote, 'courier', 'EC4Y 0AY'), true);
-    assert.equal(shouldShowCollectionNotice(true, courierQuote, 'courier', 'ec4y 0ay'), true);
+  it('shows for a London courier customer once the area is known', () => {
+    assert.equal(shouldShowCollectionNotice(true, courierQuote, 'courier', 'EC4Y'), true);
   });
 
-  it('does not treat an unspaced code as the same outward the quote used', () => {
-    assert.equal(shouldShowCollectionNotice(true, courierQuote, 'courier', 'ec4y0ay'), false);
+  it('hides for mail-in, drop-off and areas the courier does not cover', () => {
+    const mail = { service: 'mail-in', outward: 'BR1', forcedMailIn: true, band: null };
+    assert.equal(shouldShowCollectionNotice(true, mail, 'mailin', 'BR1'), false);
+    assert.equal(shouldShowCollectionNotice(true, mail, 'courier', 'BR1'), false);
+    assert.equal(shouldShowCollectionNotice(true, courierQuote, 'mailin', 'EC4Y'), false);
+    assert.equal(shouldShowCollectionNotice(true, courierQuote, 'workshop', 'EC4Y'), false);
   });
 
-  it('hides for mail-in, including an outside-London postcode', () => {
-    const mail = { service: 'mail-in', outward: 'M1', forcedMailIn: true, band: null };
-    assert.equal(shouldShowCollectionNotice(true, mail, 'mailin', 'M1 1AE'), false);
-    assert.equal(shouldShowCollectionNotice(true, courierQuote, 'mailin', 'EC4Y 0AY'), false);
-  });
-
-  it('hides when there is no postcode or the quote is not ready', () => {
-    assert.equal(shouldShowCollectionNotice(false, courierQuote, 'courier', 'EC4Y 0AY'), false);
-    assert.equal(shouldShowCollectionNotice(true, null, 'courier', 'EC4Y 0AY'), false);
+  it('hides when there is no area (outside London) or the quote is not ready', () => {
+    assert.equal(shouldShowCollectionNotice(false, courierQuote, 'courier', 'EC4Y'), false);
+    assert.equal(shouldShowCollectionNotice(true, null, 'courier', 'EC4Y'), false);
     assert.equal(shouldShowCollectionNotice(true, courierQuote, 'courier', ''), false);
-    assert.equal(shouldShowCollectionNotice(true, courierQuote, 'courier', 'EC4'), false);
-  });
-
-  it('hides while the typed outward no longer matches the quote', () => {
-    assert.equal(shouldShowCollectionNotice(true, courierQuote, 'courier', 'M1 1AE'), false);
   });
 });
 
@@ -91,7 +66,7 @@ describe('result step markup and styles', () => {
   it('keeps the notice copy free of em dashes', () => {
     const copy = js.slice(js.indexOf('Collecting from '), js.indexOf('Collecting from ') + 160);
     assert.match(copy, /Collecting from /);
-    assert.match(copy, /Please use this address as your shipping address at checkout\./);
+    assert.match(copy, /Please use your collection address as your shipping address at checkout\./);
     assert.equal(copy.includes('\u2014'), false);
     assert.equal(copy.includes('\u2013'), false);
   });

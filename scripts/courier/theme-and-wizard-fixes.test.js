@@ -146,9 +146,9 @@ describe('Item 1: theme.liquid smooth-scroll guard and details element null-guar
 });
 
 describe('Item 2: remove star icons and set Fitzrovia hours to Mon to Fri 9am to 6pm', () => {
-  it('ICO-214: no star icons, no aggregateRating, and the exact 4.8 from 750+ wording', () => {
-    assert.equal(wizardJs.includes('qw-trust-stars'), false);
-    assert.equal(wizardCss.includes('qw-trust-stars'), false);
+  it('ICO-214: gold Google stars, no aggregateRating, and the exact 4.8 from 750+ wording', () => {
+    assert.equal(wizardJs.includes('qw-trust-stars'), true);
+    assert.equal(wizardCss.includes('qw-trust-stars'), true);
     assert.equal(wizardJs.includes('aggregateRating'), false);
     assert.match(wizardJs, /aria-label="4\.8 from 750\+ Google reviews"/);
     assert.match(wizardJs, /qw-trust-sub"> from 750\+ Google reviews</);

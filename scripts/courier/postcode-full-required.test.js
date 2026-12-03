@@ -1,6 +1,7 @@
 /**
- * Quote wizard: no courier / mail-in result and no funnel events until a
- * complete UK postcode is entered (Ricky 2026-10-06).
+ * Quote wizard: the area (first part of the postcode) is all we ask for, and nothing
+ * is priced or tracked until it is a real outward code (Ricky 2026-12-03, replaces the
+ * 2026-10-06 full postcode rule).
  * Run: node --test scripts/courier/postcode-full-required.test.js
  */
 'use strict';
@@ -15,68 +16,55 @@ const wizard = fs.readFileSync(path.join(root, 'assets/quote-wizard.js'), 'utf8'
 const lib = require(path.join(root, 'assets/courier-pricing.js'));
 const bands = JSON.parse(fs.readFileSync(path.join(root, 'assets/courier-london-bands.json'), 'utf8'));
 
-function sliceFn(name) {
-  const start = wizard.indexOf('function ' + name + '(');
-  assert.ok(start >= 0, name + ' missing');
-  const next = wizard.indexOf('\n  function ', start + 10);
-  return wizard.slice(start, next);
-}
+const start = wizard.indexOf('  var _loc = {');
+const end = wizard.indexOf('  function locationHtml()');
+assert.ok(start > 0 && end > start, 'location helpers missing');
+const L = new Function('window', wizard.slice(start, end) +
+  '\nreturn { areaFrom, areaQuoteCode, locationError, currentPostcodeValue, set: (l, a) => { _loc.london = l; _loc.area = a; } };')(
+  { ICorrectCourier: lib, __QW_BANDS: bands });
 
-function loadGate(withLib) {
-  const src = sliceFn('isFullPostcodeValue');
-  // eslint-disable-next-line no-new-func
-  return new Function('window', src + '\nreturn isFullPostcodeValue;')(withLib ? { ICorrectCourier: lib } : {});
-}
+const quote = (v) => lib.quoteServiceAdjustment({ postcode: L.areaQuoteCode(L.areaFrom(v)), bands, service: 'courier', repairPrice: 399, productTags: ['courier:free'] });
 
-/* Mirrors runLookup: returns what the customer would see for a typed value. */
-function lookupOutcome(gate, value) {
-  const pc = String(value || '').trim();
-  if (!pc) return 'nothing';
-  if (!gate(pc)) return 'nothing';
-  const quote = lib.quoteServiceAdjustment({ postcode: pc, bands, service: 'courier', repairPrice: 399, productTags: ['courier:free'] });
-  return quote.service;
-}
+describe('area', () => {
+  it('reads the outward code, and drops the rest of a full postcode', () => {
+    for (const [typed, area] of [['n1', 'N1'], ['W1T', 'W1T'], ['w1t 4ab', 'W1T'], ['N1 9GU', 'N1'], ['se10', 'SE10']]) assert.equal(L.areaFrom(typed), area, typed);
+    for (const bad of ['', 'zz', 'London', '1']) assert.equal(L.areaFrom(bad), '', bad);
+  });
 
-describe('runLookup gate (library and inline fallback)', () => {
-  for (const withLib of [true, false]) {
-    const gate = loadGate(withLib);
-    const label = withLib ? 'library' : 'fallback';
-    for (const partial of ['W1W', 'W1W 8', 'W1W 8J', 'W1W8J']) {
-      it(`${label}: "${partial}" shows no courier or mail-in result`, () => {
-        assert.equal(gate(partial), false);
-        assert.equal(lookupOutcome(gate, partial), 'nothing');
-      });
+  it('a bare W1 is priced as central London', () => {
+    assert.equal(quote('W1').service, 'courier');
+    assert.equal(quote('W1').band, 'B1');
+  });
+
+  it('area only gives the same service and band as the full postcode', () => {
+    for (const [area, full] of [['N1', 'N1 9GU'], ['W1T', 'W1T 4AB'], ['SE10', 'SE10 9LS'], ['BR1', 'BR1 1AA']]) {
+      const a = quote(area);
+      const f = lib.quoteServiceAdjustment({ postcode: full, bands, service: 'courier', repairPrice: 399, productTags: ['courier:free'] });
+      assert.deepEqual([a.service, a.band, a.adjustment], [f.service, f.band, f.adjustment], area);
     }
-    for (const full of ['W1W 8JQ', 'W1W8JQ']) {
-      it(`${label}: "${full}" resolves to courier`, () => {
-        assert.equal(gate(full), true);
-        assert.equal(lookupOutcome(gate, full), 'courier');
-      });
-    }
-  }
+  });
+
+  it('asks Yes or No first, the area only for London', () => {
+    L.set(null, '');
+    assert.equal(L.locationError(), 'Choose Yes or No.');
+    L.set(true, '');
+    assert.match(L.locationError(), /first part of your postcode, for example N1 or W1T/);
+    L.set(true, 'N1');
+    assert.equal(L.locationError(), '');
+    assert.equal(L.currentPostcodeValue(), 'N1');
+    L.set(false, 'N1');
+    assert.equal(L.locationError(), '');
+    assert.equal(L.currentPostcodeValue(), '');
+  });
 });
 
-describe('quote-wizard wiring', () => {
-  const runLookupSrc = wizard.slice(wizard.indexOf('function runLookup('), wizard.indexOf("input.addEventListener('input'"));
-
-  it('runLookup checks for a full postcode before any quote', () => {
-    const gateAt = runLookupSrc.indexOf('isFullPostcodeValue(pc)');
-    const quoteAt = runLookupSrc.indexOf("quoteForService('courier'");
-    assert.ok(gateAt > 0 && quoteAt > gateAt);
-    assert.doesNotMatch(runLookupSrc, /compact\.length < 5/);
+describe('wiring', () => {
+  it('checkout is refused until the location is answered', () => {
+    assert.match(wizard, /locationError\(\)/);
+    assert.equal(/Enter your full postcode/.test(wizard), false);
   });
-
-  it('funnel events need a full postcode', () => {
-    assert.match(sliceFn('trackCourierQuoteEvents'), /isFullPostcodeValue\(currentPostcodeValue\(\)\)/);
-  });
-
-  it('blur and Enter resolve, with a short debounce while typing', () => {
-    assert.match(wizard, /addEventListener\('blur', function\(\)\{ clearTimeout\(timer\); runLookup\(true\); \}\)/);
-    assert.match(wizard, /e\.key === 'Enter'/);
-    assert.match(wizard, /setTimeout\(function \(\) \{ runLookup\(false\); \}, 220\)/);
-  });
-
-  it('checkout refuses a partial postcode', () => {
-    assert.match(wizard, /Enter your full postcode, for example W1W 8JQ\./);
+  it('the field takes the area and no postcode is pushed to checkout', () => {
+    assert.match(wizard, /First part of your postcode/);
+    assert.equal(wizard.includes('shipping_address][zip'), false);
   });
 });
