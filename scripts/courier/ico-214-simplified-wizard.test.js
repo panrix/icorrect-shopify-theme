@@ -264,10 +264,19 @@ describe('layout sections', () => {
 
 describe('collection or a visit', () => {
   const html = slice('  function locationHtml()', '  function wireLocation(');
-  it('collection comes first and is recommended, nothing is preselected', () => {
+  it('collection comes first, recommended and preselected, with the postcode in its box', () => {
     assert.ok(html.indexOf("how('collect'") > 0 && html.indexOf("how('collect'") < html.indexOf("how('visit'"));
-    assert.match(html, /how\('collect'[^\n]*Recommended/);
-    assert.match(js, /var _loc = \{ london: null, how: '', area: '' \}/);
+    assert.match(html, /how\('collect'[^\n]*Recommended[\s\S]{0,120}id="qwLocArea"[\s\S]*how\('visit'/);
+    assert.match(js, /var _loc = \{ london: null, how: 'collect', area: '' \}/);
+  });
+  it('No explains mail-in in SOP wording, and says free only when it is', () => {
+    const ctx = vm.createContext({ S: { route: 'repair' }, charge: 0, quoteForService: () => ({}), serviceCharge: () => ctx.charge });
+    vm.runInContext(slice('  function postHtml()', '  /* done(): No was chosen'), ctx);
+    for (const t of ['secure box', 'pillow bag', 'return label', 'Post Office', 'need, free']) assert.ok(ctx.postHtml().includes(t), t);
+    ctx.charge = 20;
+    assert.equal(/free/i.test(ctx.postHtml()), false);
+    ctx.S.route = 'diagnostic';
+    assert.match(ctx.postHtml(), /Nothing is repaired until you approve it/);
   });
   it('says often free and same-day only when that can be true', () => {
     const ctx = vm.createContext({ S: { route: 'repair', device: 'macbook', repairType: 'x' }, _repairsMap: {}, price: 199, today: true, formatJourneyDate: () => 'Fri 4 Dec',

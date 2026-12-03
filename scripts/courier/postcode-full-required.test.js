@@ -21,7 +21,7 @@ const start = wizard.indexOf('  var _loc = {');
 const end = wizard.indexOf('  function locationHtml()');
 assert.ok(start > 0 && end > start, 'location helpers missing');
 const L = new Function('window', 'dropoffEnabled', wizard.slice(start, end) +
-  '\nreturn { areaFrom, areaQuoteCode, locationError, currentPostcodeValue, set: (l, a, h) => { _loc.london = l; _loc.area = a; _loc.how = h || \'\'; } };')(
+  '\nreturn { areaFrom, areaQuoteCode, locationError, currentPostcodeValue, set: (l, a, h) => { _loc.london = l; _loc.area = a; _loc.how = h || \'collect\'; } };')(
   { ICorrectCourier: lib, __QW_BANDS: bands }, () => dropOff);
 
 const quote = (v) => lib.quoteServiceAdjustment({ postcode: L.areaQuoteCode(L.areaFrom(v)), bands, service: 'courier', repairPrice: 399, productTags: ['courier:free'] });
@@ -45,11 +45,9 @@ describe('area', () => {
     }
   });
 
-  it('asks Yes or No, then collection or a visit, and the area only for a collection', () => {
+  it('asks Yes or No, then the area, unless it is a visit', () => {
     L.set(null, '');
     assert.equal(L.locationError(), 'Choose Yes or No.');
-    L.set(true, '');
-    assert.equal(L.locationError(), 'Choose collection or a visit.');
     L.set(true, '', 'visit');
     assert.equal(L.locationError(), '');
     L.set(true, '', 'collect');
@@ -65,7 +63,7 @@ describe('area', () => {
   it('with visits switched off, London goes straight to the area', () => {
     dropOff = false;
     L.set(true, '');
-    assert.match(L.locationError(), /first part of your postcode/);
+    assert.match(L.locationError(), /N1 or W1T\.$/);
     L.set(true, 'N1');
     assert.equal(L.locationError(), '');
     dropOff = true;
@@ -78,7 +76,7 @@ describe('wiring', () => {
     assert.equal(/Enter your full postcode/.test(wizard), false);
   });
   it('the field takes the area and no postcode is pushed to checkout', () => {
-    assert.match(wizard, /Enter the <strong>first part<\/strong> of your postcode/);
+    assert.match(wizard, /Please enter the <strong>first part<\/strong> of your postcode so we can quote you the quickest turnaround times/);
     assert.equal(wizard.includes('shipping_address][zip'), false);
   });
 });

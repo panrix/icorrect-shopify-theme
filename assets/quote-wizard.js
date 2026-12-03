@@ -1803,9 +1803,9 @@
   }
 
   /* Where the device is. london: null (not asked), true or false.
-     how: London only. '' (not asked), 'collect' or 'visit'. A visit never needs a postcode.
+     how: London only. 'collect' (preselected) or 'visit'. A visit never needs a postcode.
      area: outward code only, e.g. N1 or W1T. The full postcode is never asked for. */
-  var _loc = { london: null, how: '', area: '' };
+  var _loc = { london: null, how: 'collect', area: '' };
 
   /* "w1t", "W1T 4AB" -> W1T. '' until it is a real outward code. */
   function areaFrom(value) {
@@ -1827,17 +1827,16 @@
   function locationError() {
     if (_loc.london === null) return 'Choose Yes or No.';
     if (!_loc.london || visiting()) return '';
-    if (!_loc.how && dropoffEnabled()) return 'Choose collection or a visit.';
-    return _loc.area ? '' : 'Enter the first part of your postcode, for example N1 or W1T.';
+    return _loc.area ? '' : 'Enter the first part of your postcode, for example N1 or W1T' + (dropoffEnabled() ? ', or choose to visit us.' : '.');
   }
 
   function visiting() {
     return !!_loc.london && _loc.how === 'visit' && dropoffEnabled();
   }
 
-  /* Postcode field: shown once collection is chosen (or straight away when visits are off). */
+  /* Postcode field: inside the collection choice, gone for a visit. */
   function areaWanted() {
-    return !!_loc.london && (_loc.how === 'collect' || !dropoffEnabled());
+    return !!_loc.london && !visiting();
   }
 
   /* What the collection choice may promise before we know the area. Free: £200+ repairs and
@@ -1857,27 +1856,43 @@
     function btn(v, label) {
       return '<button type="button" class="qw-loc-btn" data-lon="' + v + '" aria-pressed="' + (_loc.london === (v === 1)) + '">' + label + '</button>';
     }
-    function how(v, title, sub, tag) {
-      return '<button type="button" class="qw-loc-btn qw-loc-how-btn" data-how="' + v + '" aria-pressed="' + (_loc.how === v) + '">' +
-        '<span class="qw-loc-how-t">' + title + '</span><span class="qw-loc-how-d">' + esc(sub) + '</span>' + tag + '</button>';
+    function how(v, title, sub) {
+      return '<button type="button" class="qw-loc-how-btn" data-how="' + v + '" aria-pressed="' + (_loc.how === v) + '">' +
+        '<span class="qw-loc-how-t">' + title + '</span><span class="qw-loc-how-d">' + esc(sub) + '</span></button>';
     }
     return '<div class="qw-loc" id="qwLoc" role="group" aria-labelledby="qwLocQ">' +
       '<div class="qw-f-lbl" id="qwLocQ">Are you based in London?</div>' +
       '<div class="qw-loc-row">' + btn(1, 'Yes') + btn(0, 'No') + '</div>' +
-      '<div class="qw-loc-how" id="qwLocHow" role="group" aria-labelledby="qwLocHowQ"' + (_loc.london && dropoffEnabled() ? '' : ' hidden') + '>' +
-        '<div class="qw-f-lbl" id="qwLocHowQ">Shall we collect it, or will you visit us?</div>' +
+      '<div class="qw-loc-how" id="qwLocHow" role="group" aria-labelledby="qwLocHowQ"' + (_loc.london ? '' : ' hidden') + '>' +
+        '<div class="qw-f-lbl" id="qwLocHowQ">Would you like us to show you our collection and delivery options?</div>' +
         '<div class="qw-loc-row">' +
-          how('collect', 'Collect it from me', collectPromise(), '<span class="qw-rec">Recommended</span>') +
-          how('visit', 'I’ll visit you in Fitzrovia', 'Book a time at our workshop', '') +
+          '<div class="qw-loc-opt">' + how('collect', 'Yes, show me', collectPromise()) + '<span class="qw-rec">Recommended</span>' +
+            '<div class="qw-loc-area" id="qwLocArea"' + (areaWanted() ? '' : ' hidden') + '>' +
+              '<label for="qwPostcode">Please enter the <strong>first part</strong> of your postcode so we can quote you the quickest turnaround times.</label>' +
+              '<input class="qw-f-inp" id="qwPostcode" type="text" placeholder="e.g. N1 or W1T" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" maxlength="8" value="' + esc(_loc.area) + '">' +
+            '</div>' +
+          '</div>' +
+          (dropoffEnabled() ? '<div class="qw-loc-opt">' + how('visit', 'No thank you, I’ll visit you', 'Book a time at our workshop in Fitzrovia') + '</div>' : '') +
         '</div>' +
       '</div>' +
-      '<div class="qw-loc-area" id="qwLocArea"' + (areaWanted() ? '' : ' hidden') + '>' +
-        '<label class="qw-f-lbl" for="qwPostcode">Enter the <strong>first part</strong> of your postcode</label>' +
-        '<input class="qw-f-inp" id="qwPostcode" type="text" placeholder="e.g. N1 or W1T" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" maxlength="8" value="' + esc(_loc.area) + '">' +
-        '<span class="qw-loc-hint">We’ll show you our quickest collection times.</span>' +
-      '</div>' +
+      '<div class="qw-loc-post" id="qwLocPost"' + (_loc.london === false ? '' : ' hidden') + '>' + postHtml() + '</div>' +
       '<span class="qw-f-err" id="qwLocErr" role="alert"></span>' +
     '</div>';
+  }
+
+  /* How mail-in works. Wording follows sop-mail-in-inquiry (box, pillow bag, return label, Post Office). */
+  function postHtml() {
+    var quote = quoteForService('mailin', '');
+    var free = !!quote && serviceCharge(quote) === 0;
+    var steps = [
+      ['We send you a secure box', 'Posted within 24 hours, with a protective pillow bag and a return label inside.'],
+      ['You pack it and post it', 'Put your device in, stick the label on top and drop it at any Post Office.'],
+      S.route === 'diagnostic' ? ['We find the fault', 'We email your quote. Nothing is repaired until you approve it.'] : ['We repair it and send it back', 'Tracked and insured, to your door.']
+    ];
+    return '<div class="qw-loc-post-h">We’ll post you everything you need' + (free ? ', free' : '') + '</div>' +
+      '<ol>' + steps.map(function(x, i) {
+        return '<li><span class="qw-loc-post-n" aria-hidden="true">' + (i + 1) + '</span><div><div class="qw-loc-how-t">' + x[0] + '</div><div class="qw-loc-how-d">' + x[1] + '</div></div></li>';
+      }).join('') + '</ol>';
   }
 
   /* done(): No was chosen, or the area is finished (Enter or leaving the field). */
@@ -1895,12 +1910,13 @@
     function press(attr, btn) {
       root.querySelectorAll('[' + attr + ']').forEach(function(x) { x.setAttribute('aria-pressed', String(x === btn)); });
     }
-    function next() {
-      howBox.hidden = !_loc.london || !dropoffEnabled();
+    function next(focus) {
+      howBox.hidden = !_loc.london;
+      document.getElementById('qwLocPost').hidden = _loc.london !== false;
       area.hidden = !areaWanted();
       document.getElementById('qwLocErr').textContent = '';
       if (!_loc.london || visiting()) done();
-      else if (areaWanted()) input.focus();
+      else if (focus) input.focus();
     }
     root.querySelectorAll('[data-lon]').forEach(function(btn) {
       btn.onclick = function() {
@@ -1915,7 +1931,7 @@
         _loc.how = btn.getAttribute('data-how');
         press('data-how', btn);
         trackWizardEvent('wizard_handover_answered', { handover: _loc.how });
-        next();
+        next(true);
       };
     });
     input.oninput = function() { _loc.area = areaFrom(input.value); document.getElementById('qwLocErr').textContent = ''; };
@@ -4014,6 +4030,8 @@
 
     if (locationError()) {
       if (errBox) errBox.textContent = locationError();
+      var areaBox = document.getElementById('qwPostcode');
+      if (areaWanted() && areaBox) areaBox.focus();
       return null;
     }
 
@@ -4519,10 +4537,10 @@
         g(id + 'Err').textContent = errs[id];
         var field = id === 'qwLoc' ? g(areaWanted() ? 'qwPostcode' : 'qwLoc') : g(id);
         field.setAttribute('aria-invalid', errs[id] ? 'true' : 'false');
-        if (errs[id] && !bad) bad = id === 'qwLoc' && !areaWanted() ? g('qwLoc').querySelector(_loc.london ? '[data-how]' : 'button') : field;
+        if (errs[id] && !bad) bad = id === 'qwLoc' && !areaWanted() ? g('qwLoc').querySelector('button') : field;
       });
       if (bad) { bad.focus(); return; }
-      _lead = { name: v.n, email: v.e, whatsapp: v.p, quote_consent: true, london: _loc.london, handover: _loc.london ? _loc.how || 'collect' : 'post', postcode_area: currentPostcodeValue() };
+      _lead = { name: v.n, email: v.e, whatsapp: v.p, quote_consent: true, london: _loc.london, handover: _loc.london ? _loc.how : 'post', postcode_area: currentPostcodeValue() };
       trackWizardEvent('wizard_details_submitted', { route: iss.route, london: _loc.london, handover: _lead.handover });
       /* The price never waits on this call. */
       if (CFG.leadUrl && !previewFlags()) {
@@ -5902,7 +5920,7 @@ var errHide = document.getElementById('qwEqErr'); if (errHide) { errHide.hidden 
     if (!previewFlags() || !_resIssue || !resolutionScreenOpen()) return;
     if (!document.getElementById('qwResCard') && !document.getElementById('qwWall')) return;
     _lead = null;
-    _loc = { london: null, how: '', area: '' };
+    _loc = { london: null, how: 'collect', area: '' };
     showResolution(_resIssue);
   });
 
