@@ -458,6 +458,9 @@
     gap: var(--icp-space-4);
     align-items: stretch;
   }
+  .icp-diagram-body.is-full {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .icp-diagram-frame {
     display: flex;
     align-items: center;
@@ -473,6 +476,7 @@
   }
   .icp-diagram-frame.is-photo {
     width: 100%;
+    aspect-ratio: 16 / 10;
     border-radius: var(--icp-r-md);
     overflow: hidden;
     border: 1px solid var(--icp-line);
@@ -480,7 +484,7 @@
   }
   .icp-diagram-frame.is-photo img {
     width: 100%;
-    height: 296px;
+    height: 100%;
     object-fit: cover;
     margin: 0;
   }
@@ -1980,7 +1984,8 @@
     }
     .icp-diagram-frame.is-photo img {
       width: 100%;
-      height: 220px;
+      height: 100%;
+      max-height: none;
       object-fit: cover;
     }
     .icp-diagram-groups {
@@ -2317,22 +2322,27 @@
             </span>
           </div>
 
-          <div class="icp-diagram-body">
-            {%- assign hero_asset = section.settings.hero_diagram_asset -%}
-            {%- assign hero_is_photo = false -%}
-            {%- if hero_asset contains '.webp' or hero_asset contains '.jpg' or hero_asset contains '.jpeg' or hero_asset contains '.png' -%}
-              {%- assign hero_is_photo = true -%}
-            {%- endif -%}
+          {%- assign hero_asset = section.settings.hero_diagram_asset -%}
+          {%- assign hero_is_photo = false -%}
+          {%- if hero_asset contains '.webp' or hero_asset contains '.jpg' or hero_asset contains '.jpeg' or hero_asset contains '.png' -%}
+            {%- assign hero_is_photo = true -%}
+          {%- endif -%}
+          {%- assign has_diagram_groups = false -%}
+          {%- if section.settings.diagram_accent_title != blank or section.settings.diagram_neutral_title != blank -%}
+            {%- assign has_diagram_groups = true -%}
+          {%- endif -%}
+          <div class="icp-diagram-body{% unless has_diagram_groups %} is-full{% endunless %}">
             <div class="icp-diagram-frame{% if hero_is_photo %} is-photo{% endif %}">
               <img
                 src="{{ hero_asset | asset_url }}"
                 alt="{{ section.settings.hero_diagram_alt | escape }}"
-                width="{% if hero_is_photo %}960{% else %}420{% endif %}"
-                height="{% if hero_is_photo %}720{% else %}290{% endif %}"
+                width="{% if hero_is_photo %}1120{% else %}420{% endif %}"
+                height="{% if hero_is_photo %}700{% else %}290{% endif %}"
                 fetchpriority="high"
                 decoding="async"
               >
             </div>
+            {%- if has_diagram_groups -%}
             <div class="icp-diagram-groups">
               <div class="icp-diagram-group is-replace">
                 <span class="icp-diagram-group-kicker">{{ section.settings.diagram_accent_kicker }}</span>
@@ -2345,12 +2355,15 @@
                 <span class="icp-diagram-group-sub">{{ section.settings.diagram_neutral_sub }}</span>
               </div>
             </div>
+            {%- endif -%}
           </div>
 
+          {%- if section.settings.hero_diagram_caption != blank -%}
           <p class="icp-diagram-caption">
-            <span class="icp-caption-swatch" aria-hidden="true"></span>
+            {%- unless hero_is_photo -%}<span class="icp-caption-swatch" aria-hidden="true"></span>{%- endunless -%}
             <span>{{ section.settings.hero_diagram_caption }}</span>
           </p>
+          {%- endif -%}
         </div>
 
         <ul class="icp-stamp-strip" aria-label="Key service facts">
