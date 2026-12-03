@@ -150,13 +150,18 @@ describe('price before postcode', () => {
     assert.equal(slice('  function refreshAllInTotal()', '\n  }\n').includes('setPriceVisibility(false)'), false);
   });
   it('out-of-area courier card is removed on every screen size', () => {
-    const ctx = vm.createContext({ _loc: { london: true }, dropoffEnabled: () => true });
+    const ctx = vm.createContext({ _loc: { london: true }, dropoffEnabled: () => true, visiting: () => ctx._loc.london && ctx._loc.how === 'visit' });
     vm.runInContext(slice('  function serviceOptions(quote)', '  function paintServiceGrid('), ctx);
     const opts = (london, quote) => { ctx._loc.london = london; return Object.entries(ctx.serviceOptions(quote)).filter(([, v]) => v).map(([k]) => k).join(); };
     assert.equal(opts(true, { service: 'courier' }), 'courier,workshop');
     assert.equal(opts(true, { service: 'mail-in', forcedMailIn: true }), 'workshop,mailin');
     assert.equal(opts(true, { service: 'mail-in', courierAvailable: false }), 'workshop,mailin');
     assert.equal(opts(false, { service: 'mail-in', forcedMailIn: true }), 'mailin');
+    ctx._loc.how = 'visit';
+    assert.equal(opts(true, { service: 'mail-in', forcedMailIn: true }), 'courier,workshop');
+    ctx._loc.area = 'BR1';
+    assert.equal(opts(true, { service: 'mail-in', forcedMailIn: true }), 'workshop,mailin');
+    ctx._loc.how = '';
     ctx.dropoffEnabled = () => false;
     assert.equal(opts(true, { service: 'courier' }), 'courier');
   });
@@ -254,6 +259,33 @@ describe('layout sections', () => {
   });
   it('dropping back to Standard also resets the turnaround badge', () => {
     assert.match(slice('  function resetSpeedToStandard()', '  function onSpeedPicked('), /paintTrustTurnaround\(\);/);
+  });
+});
+
+describe('collection or a visit', () => {
+  const html = slice('  function locationHtml()', '  function wireLocation(');
+  it('collection comes first and is recommended, nothing is preselected', () => {
+    assert.ok(html.indexOf("how('collect'") > 0 && html.indexOf("how('collect'") < html.indexOf("how('visit'"));
+    assert.match(html, /how\('collect'[^\n]*Recommended/);
+    assert.match(js, /var _loc = \{ london: null, how: '', area: '' \}/);
+  });
+  it('says often free and same-day only when that can be true', () => {
+    const ctx = vm.createContext({ S: { route: 'repair', device: 'macbook', repairType: 'x' }, _repairsMap: {}, price: 199, today: true, formatJourneyDate: () => 'Fri 4 Dec',
+      bookableDates: () => [{ isToday: ctx.today, date: new Date() }], currentRepairPrice: () => ctx.price });
+    vm.runInContext(slice('  function collectOftenFree()', '  function locationHtml()'), ctx);
+    assert.equal(ctx.collectPromise(), 'Same-day in central London');
+    ctx.price = 200;
+    assert.equal(ctx.collectPromise(), 'Same-day in central London, often free');
+    ctx.today = false;
+    assert.equal(ctx.collectPromise(), 'Next collection Fri 4 Dec, often free');
+    ctx.price = 49; ctx.S.route = 'diagnostic';
+    assert.equal(ctx.collectPromise(), 'Next collection Fri 4 Dec, often free');
+    ctx.S.device = 'watch';
+    assert.equal(ctx.collectPromise(), 'Next collection Fri 4 Dec');
+  });
+  it('the insurance line sits under the tick box', () => {
+    const wall = slice('  function showDetailsWall(', '  /* ---- SHARED QUOTE CARD');
+    assert.ok(wall.indexOf('qwWallC"') < wall.indexOf('forward to your insurance company') && wall.indexOf('forward to your insurance company') < wall.indexOf('Show my price'));
   });
 });
 

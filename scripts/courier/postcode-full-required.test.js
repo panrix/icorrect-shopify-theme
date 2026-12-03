@@ -16,12 +16,13 @@ const wizard = fs.readFileSync(path.join(root, 'assets/quote-wizard.js'), 'utf8'
 const lib = require(path.join(root, 'assets/courier-pricing.js'));
 const bands = JSON.parse(fs.readFileSync(path.join(root, 'assets/courier-london-bands.json'), 'utf8'));
 
+let dropOff = true;
 const start = wizard.indexOf('  var _loc = {');
 const end = wizard.indexOf('  function locationHtml()');
 assert.ok(start > 0 && end > start, 'location helpers missing');
-const L = new Function('window', wizard.slice(start, end) +
-  '\nreturn { areaFrom, areaQuoteCode, locationError, currentPostcodeValue, set: (l, a) => { _loc.london = l; _loc.area = a; } };')(
-  { ICorrectCourier: lib, __QW_BANDS: bands });
+const L = new Function('window', 'dropoffEnabled', wizard.slice(start, end) +
+  '\nreturn { areaFrom, areaQuoteCode, locationError, currentPostcodeValue, set: (l, a, h) => { _loc.london = l; _loc.area = a; _loc.how = h || \'\'; } };')(
+  { ICorrectCourier: lib, __QW_BANDS: bands }, () => dropOff);
 
 const quote = (v) => lib.quoteServiceAdjustment({ postcode: L.areaQuoteCode(L.areaFrom(v)), bands, service: 'courier', repairPrice: 399, productTags: ['courier:free'] });
 
@@ -44,17 +45,30 @@ describe('area', () => {
     }
   });
 
-  it('asks Yes or No first, the area only for London', () => {
+  it('asks Yes or No, then collection or a visit, and the area only for a collection', () => {
     L.set(null, '');
     assert.equal(L.locationError(), 'Choose Yes or No.');
     L.set(true, '');
+    assert.equal(L.locationError(), 'Choose collection or a visit.');
+    L.set(true, '', 'visit');
+    assert.equal(L.locationError(), '');
+    L.set(true, '', 'collect');
     assert.match(L.locationError(), /first part of your postcode, for example N1 or W1T/);
-    L.set(true, 'N1');
+    L.set(true, 'N1', 'collect');
     assert.equal(L.locationError(), '');
     assert.equal(L.currentPostcodeValue(), 'N1');
     L.set(false, 'N1');
     assert.equal(L.locationError(), '');
     assert.equal(L.currentPostcodeValue(), '');
+  });
+
+  it('with visits switched off, London goes straight to the area', () => {
+    dropOff = false;
+    L.set(true, '');
+    assert.match(L.locationError(), /first part of your postcode/);
+    L.set(true, 'N1');
+    assert.equal(L.locationError(), '');
+    dropOff = true;
   });
 });
 
