@@ -171,7 +171,7 @@ describe('Item 2: remove star icons and set Fitzrovia hours to Mon to Fri 9am to
   });
 
   it('uses Mon to Fri 9am to 6pm on Fitzrovia drop-off card and walk-in morning window on Fridays', () => {
-    assert.match(wizardJs, /12 Margaret Street, Fitzrovia W1W 8JQ\. Mon to Fri 9am to 6pm\./);
+    assert.match(wizardJs, /12 Margaret Street, Fitzrovia W1W 8JQ\.<\/strong><span class=\"qw-collect-rest\">Mon to Fri 9am to 6pm\./);
     assert.equal(/Fri 10am to 6pm/.test(wizardJs), false);
 
     const sandbox = { window: {} };

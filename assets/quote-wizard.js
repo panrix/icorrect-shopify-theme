@@ -1685,8 +1685,18 @@
     if (host) { host.hidden = true; host.innerHTML = ''; }
   }
 
+  function paintTurnHeading() {
+    var el = document.getElementById('qwTurnH');
+    if (!el) return;
+    var diagnostic = S.route === 'diagnostic';
+    el.textContent = document.querySelector('.qw-turn [data-opt="speed"]')
+      ? (diagnostic ? 'Need your quote faster?' : 'Need it repaired faster?')
+      : (diagnostic ? 'When you get your quote' : 'Repair turnaround');
+  }
+
   function refreshServiceJourney() {
     paintSpeedCards();
+    paintTurnHeading();
     if (!_postcodeResolved) {
       if (document.getElementById('qwResCard')) renderServiceJourney('courier');
       else hideServiceJourney();
@@ -2027,16 +2037,25 @@
     return '-';
   }
 
-  /* No courier for this area: the card is removed, never shown greyed out (30-day funnel, leak 2). */
+  /* London: courier (recommended) or walk-in, never mail-in while the courier covers the area.
+     Outside London: mail-in only. A London area with no courier keeps walk-in and mail-in.
+     Unavailable cards are removed, never greyed out (30-day funnel, leak 2). */
+  function serviceOptions(quote) {
+    var courier = !!quote && quote.courierAvailable !== false && !quote.forcedMailIn && quote.service === 'courier';
+    var walkin = !!_loc.london && dropoffEnabled();
+    return { courier: courier, workshop: walkin, mailin: !courier };
+  }
+
   function paintServiceGrid(quote) {
-    var courierCard = document.querySelector('.qw-opt-card[data-svc="courier"]');
+    var on = serviceOptions(quote), count = 0;
+    document.querySelectorAll('#qwDeliveryGrid .qw-opt-card[data-opt="svc"]').forEach(function(card) {
+      var shown = on[card.getAttribute('data-svc')];
+      card.hidden = !shown;
+      card.setAttribute('aria-hidden', shown ? 'false' : 'true');
+      if (shown) count++;
+    });
     var grid = document.getElementById('qwDeliveryGrid');
-    var courierUnavailable = !!(quote && (quote.courierAvailable === false || quote.forcedMailIn));
-    if (courierCard) {
-      courierCard.hidden = courierUnavailable;
-      courierCard.setAttribute('aria-hidden', courierUnavailable ? 'true' : 'false');
-    }
-    if (grid) grid.classList.toggle('qw-delivery-grid-solo', courierUnavailable);
+    if (grid) grid.classList.toggle('qw-delivery-grid-solo', count < 2);
   }
 
   function paintBookButton() {
@@ -2178,11 +2197,9 @@
     });
   }
 
-  var DROPOFF_LABEL = 'Prefer to drop off at our Fitzrovia workshop?';
-
   function buildServiceCards() {
     return '<div class="qw-opt-section qw-service-mapper" id="qwService">' +
-      '<div class="qw-section-label">Getting it to us</div>' +
+      '<div class="qw-panel-h">Getting it to us</div>' +
       '<div class="qw-loc-card" id="qwLocCard">' + locationHtml() + '</div>' +
       '<div class="qw-loc-sum" id="qwLocSum" hidden><span id="qwLocSumText"></span><button type="button" class="qw-res-link" id="qwLocEdit">Change</button></div>' +
       '<div class="qw-delivery-reveal" id="qwDeliveryReveal" hidden>' +
@@ -2194,7 +2211,16 @@
                 '<span class="qw-delivery-title qw-opt-name">Courier collection</span>' +
                 '<span class="qw-delivery-sub qw-opt-meta">We collect from your door across London</span>' +
               '</span>' +
+              '<span class="qw-rec">Recommended</span>' +
               '<span class="qw-delivery-price qw-opt-price" id="qwCourierPriceLbl">-</span>' +
+            '</button>' +
+            '<button type="button" class="qw-delivery-card qw-opt-card" data-opt="svc" data-svc="workshop" data-add="0" hidden>' +
+              '<span class="qw-delivery-radio" aria-hidden="true"><span></span></span>' +
+              '<span class="qw-delivery-body">' +
+                '<span class="qw-delivery-title qw-opt-name">Walk-in service</span>' +
+                '<span class="qw-delivery-sub qw-opt-meta">Bring it to our Fitzrovia workshop</span>' +
+              '</span>' +
+              '<span class="qw-delivery-price qw-opt-price free">Free</span>' +
             '</button>' +
             '<button type="button" class="qw-delivery-card qw-opt-card" data-opt="svc" data-svc="mailin" data-add="0">' +
               '<span class="qw-delivery-radio" aria-hidden="true"><span></span></span>' +
@@ -2205,14 +2231,6 @@
               '<span class="qw-delivery-price qw-opt-price" id="qwMailinPriceLbl">-</span>' +
             '</button>' +
           '</div>' +
-        '</div>' +
-        '<div class="qw-delivery-card qw-opt-card qw-dropoff-card" id="qwDropoffCard" data-opt="svc" data-svc="workshop" data-add="0" hidden>' +
-          '<span class="qw-delivery-radio" aria-hidden="true"><span></span></span>' +
-          '<span class="qw-delivery-body">' +
-            '<span class="qw-delivery-title qw-opt-name">Drop off in Fitzrovia</span>' +
-            '<span class="qw-delivery-sub qw-opt-meta">Bring it to 12 Margaret Street, Fitzrovia W1W 8JQ. Mon to Fri 9am to 6pm.</span>' +
-          '</span>' +
-          '<span class="qw-delivery-price qw-opt-price free">Free</span>' +
         '</div>' +
         '<div class="qw-slot-panel" id="qwSlotPanel" hidden>' +
           '<div class="qw-section-label">Pick a collection window</div>' +
@@ -2235,9 +2253,6 @@
             '<p class="qw-closure-note" id="qwCalClosureNote" hidden></p>' +
             '<div class="qw-cal-grid" id="qwCalGrid"></div>' +
           '</div>' +
-        '</div>' +
-        '<div class="qw-dropoff" id="qwDropoff" hidden>' +
-          '<button type="button" class="qw-dropoff-link" id="qwDropoffLink" aria-expanded="false" aria-controls="qwDropoffCard">' + DROPOFF_LABEL + '</button>' +
         '</div>' +
       '</div>' +
     '</div>';
@@ -2518,26 +2533,20 @@
     var el = document.getElementById('qwCollectionNotice');
     var res = document.getElementById('qwResCard');
     var area = currentPostcodeValue();
-    var show = shouldShowCollectionNotice(_postcodeResolved, _courierQuote, selectedServiceKind(), area);
+    var kind = selectedServiceKind();
+    var walkin = _postcodeResolved && kind === 'workshop';
+    var show = walkin || shouldShowCollectionNotice(_postcodeResolved, _courierQuote, kind, area);
     if (res) res.classList.toggle('qw-res--collect-note', show);
     if (!el) return;
     if (!show) { el.hidden = true; return; }
-    if (el.getAttribute('data-pc') !== area) {
-      el.innerHTML = COLLECT_PIN_SVG +
-        '<p class="qw-collect-copy"><strong class="qw-collect-strong">Collecting from ' + esc(area) + '.</strong><span class="qw-collect-rest">Please use your collection address as your shipping address at checkout.</span></p>';
-      el.setAttribute('data-pc', area);
+    var key = walkin ? 'walk-in' : area;
+    if (el.getAttribute('data-pc') !== key) {
+      el.innerHTML = COLLECT_PIN_SVG + '<p class="qw-collect-copy">' + (walkin
+        ? '<strong class="qw-collect-strong">Bring it to 12 Margaret Street, Fitzrovia W1W 8JQ.</strong><span class="qw-collect-rest">Mon to Fri 9am to 6pm.</span>'
+        : '<strong class="qw-collect-strong">Collecting from ' + esc(area) + '.</strong><span class="qw-collect-rest">Please use your collection address as your shipping address at checkout.</span>') + '</p>';
+      el.setAttribute('data-pc', key);
     }
     el.hidden = false;
-  }
-
-  /* Drop-off: collapse back to the normal courier / mail-in choice (DOM only). */
-  function dropoffReset() {
-    var card = document.getElementById('qwDropoffCard');
-    var link = document.getElementById('qwDropoffLink');
-    var choice = document.getElementById('qwDeliveryChoice');
-    if (choice) choice.hidden = false;
-    if (card) { card.hidden = true; card.classList.remove('sel', 'active'); }
-    if (link) { link.setAttribute('aria-expanded', 'false'); link.textContent = DROPOFF_LABEL; }
   }
 
   function dropoffEnabled() {
@@ -2548,7 +2557,7 @@
   function paintMailinCard(quote) {
     var card = document.querySelector('.qw-opt-card[data-svc="mailin"]');
     if (!card) return;
-    var only = !!quote.forcedMailIn;
+    var only = !!quote.forcedMailIn && !_loc.london;
     var free = serviceCharge(quote) === 0;
     card.querySelector('.qw-opt-name').textContent = only ? (free ? 'Free tracked and insured UK mail-in' : 'Tracked and insured UK mail-in') : 'Mail-in pack';
     card.querySelector('.qw-opt-meta').textContent = only ? 'We send the pack within 24h. You post it back prepaid.' : 'Tracked, insured pack within 24h';
@@ -2565,12 +2574,9 @@
     _postcodeResolved = !!quote;
     function show(id, on) { var el = document.getElementById(id); if (el) el.hidden = !on; }
     function text(id, t) { var el = document.getElementById(id); if (el) el.textContent = t; }
-    dropoffReset();
     show('qwLocCard', !quote);
     show('qwLocSum', !!quote);
     show('qwDeliveryReveal', !!quote);
-    /* Outside London is always mail-in. */
-    show('qwDropoff', !!quote && !!_loc.london && dropoffEnabled());
     if (!quote) {
       _quoteShownCaptured = false;
       _collectionSlot = { date: null, part: null };
@@ -2616,7 +2622,6 @@
     }
     var area = currentPostcodeValue();
     var quote = quoteForService('courier', area);
-    if (quote && !quote.forcedMailIn && selectedServiceKind() === 'mailin') quote = quoteForService('mailin', area);
     applyCourierQuoteToUI(quote);
   }
 
@@ -2632,25 +2637,8 @@
       if (on) on.focus();
     };
 
-    function setDropoffOpen(open) {
-      var card = document.getElementById('qwDropoffCard');
-      var link = document.getElementById('qwDropoffLink');
-      if (!card || !link || !_postcodeResolved) return;
-      _collectionSlot = { date: null, part: null };
-      if (!open) {
-        var back = link.getAttribute('data-pre') === 'mailin' ? 'mailin' : 'courier';
-        dropoffReset();
-        selectServiceCard(back);
-        resolveLocation();
-        return;
-      }
-      link.setAttribute('data-pre', selectedServiceKind());
+    function chooseWalkin() {
       selectServiceCard('workshop');
-      document.getElementById('qwDeliveryChoice').hidden = true;
-      card.hidden = false;
-      card.classList.add('sel', 'active');
-      link.setAttribute('aria-expanded', 'true');
-      link.textContent = _courierQuote.courierAvailable === false ? 'Back to mail-in' : 'Back to collection or mail-in';
       renderCollectionSlots(_courierQuote.band);
       updateCollectionNotice();
       refreshServiceJourney();
@@ -2658,17 +2646,16 @@
       syncIcorrectQuote();
       trackWizardEventOnce('dropoff_opened', 'wizard_dropoff_opened', courierTrackExtra(_courierQuote, {}));
     }
-    var dropLink = document.getElementById('qwDropoffLink');
-    if (dropLink) dropLink.addEventListener('click', function() {
-      var card = document.getElementById('qwDropoffCard');
-      setDropoffOpen(!!(card && card.hidden));
-    });
 
-    container.querySelectorAll('.qw-opt-card[data-opt="svc"]:not([data-svc="workshop"])').forEach(function(card) {
+    container.querySelectorAll('.qw-opt-card[data-opt="svc"]').forEach(function(card) {
       card.addEventListener('click', function() {
-        selectServiceCard(card.getAttribute('data-svc'));
+        if (!_postcodeResolved) return;
+        var svc = card.getAttribute('data-svc');
         var err = document.getElementById('qwServiceErr');
         if (err) err.textContent = '';
+        _collectionSlot = { date: null, part: null };
+        if (svc === 'workshop') { chooseWalkin(); return; }
+        selectServiceCard(svc);
         setTimeout(resolveLocation, 0);
       });
     });
@@ -4469,7 +4456,7 @@
       partsLabel: o.diagnostic ? '' : partsProofLabel(S.device, S.model, o.title)
     });
     /* Option C sends the quote to everyone, so it never needs the link. */
-    var links = _lead ? '' : '<button type="button" class="qw-res-link" id="qwEmailQuote">Email me this quote</button>';
+    var links = funnelVariant() === 'option_c' ? '' : '<button type="button" class="qw-res-link" id="qwEmailQuote">Email me this quote</button>';
     if (!o.diagnostic && diagnosticFee()) links += '<button type="button" class="qw-res-link" id="qwToDiag">Not sure of the fault? Book a ' + gbp.format(diagnosticFee()) + ' diagnostic</button>';
     if (o.diagnostic) links += '<a href="#" class="qw-res-link qw-btn-chat" id="qwIntercomBtn" style="display:none">Chat with us now</a>';
     return urgentBanner(o.iss) +
@@ -4484,7 +4471,7 @@
           '<div class="qw-res-service">' + buildServiceCards() + '</div>' +
         '</div>' +
         '<div class="qw-turn qw-panel">' +
-          '<div class="qw-section-label">' + (o.diagnostic ? 'When you get your quote' : 'Repair turnaround') + '</div>' +
+          '<div class="qw-panel-h" id="qwTurnH"></div>' +
           '<p class="qw-speed-note" id="qwSpeedNote" role="status" hidden></p>' +
           '<div class="qw-res-extras">' + (o.extras || '') + '</div>' +
           '<div class="qw-journey-host" id="qwJourney" hidden></div>' +
@@ -4492,8 +4479,8 @@
         (o.body ? '<div class="qw-res-more">' + o.body + '</div>' : '') +
         '<div class="qw-price-total-wrap" id="qwPriceTotalWrap"><div class="qw-price-total"><span class="qw-price-total-label">Total</span>' +
           '<span class="qw-price-total-val" id="qwPriceTotal">' + gbp.format(o.price) + '</span></div></div>' +
+        '<div class="qw-collect-notice" id="qwCollectionNotice" role="note" hidden></div>' +
         '<div class="qw-res-cta">' +
-          '<div class="qw-collect-notice" id="qwCollectionNotice" role="note" hidden></div>' +
           '<div class="qw-courier-err" id="qwServiceErr" role="alert"></div>' +
           '<button class="qw-btn-book" id="qwBookBtn"></button>' +
           (wa ? '<a class="qw-btn-q" id="qwWhatsapp" href="' + esc(wa) + '" target="_blank" rel="noopener">' + QW_ICO_CHAT + 'Ask a quick question on WhatsApp</a>'
@@ -4889,7 +4876,7 @@
 
   /* ---- WIRING HELPERS ---- */
   function wireOptCards(container) {
-    container.querySelectorAll('.qw-opt-card:not([data-svc="workshop"])').forEach(function(card) {
+    container.querySelectorAll('.qw-opt-card').forEach(function(card) {
       wireA11y(card, card.querySelector('.qw-opt-name') ? card.querySelector('.qw-opt-name').textContent : '');
       card.onclick = function() {
         var resCard = document.getElementById('qwResCard');

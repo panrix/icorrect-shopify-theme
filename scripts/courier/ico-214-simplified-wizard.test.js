@@ -105,8 +105,15 @@ describe('price before postcode', () => {
     assert.equal(slice('  function refreshAllInTotal()', '\n  }\n').includes('setPriceVisibility(false)'), false);
   });
   it('out-of-area courier card is removed on every screen size', () => {
-    const fn = slice('  function paintServiceGrid(quote)', '  function paintBookButton()');
-    assert.match(fn, /courierCard\.hidden = courierUnavailable;/);
+    const ctx = vm.createContext({ _loc: { london: true }, dropoffEnabled: () => true });
+    vm.runInContext(slice('  function serviceOptions(quote)', '  function paintServiceGrid('), ctx);
+    const opts = (london, quote) => { ctx._loc.london = london; return Object.entries(ctx.serviceOptions(quote)).filter(([, v]) => v).map(([k]) => k).join(); };
+    assert.equal(opts(true, { service: 'courier' }), 'courier,workshop');
+    assert.equal(opts(true, { service: 'mail-in', forcedMailIn: true }), 'workshop,mailin');
+    assert.equal(opts(true, { service: 'mail-in', courierAvailable: false }), 'workshop,mailin');
+    assert.equal(opts(false, { service: 'mail-in', forcedMailIn: true }), 'mailin');
+    ctx.dropoffEnabled = () => false;
+    assert.equal(opts(true, { service: 'courier' }), 'courier');
   });
 });
 
@@ -153,8 +160,8 @@ describe('Option C', () => {
     assert.match(js, /qwWallC: g\('qwWallC'\)\.checked \? '' : 'Tick the box so we can send your quote\.'/);
     assert.equal(/marketing_consent|consent_marketing/.test(js), false);
   });
-  it('the email link is for people who have not left their details', () => {
-    assert.match(slice('  function quoteCardHtml(o)', '  function wireQuoteCard('), /_lead \? '' :[^;]*qwEmailQuote/);
+  it('the email link never shows in Option C', () => {
+    assert.match(slice('  function quoteCardHtml(o)', '  function wireQuoteCard('), /funnelVariant\(\) === 'option_c' \? '' :[^;]*qwEmailQuote/);
   });
   it('sends no personal details to analytics', () => {
     const wall = slice('  function showDetailsWall(', '  /* ---- SHARED QUOTE CARD');
