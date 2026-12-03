@@ -1271,7 +1271,8 @@
       diagnostic: !!(opts.diagnostic || S.route === 'diagnostic'),
       repairType: opts.repairType !== undefined ? opts.repairType : S.repairType,
       speed: opts.speed !== undefined ? opts.speed : selectedSpeed(),
-      model: opts.model !== undefined ? opts.model : S.model
+      model: opts.model !== undefined ? opts.model : S.model,
+      board: boardCouldBeCause(_resIssue)
     };
     if (opts.repairTypes) o.repairTypes = opts.repairTypes;
     return o;
@@ -1547,7 +1548,7 @@
     var slot = _collectionSlot.part;
     var part = slot && (slot.half || slot.id);
     var wall = londonWall();
-    return { speed: selectedSpeed(), part: part || (wall.hour >= 12 ? 'PM' : 'AM') };
+    return { speed: selectedSpeed(), part: part || (wall.hour >= 12 ? 'PM' : 'AM'), board: boardCouldBeCause(_resIssue) };
   }
 
   /* Earliest bookable day for the chosen speed (a full Express day rolls on). */
@@ -1631,7 +1632,7 @@
     var diagnostic = S.route === 'diagnostic';
     var lib = window.ICorrectRepairJourney;
     var model = diagnostic
-      ? (lib ? lib.mailinDiagnosticJourney(new Date(), { speed: selectedSpeed() }) : null)
+      ? (lib ? lib.mailinDiagnosticJourney(new Date(), { speed: selectedSpeed(), board: boardCouldBeCause(_resIssue) }) : null)
       : (lib ? lib.mailinRepairJourney(S.device, new Date(), repairClockOpts({ diagnostic: false })) : null);
     if (model) return formatJourneyModel(model);
     var bench = repairBenchDays(S.device, { diagnostic: diagnostic });
@@ -1738,7 +1739,7 @@
     var drop = _collectionSlot.date && _collectionSlot.date.iso ? parseISODate(_collectionSlot.date.iso) : null;
     return window.ICorrectWalkin.journey({ drop: drop, time: _collectionSlot.part && _collectionSlot.part.label, bench: repairBenchDays(S.device), turnaround: turnaroundClaimLabel(S.device),
       quoteDate: drop && window.ICorrectRepairJourney ? window.ICorrectRepairJourney.diagnosticQuoteDate(drop, diagnosticClock()) : null,
-      note: turnaroundNote(S.device), diagnostic: S.route === 'diagnostic', fmt: formatJourneyDate, addWorkingDays: addWorkingDays });
+      note: turnaroundNote(S.device), diagnostic: S.route === 'diagnostic', diagnosticDays: window.ICorrectRepairJourney ? window.ICorrectRepairJourney.diagnosticDaysLabel(diagnosticClock()) : '', fmt: formatJourneyDate, addWorkingDays: addWorkingDays });
   }
 
   function collectionWindowCopy(band) {
@@ -2740,7 +2741,7 @@
     var kind = _postcodeResolved ? selectedServiceKind() : 'courier';
     var band = _postcodeResolved && _courierQuote ? _courierQuote.band : 'B1';
     var first = _postcodeResolved ? bookableDates(band, kind === 'workshop', 1)[0] : null;
-    var opts = lib.speedOptions({ diagnostic: diagnostic, device: S.device, model: S.model, repairType: S.repairType, collect: first ? first.date : estimatedCollectDate(), capacity: ex ? ex.capacity : {} });
+    var opts = lib.speedOptions({ diagnostic: diagnostic, board: boardCouldBeCause(_resIssue), device: S.device, model: S.model, repairType: S.repairType, collect: first ? first.date : estimatedCollectDate(), capacity: ex ? ex.capacity : {} });
     opts = opts.filter(function(o) {
       if (o.id === 'same' && (kind === 'mailin' || (kind === 'courier' && band !== 'B1' && band !== 'B2'))) return false;
       return o.id === 'standard' || (ex && ex.variants && ex.variants[diagnostic ? 'diagnostic' : o.id]);
@@ -2749,13 +2750,13 @@
     var chosen = _collectionSlot.date ? parseISODate(_collectionSlot.date.iso) : estimatedCollectDate();
     opts.forEach(function(o) {
       if (kind === 'mailin') {
-        var m = diagnostic ? lib.mailinDiagnosticJourney(new Date(), { speed: o.id }) : lib.mailinRepairJourney(S.device, new Date(), repairClockOpts({ diagnostic: false, speed: o.id }));
+        var m = diagnostic ? lib.mailinDiagnosticJourney(new Date(), { speed: o.id, board: boardCouldBeCause(_resIssue) }) : lib.mailinRepairJourney(S.device, new Date(), repairClockOpts({ diagnostic: false, speed: o.id }));
         o.date = m.quoteDate || m.returnDate;
         o.full = false;
         return;
       }
       var d = chosen.getTime() > o.from.getTime() ? chosen : o.from;
-      if (o.id === 'standard') o.date = addWorkingDays(chosen, diagnostic ? lib.DIAGNOSTIC_DAYS : o.days);
+      if (o.id === 'standard') o.date = addWorkingDays(chosen, diagnostic ? lib.diagnosticDays(diagnosticClock()) : o.days);
       else if (o.id === 'next') o.date = addWorkingDays(d, 1);
       else if (o.id === 'express') o.date = lib.diagnosticQuoteDate(d, { speed: 'express', part: diagnosticClock().part });
     });
@@ -4537,7 +4538,7 @@
     var steps = [
       ['We receive it', 'Checked in and photographed on arrival.'],
       ['We find the fault', board ? 'Opened up, tested at component level and photographed.' : 'Opened up, tested and photographed.'],
-      ['You get a detailed quote', 'What we found in writing, with a price for each repair.'],
+      ['You get a detailed quote', 'What we found in writing, with photos, and a price for each repair.'],
       ['You choose what we fix', 'Essential and optional repairs are listed separately. Approve all, some or none.']
     ];
     return '<div class="qw-proc qw-panel">' +
@@ -4546,6 +4547,7 @@
       '<ol class="qw-proc-steps">' + steps.map(function(x, i) {
         return '<li><span class="qw-proc-n" aria-hidden="true">' + (i + 1) + '</span><div><div class="qw-proc-t">' + x[0] + '</div><div class="qw-proc-d">' + x[1] + '</div></div></li>';
       }).join('') + '</ol>' +
+      '<p class="qw-proc-data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18" aria-hidden="true"><path d="M12 3l8 3v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg>We’ll prioritise protecting your data wherever possible.</p>' +
       '<p class="qw-proc-foot">If you decide not to repair, the return is free.</p>' +
       (guide ? '<div class="qw-estimate"><div class="qw-estimate-lbl">Guide prices</div>' + guide + '</div>' : '') +
     '</div>';
@@ -4660,6 +4662,17 @@
     wireEmailQuote(container, product.title, basePrice ? '£' + basePrice : '', 'repair', product.handle);
   }
 
+  /* Liquid, or a diagnostic where the logic board could be the cause. */
+  function boardCouldBeCause(iss) {
+    if (!iss || iss.route !== 'diagnostic') return false;
+    if (S.fault === 'Water Damage' || !iss.likelyRepair) return true;
+    return ['Won\'t turn on', 'Random shutdowns', 'Won\'t charge', 'No display, no response',
+      'No image, no backlight or no external picture', 'No sound from speakers', 'Microphone not working',
+      'Ghost typing', 'Touch Bar not responding', 'Won\'t charge or charger not recognised'].some(function(bi) {
+      return S.issue && S.issue.toLowerCase().indexOf(bi.toLowerCase().substring(0, 12)) !== -1;
+    });
+  }
+
   /* ---- DIAGNOSTIC CARD ---- */
   async function showDiagnosticCard(iss, container) {
     var diagProduct = _repairsMap['diagnostic'];
@@ -4680,13 +4693,8 @@
       if (likelyPrice) estimateRows += '<div class="qw-estimate-row"><span>' + esc(iss.likelyCopy) + '</span><span>from ' + gbp.format(likelyPrice) + '</span></div>';
     }
 
-    /* Logic board line: show for issues where the board could be the cause */
-    var boardIssues = ['Won\'t turn on', 'Random shutdowns', 'Won\'t charge', 'No display, no response',
-      'No image, no backlight or no external picture', 'No sound from speakers', 'Microphone not working',
-      'Ghost typing', 'Touch Bar not responding', 'Won\'t charge or charger not recognised'];
-    var showBoard = boardIssues.some(function(bi) { return S.issue && S.issue.toLowerCase().indexOf(bi.toLowerCase().substring(0, 12)) !== -1; });
-    /* Also show for water damage and generic diagnostics */
-    if (S.fault === 'Water Damage' || !iss.likelyRepair) showBoard = true;
+    /* Logic board line: the same rule sets the 2 to 3 day clock. */
+    var showBoard = boardCouldBeCause(iss);
     if (showBoard) {
       var boardFloor = (S.device === 'macbook') ? 249 : 199;
       estimateRows += '<div class="qw-estimate-row"><span>Logic board repair, if it needs one</span><span>from ' + gbp.format(boardFloor) + '</span></div>';

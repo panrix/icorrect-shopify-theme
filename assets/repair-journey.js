@@ -12,6 +12,8 @@
  * Diagnostic: collect/receive → diagnose + email quote in 2 working days
  * (Ricky 2026-12-02, ICO-214). Express diagnostic: with us by 12:00 → quote
  * the same day by 6pm, otherwise the next working day.
+ * Liquid and logic board diagnostics: 2 to 3 working days (ruling D6, confirmed
+ * 2026-12-03, opts.board). Dates use 3 so the promise holds.
  * Express repair (MacBook): opts.speed 'next' = 1 working day, 'same' = same day.
  * Device stays with us. No return until the customer approves a repair.
  *
@@ -31,6 +33,15 @@
   var PACK_CUTOFF_HOUR = 15;
   var LONDON_TZ = 'Europe/London';
   var DIAGNOSTIC_DAYS = 2;
+  var BOARD_DIAGNOSTIC_DAYS = 3;
+
+  /* Days used for dates, and the wording, for a standard diagnostic. */
+  function diagnosticDays(opts) {
+    return opts && opts.board ? BOARD_DIAGNOSTIC_DAYS : DIAGNOSTIC_DAYS;
+  }
+  function diagnosticDaysLabel(opts) {
+    return (opts && opts.board ? DIAGNOSTIC_DAYS + ' to ' + BOARD_DIAGNOSTIC_DAYS : DIAGNOSTIC_DAYS) + ' working days';
+  }
   var EXPRESS_CUTOFF_HOUR = 12;
   var EXPRESS_PRICES = { next: 79, same: 149, diagnostic: 49 };
 
@@ -108,7 +119,7 @@
   /* { min, max } working days on the bench. Mixed bookings take the longest. */
   function repairBenchRange(device, opts) {
     opts = opts || {};
-    if (opts.diagnostic) return { min: DIAGNOSTIC_DAYS, max: DIAGNOSTIC_DAYS };
+    if (opts.diagnostic) return { min: DIAGNOSTIC_DAYS, max: diagnosticDays(opts) };
     if (opts.speed === 'same') return { min: 0, max: 0 };
     if (opts.speed === 'next') return { min: 1, max: 1 };
     if (needsAppleFaceIdModule(device, opts)) {
@@ -162,7 +173,7 @@
 
   function turnaroundClaimLabel(device, opts) {
     opts = opts || {};
-    if (opts.diagnostic) return opts.speed === 'express' ? 'Express quote' : 'Quote in ' + DIAGNOSTIC_DAYS + ' working days';
+    if (opts.diagnostic) return opts.speed === 'express' ? 'Express quote' : 'Quote in ' + diagnosticDaysLabel(opts);
     if (opts.speed === 'same') return 'Same day';
     var range = repairBenchRange(device, opts);
     if (range.min !== range.max) return range.min + '-' + range.max + ' working days';
@@ -209,10 +220,10 @@
     };
   }
 
-  /* opts: { speed: 'express', part: 'AM'|'PM', now } */
+  /* opts: { speed: 'express', part: 'AM'|'PM', now, board } */
   function diagnosticQuoteDate(withUs, opts) {
     opts = opts || {};
-    if (opts.speed !== 'express') return addWorkingDays(withUs, DIAGNOSTIC_DAYS);
+    if (opts.speed !== 'express') return addWorkingDays(withUs, diagnosticDays(opts));
     var wall = londonWall(opts.now);
     var isToday = startOfDay(withUs).getTime() === startOfDay(wall.date).getTime();
     var late = opts.part === 'PM' || (isToday && wall.hour >= EXPRESS_CUTOFF_HOUR);
@@ -225,7 +236,7 @@
         kind: 'diagnostic',
         steps: [
           { title: 'We collect', meta: 'Pick a collection window' },
-          { title: 'We diagnose & email your quote', meta: DIAGNOSTIC_DAYS + ' working days after collection' },
+          { title: 'We diagnose & email your quote', meta: diagnosticDaysLabel(opts) + ' after collection' },
           { title: 'You decide next', meta: 'You approve before any work starts' }
         ],
         returnDate: null,
@@ -270,7 +281,7 @@
     var ship = packShipDate(now);
     var weReceive = addWorkingDays(ship, 1);
     var express = !!(opts && opts.speed === 'express');
-    var quoteDate = addWorkingDays(weReceive, express ? 1 : DIAGNOSTIC_DAYS);
+    var quoteDate = addWorkingDays(weReceive, express ? 1 : diagnosticDays(opts));
     return {
       kind: 'diagnostic',
       steps: [
@@ -285,7 +296,7 @@
   }
 
   /* Standard / Express choices for the price card. Pure: no DOM, no clock of its own.
-     o: { diagnostic, device, now, collect (earliest collection Date, default today),
+     o: { diagnostic, board, device, now, collect (earliest collection Date, default today),
           capacity: { next, same, diagnostic } slots left today }.
      A slot count that is missing or 0 reads as full, so Express never oversells.
      Each option: { id, price, date, time, left, from (first bookable day), disabled, reason }. */
@@ -305,7 +316,7 @@
       var exFrom = full ? later(tomorrow) : collect;
       var exDate = full ? exFrom : (beforeCutoff ? today : later(tomorrow));
       return [
-        { id: 'standard', price: 0, date: addWorkingDays(collect, DIAGNOSTIC_DAYS), from: collect, disabled: false },
+        { id: 'standard', price: 0, date: addWorkingDays(collect, diagnosticDays(o)), from: collect, disabled: false },
         { id: 'express', price: EXPRESS_PRICES.diagnostic, date: exDate, today: exDate.getTime() === today.getTime(),
           left: left('diagnostic'), full: full, from: exFrom, disabled: false }
       ];
@@ -324,6 +335,8 @@
 
   return {
     DIAGNOSTIC_DAYS: DIAGNOSTIC_DAYS,
+    diagnosticDays: diagnosticDays,
+    diagnosticDaysLabel: diagnosticDaysLabel,
     EXPRESS_CUTOFF_HOUR: EXPRESS_CUTOFF_HOUR,
     EXPRESS_PRICES: EXPRESS_PRICES,
     speedOptions: speedOptions,

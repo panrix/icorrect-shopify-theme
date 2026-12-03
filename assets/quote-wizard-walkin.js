@@ -44,14 +44,14 @@
     }].concat(list);
   }
 
-  /* h: { drop (Date|null), time, bench, turnaround, note, diagnostic, fmt, addWorkingDays } */
+  /* h: { drop (Date|null), time, bench, turnaround, note, diagnostic, diagnosticDays, fmt, addWorkingDays } */
   function journey(h) {
     var dropMeta = h.drop ? h.fmt(h.drop) + (h.time ? ', ' + h.time : '') : 'Pick an appointment time';
     if (h.diagnostic) {
       var quoteDate = h.drop ? (h.quoteDate || h.addWorkingDays(h.drop, 2)) : null;
       var diagSteps = [
         { title: 'You drop it off', meta: dropMeta },
-        { title: 'We diagnose & email your quote', meta: quoteDate ? h.fmt(quoteDate) : '2 working days after drop-off' },
+        { title: 'We diagnose & email your quote', meta: quoteDate ? h.fmt(quoteDate) : (h.diagnosticDays || '2 working days') + ' after drop-off' },
         { title: 'You decide next', meta: 'You approve before any work starts' }
       ];
       return {

@@ -187,6 +187,31 @@ describe('Express', () => {
     assert.deepEqual(am.map((x) => [x.id, x.price, iso(x.date)]), [['standard', 0, '2026-12-04'], ['express', 49, '2026-12-02']]);
     assert.equal(iso(J.speedOptions({ diagnostic: true, now: at(13, 15), capacity: open })[1].date), '2026-12-03');
   });
+  it('liquid and board diagnostics: 2 to 3 working days, dated on day 3, Express unchanged', () => {
+    const board = J.speedOptions({ diagnostic: true, board: true, now: at(10, 30), capacity: open });
+    assert.deepEqual(board.map((x) => [x.id, iso(x.date)]), [['standard', '2026-12-07'], ['express', '2026-12-02']]);
+    assert.equal(J.turnaroundClaimLabel('macbook', { diagnostic: true, board: true }), 'Quote in 2 to 3 working days');
+    assert.equal(J.turnaroundClaimLabel('macbook', { diagnostic: true, board: true, speed: 'express' }), 'Express quote');
+    const wed = new Date(2026, 11, 2);
+    assert.equal(iso(J.courierDiagnosticJourney(wed, { board: true }).quoteDate), '2026-12-07');
+    assert.equal(iso(J.courierDiagnosticJourney(wed, { board: false }).quoteDate), '2026-12-04');
+    assert.equal(J.courierDiagnosticJourney(null, { board: true }).steps[1].meta, '2 to 3 working days after collection');
+    const at10 = new Date('2026-12-02T10:00:00Z');
+    assert.equal(iso(J.mailinDiagnosticJourney(at10, { board: true }).quoteDate), '2026-12-08');
+    assert.equal(J.repairBenchDays('macbook', { diagnostic: false, board: true }), 2);
+  });
+  it('the 2 to 3 day clock follows the logic board price line', () => {
+    const ctx = vm.createContext({ S: { fault: 'Power / Battery / Charging', issue: 'Won\'t turn on' } });
+    vm.runInContext(slice('  function boardCouldBeCause(iss)', '  /* ---- DIAGNOSTIC CARD'), ctx);
+    assert.equal(ctx.boardCouldBeCause({ route: 'diagnostic', likelyRepair: 'battery' }), true);
+    ctx.S.issue = 'Battery drains fast';
+    assert.equal(ctx.boardCouldBeCause({ route: 'diagnostic', likelyRepair: 'battery' }), false);
+    assert.equal(ctx.boardCouldBeCause({ route: 'diagnostic' }), true);
+    ctx.S.fault = 'Water Damage';
+    assert.equal(ctx.boardCouldBeCause({ route: 'diagnostic', likelyRepair: 'battery' }), true);
+    assert.equal(ctx.boardCouldBeCause({ route: 'repair' }), false);
+    assert.equal(ctx.boardCouldBeCause(null), false);
+  });
   it('iPhone repairs never get Same-Day', () => {
     assert.deepEqual(J.speedOptions({ device: 'iphone', now: at(10, 30), capacity: open }).map((x) => x.id), ['standard']);
   });
@@ -237,7 +262,7 @@ describe('diagnostic card', () => {
   vm.runInContext(slice('  function diagnosticProcessHtml(guide)', '  function wireQuoteCard('), ctx);
   it('says what the fee includes, ahead of checkout, in SOP wording', () => {
     const html = ctx.diagnosticProcessHtml('<i>guide</i>');
-    for (const t of ['We receive it', 'We find the fault', 'You get a detailed quote', 'You choose what we fix', 'microelectronics specialists', 'Essential and optional', 'the return is free', '<i>guide</i>']) assert.ok(html.includes(t), t);
+    for (const t of ['We receive it', 'We find the fault', 'You get a detailed quote', 'You choose what we fix', 'microelectronics specialists', 'Essential and optional', 'with photos', 'We’ll prioritise protecting your data wherever possible.', 'the return is free', '<i>guide</i>']) assert.ok(html.includes(t), t);
     assert.equal(/genuine|guarantee|certified|\bfree diagnostic|[–—]/i.test(html), false);
     const card = slice('  function quoteCardHtml(o)', '  function diagnosticProcessHtml(');
     assert.ok(card.indexOf('o.process') > 0 && card.indexOf('o.process') < card.indexOf('qwBookBtn'));
