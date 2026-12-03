@@ -215,7 +215,7 @@ async function renderPillarPage(outFile, title, pageHandle, templateFile) {
   const topSettings = (tpl.sections.pillar_top && tpl.sections.pillar_top.settings) || {};
   const bottomSettings = (tpl.sections.pillar_bottom && tpl.sections.pillar_bottom.settings) || {};
   const wizardIntro = topSettings.wizard_intro || '';
-  const wizardScrollCue = bottomSettings.wizard_scroll_cue || 'Want to see real Fitzrovia bench photos, our 4-step process, or how we compare?';
+  const wizardScrollCue = bottomSettings.wizard_scroll_cue || 'Want to watch real Fitzrovia bench repairs, see our 4-step process, or compare with Apple?';
   const ctaLabel = topSettings.cta_primary_label || 'Book your £49 diagnostic';
 
   for (const key of tpl.order || []) {
@@ -243,7 +243,7 @@ async function renderPillarPage(outFile, title, pageHandle, templateFile) {
         `<section class="icp-wizard-band" id="quote-section">` +
         (wizardIntro ? `<div class="icp-container"><p class="icp-wizard-intro-line">${wizardIntro}</p></div>` : '') +
         wizardHtml +
-        `<div class="icp-container"><p class="icp-wizard-scroll-cue"><span>${wizardScrollCue}</span> <a href="#bench-cases">Scroll down</a></p></div>` +
+        `<div class="icp-container"><p class="icp-wizard-scroll-cue"><span>${wizardScrollCue}</span> <a href="#workshop-videos">Scroll down</a></p></div>` +
         `</section>`
       );
     }
