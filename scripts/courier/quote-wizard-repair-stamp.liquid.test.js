@@ -32,7 +32,6 @@ describe('quote-wizard repair stamp wiring', () => {
 
   it('diagnostic turnaround copy is 2 working days, not 24 hours', () => {
     assert.match(liquid, /Quote in 2 working days/);
-    assert.match(liquid, /complete the diagnostic within 2 working days of receiving/);
     assert.equal(liquid.includes('Quote in 1 working day'), false);
     assert.equal(liquid.includes('Quote in 24 hours'), false);
     assert.equal(liquid.includes('24 hours on the bench'), false);

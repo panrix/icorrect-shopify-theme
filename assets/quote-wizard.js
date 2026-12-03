@@ -1335,7 +1335,13 @@
        so diagnostic quotes never show it. Sits inside qwPriceBigWrap, so it is hidden
        with the price while the postcode gate is up. Divs, not spans: the theme custom-font
        section forces Axiforma on every span, and these lines should be Geist like the price. */
-    var noFixHtml = opts.diagnostic ? '' :
+    /* Apple Watch: no board repairs, and its copy has never promised the fee back (OQ45 covers the rest). */
+    var board = device !== 'watch';
+    var noFixHtml = opts.diagnostic ? (!board ? '' :
+      '<div class="qw-feeoff">' +
+        '<div class="qw-feeoff-title">Comes off your repair price</div>' +
+        '<div class="qw-feeoff-sub">If you go ahead with the repair</div>' +
+      '</div>') :
       '<div class="qw-nofix" id="qwNoFix">' +
         '<div class="qw-nofix-title">No fix, no fee.</div>' +
         '<div class="qw-nofix-sub">If we can’t repair, we refund your payment</div>' +
@@ -1367,15 +1373,15 @@
         '<li class="qw-trust-cell qw-trust-parts">' +
           '<span class="qw-trust-ico" aria-hidden="true">' + monitorSvg + '</span>' +
           '<span class="qw-trust-copy">' +
-            '<span class="qw-trust-title">' + esc(parts) + '</span>' +
-            '<span class="qw-trust-sub">Calibrated in-house</span>' +
+            '<span class="qw-trust-title">' + (opts.diagnostic ? (board ? 'Logic board specialists' : 'Apple Watch specialists') : esc(parts)) + '</span>' +
+            '<span class="qw-trust-sub">' + (opts.diagnostic ? (board ? 'Component-level repair' : 'Tested in-house') : 'Calibrated in-house') + '</span>' +
           '</span>' +
         '</li>' +
         '<li class="qw-trust-cell qw-trust-turnaround" aria-label="Turnaround: ' + esc(turnaround) + '">' +
           '<span class="qw-trust-ico" aria-hidden="true">' + clockSvg + '</span>' +
           '<span class="qw-trust-copy">' +
             '<span class="qw-trust-title" id="qwTrustTurnaround">' + esc(turnaround) + '</span>' +
-            '<span class="qw-trust-sub">' + (opts.diagnostic ? 'Diagnosis emailed to you' : (needsAppleFaceIdModule(device, { model: model }) ? 'Face ID module from Apple' : 'Typical repair time')) + '</span>' +
+            '<span class="qw-trust-sub">' + (opts.diagnostic ? 'Itemised and emailed to you' : (needsAppleFaceIdModule(device, { model: model }) ? 'Face ID module from Apple' : 'Typical repair time')) + '</span>' +
           '</span>' +
         '</li>' +
         '<li class="qw-trust-cell qw-trust-warranty" aria-label="2-year warranty">' +
@@ -4466,6 +4472,7 @@
           '<p class="qw-res-p">' + esc(o.copy) + '</p>' +
         '</div>' +
         trust +
+        (o.process || '') +
         '<div class="qw-side qw-panel">' +
           (o.options ? '<div class="qw-res-options">' + o.options + '</div>' : '') +
           '<div class="qw-res-service">' + buildServiceCards() + '</div>' +
@@ -4489,6 +4496,27 @@
         '</div>' +
         (wa ? '' : buildContactAccordion()) +
       '</div>' + QW_RESTART;
+  }
+
+  /* Diagnostic: what the fee buys. Wording follows sop-diagnostics-and-quoting (opened up, photographed,
+     itemised, essential and optional lines, return free on a no). guide: rows of guide prices. */
+  function diagnosticProcessHtml(guide) {
+    var board = S.device !== 'watch';
+    var steps = [
+      ['We receive it', 'Checked in and photographed on arrival.'],
+      ['We find the fault', board ? 'Opened up, tested at component level and photographed.' : 'Opened up, tested and photographed.'],
+      ['You get a detailed quote', 'What we found in writing, with a price for each repair.'],
+      ['You choose what we fix', 'Essential and optional repairs are listed separately. Approve all, some or none.']
+    ];
+    return '<div class="qw-proc qw-panel">' +
+      '<div class="qw-proc-head"><div class="qw-panel-h">What your diagnostic includes</div>' +
+        (board ? '<p class="qw-proc-sub">We are microelectronics specialists. We repair logic boards at component level, under a microscope, in our Fitzrovia workshop.</p>' : '') + '</div>' +
+      '<ol class="qw-proc-steps">' + steps.map(function(x, i) {
+        return '<li><span class="qw-proc-n" aria-hidden="true">' + (i + 1) + '</span><div><div class="qw-proc-t">' + x[0] + '</div><div class="qw-proc-d">' + x[1] + '</div></div></li>';
+      }).join('') + '</ol>' +
+      '<p class="qw-proc-foot">If you decide not to repair, the return is free.</p>' +
+      (guide ? '<div class="qw-estimate"><div class="qw-estimate-lbl">Guide prices</div>' + guide + '</div>' : '') +
+    '</div>';
   }
 
   function wireQuoteCard(container, o) {
@@ -4620,21 +4648,13 @@
     if (S.fault === 'Water Damage' || !iss.likelyRepair) showBoard = true;
     if (showBoard) {
       var boardFloor = (S.device === 'macbook') ? 249 : 199;
-      estimateRows += '<div class="qw-estimate-row"><span>Should the logic board need repair</span><span>from ' + gbp.format(boardFloor) + '</span></div>';
+      estimateRows += '<div class="qw-estimate-row"><span>Logic board repair, if it needs one</span><span>from ' + gbp.format(boardFloor) + '</span></div>';
     }
-
-    var feeOff = '';
-    if (S.device === 'macbook') {
-      feeOff = ' Collection and return are included. If you go ahead with the repair, we take the £49 off the repair price.';
-    } else if (S.device === 'iphone' || S.device === 'ipad') {
-      feeOff = ' Collection and return are included. If you go ahead with the repair, we take the £69 off the repair price.';
-    }
-    var guideCopy = 'We\'ll complete the diagnostic within 2 working days of receiving your device and email you a quote.' + feeOff;
 
     container.innerHTML = quoteCardHtml({
       iss: iss, diagnostic: true, price: diagPrice, vid: diagVariantId, title: 'Book a Diagnostic', copy: iss.copy,
       badge: '<div class="qw-res-badge qw-badge-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>We need to take a look</div>',
-      body: '<p class="qw-res-p">' + esc(guideCopy) + '</p>' + (estimateRows ? '<div class="qw-estimate"><div class="qw-estimate-lbl">Guide prices</div>' + estimateRows + '</div>' : ''),
+      process: diagnosticProcessHtml(estimateRows),
       extras: SPEED_HOST
     });
 

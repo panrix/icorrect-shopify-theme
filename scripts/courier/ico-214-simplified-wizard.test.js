@@ -187,6 +187,22 @@ describe('layout sections', () => {
   });
 });
 
+describe('diagnostic card', () => {
+  const ctx = vm.createContext({ S: { device: 'macbook' } });
+  vm.runInContext(slice('  function diagnosticProcessHtml(guide)', '  function wireQuoteCard('), ctx);
+  it('says what the fee includes, ahead of checkout, in SOP wording', () => {
+    const html = ctx.diagnosticProcessHtml('<i>guide</i>');
+    for (const t of ['We receive it', 'We find the fault', 'You get a detailed quote', 'You choose what we fix', 'microelectronics specialists', 'Essential and optional', 'the return is free', '<i>guide</i>']) assert.ok(html.includes(t), t);
+    assert.equal(/genuine|guarantee|certified|\bfree diagnostic|[–—]/i.test(html), false);
+    const card = slice('  function quoteCardHtml(o)', '  function diagnosticProcessHtml(');
+    assert.ok(card.indexOf('o.process') > 0 && card.indexOf('o.process') < card.indexOf('qwBookBtn'));
+  });
+  it('makes no logic board claim on Apple Watch', () => {
+    ctx.S.device = 'watch';
+    assert.equal(/logic board|component level|microelectronics/i.test(ctx.diagnosticProcessHtml('')), false);
+  });
+});
+
 describe('copy rules', () => {
   it('new copy has no dashes or deposit wording', () => {
     const added = ['  function showDetailsWall(', '  function quoteCardHtml(o)', '  function buildSpeedCards(', '  function showDisplayCheck('];
