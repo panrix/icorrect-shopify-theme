@@ -264,33 +264,30 @@ describe('layout sections', () => {
 
 describe('collection or a visit', () => {
   const html = slice('  function locationHtml()', '  function wireLocation(');
-  it('collection comes first, recommended and preselected, with the postcode in its box', () => {
+  it('collection comes first, recommended and preselected, with the postcode underneath both buttons', () => {
     assert.ok(html.indexOf("how('collect'") > 0 && html.indexOf("how('collect'") < html.indexOf("how('visit'"));
-    assert.match(html, /how\('collect'[^\n]*Recommended[\s\S]{0,120}id="qwLocArea"[\s\S]*how\('visit'/);
+    assert.match(html, /how\('collect', 'Yes'[^\n]*Recommended[^\n]*\n[^\n]*how\('visit', 'No thank you, I’ll visit you'[\s\S]{0,120}id="qwLocArea"/);
     assert.match(js, /var _loc = \{ london: null, how: 'collect', area: '' \}/);
   });
-  it('No explains mail-in in SOP wording, and says free only when it is', () => {
+  it('No shows how mail-in works, and says free only when it is', () => {
     const ctx = vm.createContext({ S: { route: 'repair' }, charge: 0, quoteForService: () => ({}), serviceCharge: () => ctx.charge });
     vm.runInContext(slice('  function postHtml()', '  /* done(): No was chosen'), ctx);
-    for (const t of ['secure box', 'pillow bag', 'return label', 'Post Office', 'need, free']) assert.ok(ctx.postHtml().includes(t), t);
+    for (const t of ['secure box', 'Return label inside', 'Post Office', 'Tracked and insured', '<span>Free</span>']) assert.ok(ctx.postHtml().includes(t), t);
     ctx.charge = 20;
     assert.equal(/free/i.test(ctx.postHtml()), false);
     ctx.S.route = 'diagnostic';
-    assert.match(ctx.postHtml(), /Nothing is repaired until you approve it/);
+    assert.match(ctx.postHtml(), /We email your quote[\s\S]*You approve it first/);
   });
-  it('says often free and same-day only when that can be true', () => {
-    const ctx = vm.createContext({ S: { route: 'repair', device: 'macbook', repairType: 'x' }, _repairsMap: {}, price: 199, today: true, formatJourneyDate: () => 'Fri 4 Dec',
-      bookableDates: () => [{ isToday: ctx.today, date: new Date() }], currentRepairPrice: () => ctx.price });
+  it('says often free only when that can be true', () => {
+    const ctx = vm.createContext({ S: { route: 'repair', device: 'macbook', repairType: 'x' }, _repairsMap: {}, price: 199, currentRepairPrice: () => ctx.price });
     vm.runInContext(slice('  function collectOftenFree()', '  function locationHtml()'), ctx);
-    assert.equal(ctx.collectPromise(), 'Same-day in central London');
+    assert.equal(ctx.collectOftenFree(), false);
     ctx.price = 200;
-    assert.equal(ctx.collectPromise(), 'Same-day in central London, often free');
-    ctx.today = false;
-    assert.equal(ctx.collectPromise(), 'Next collection Fri 4 Dec, often free');
+    assert.equal(ctx.collectOftenFree(), true);
     ctx.price = 49; ctx.S.route = 'diagnostic';
-    assert.equal(ctx.collectPromise(), 'Next collection Fri 4 Dec, often free');
+    assert.equal(ctx.collectOftenFree(), true);
     ctx.S.device = 'watch';
-    assert.equal(ctx.collectPromise(), 'Next collection Fri 4 Dec');
+    assert.equal(ctx.collectOftenFree(), false);
   });
   it('the insurance line sits under the tick box', () => {
     const wall = slice('  function showDetailsWall(', '  /* ---- SHARED QUOTE CARD');

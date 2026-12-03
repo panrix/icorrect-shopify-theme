@@ -76,7 +76,7 @@ describe('wiring', () => {
     assert.equal(/Enter your full postcode/.test(wizard), false);
   });
   it('the field takes the area and no postcode is pushed to checkout', () => {
-    assert.match(wizard, /Please enter the <strong>first part<\/strong> of your postcode so we can quote you the quickest turnaround times/);
+    assert.match(wizard, /Please enter the <strong>first part<\/strong> of your postcode so we can quote you the quickest turnaround time\./);
     assert.equal(wizard.includes('shipping_address][zip'), false);
   });
 });

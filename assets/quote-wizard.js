@@ -1846,19 +1846,12 @@
     var price = currentRepairPrice() || (mapped && mapped.variants && mapped.variants[0] ? parseFloat(mapped.variants[0].price) || 0 : 0);
     return S.route === 'diagnostic' ? S.device !== 'watch' : price >= 200;
   }
-  function collectPromise() {
-    var first = bookableDates('B1', false, 1)[0];
-    var when = !first ? 'From your door' : first.isToday ? 'Same-day in central London' : 'Next collection ' + formatJourneyDate(first.date);
-    return when + (collectOftenFree() ? ', often free' : '');
-  }
-
   function locationHtml() {
     function btn(v, label) {
       return '<button type="button" class="qw-loc-btn" data-lon="' + v + '" aria-pressed="' + (_loc.london === (v === 1)) + '">' + label + '</button>';
     }
-    function how(v, title, sub) {
-      return '<button type="button" class="qw-loc-how-btn" data-how="' + v + '" aria-pressed="' + (_loc.how === v) + '">' +
-        '<span class="qw-loc-how-t">' + title + '</span><span class="qw-loc-how-d">' + esc(sub) + '</span></button>';
+    function how(v, label, tag) {
+      return '<button type="button" class="qw-loc-btn" data-how="' + v + '" aria-pressed="' + (_loc.how === v) + '">' + label + tag + '</button>';
     }
     return '<div class="qw-loc" id="qwLoc" role="group" aria-labelledby="qwLocQ">' +
       '<div class="qw-f-lbl" id="qwLocQ">Are you based in London?</div>' +
@@ -1866,14 +1859,14 @@
       '<div class="qw-loc-how" id="qwLocHow" role="group" aria-labelledby="qwLocHowQ"' + (_loc.london ? '' : ' hidden') + '>' +
         '<div class="qw-f-lbl" id="qwLocHowQ">Would you like us to show you our collection and delivery options?</div>' +
         '<div class="qw-loc-row">' +
-          '<div class="qw-loc-opt">' + how('collect', 'Yes, show me', collectPromise()) + '<span class="qw-rec">Recommended</span>' +
-            '<div class="qw-loc-area" id="qwLocArea"' + (areaWanted() ? '' : ' hidden') + '>' +
-              '<label for="qwPostcode">Please enter the <strong>first part</strong> of your postcode so we can quote you the quickest turnaround times.</label>' +
-              '<input class="qw-f-inp" id="qwPostcode" type="text" placeholder="e.g. N1 or W1T" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" maxlength="8" value="' + esc(_loc.area) + '">' +
-            '</div>' +
-          '</div>' +
-          (dropoffEnabled() ? '<div class="qw-loc-opt">' + how('visit', 'No thank you, I’ll visit you', 'Book a time at our workshop in Fitzrovia') + '</div>' : '') +
+          how('collect', 'Yes', '<span class="qw-rec">Recommended</span>') +
+          (dropoffEnabled() ? how('visit', 'No thank you, I’ll visit you', '') : '') +
         '</div>' +
+        '<div class="qw-loc-area" id="qwLocArea"' + (areaWanted() ? '' : ' hidden') + '>' +
+          '<label for="qwPostcode">Please enter the <strong>first part</strong> of your postcode so we can quote you the quickest turnaround time.</label>' +
+          '<input class="qw-f-inp" id="qwPostcode" type="text" placeholder="e.g. N1 or W1T" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" maxlength="8" value="' + esc(_loc.area) + '">' +
+        '</div>' +
+        '<div class="qw-loc-visit" id="qwLocVisit"' + (visiting() ? '' : ' hidden') + '>Book a time at our workshop in Fitzrovia.</div>' +
       '</div>' +
       '<div class="qw-loc-post" id="qwLocPost"' + (_loc.london === false ? '' : ' hidden') + '>' + postHtml() + '</div>' +
       '<span class="qw-f-err" id="qwLocErr" role="alert"></span>' +
@@ -1884,14 +1877,17 @@
   function postHtml() {
     var quote = quoteForService('mailin', '');
     var free = !!quote && serviceCharge(quote) === 0;
+    function art(d) { return '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
     var steps = [
-      ['We send you a secure box', 'Posted within 24 hours, with a protective pillow bag and a return label inside.'],
-      ['You pack it and post it', 'Put your device in, stick the label on top and drop it at any Post Office.'],
-      S.route === 'diagnostic' ? ['We find the fault', 'We email your quote. Nothing is repaired until you approve it.'] : ['We repair it and send it back', 'Tracked and insured, to your door.']
+      ['<rect x="23" y="9" width="18" height="24" rx="3" fill="#fff"/><path d="M30 13h4"/><path d="M12 28h40v25H12z" fill="#fff"/><path d="M12 28L5 37M52 28l7 9M12 28l5-6h4M52 28l-5-6h-4"/><rect class="qw-post-a" x="37" y="42" width="10" height="6" rx="1"/>', 'We send a secure box', 'Return label inside'],
+      ['<path d="M10 22h44v32H10z" fill="#fff"/><path d="M10 22l6-11h32l6 11M32 11v11"/><rect class="qw-post-a" x="21" y="30" width="22" height="16" rx="2"/><path class="qw-post-w" d="M25 35h14M25 40h8"/>', 'You post it', 'At any Post Office'],
+      S.route === 'diagnostic'
+        ? ['<rect x="15" y="8" width="34" height="46" rx="3" fill="#fff"/><path d="M23 19h18M23 27h18M23 35h9"/><circle class="qw-post-a" cx="47" cy="48" r="10"/><path class="qw-post-w" d="M42.5 48l3.200 3.200 5.800-6"/>', 'We email your quote', 'You approve it first']
+        : ['<path d="M9 31L32 10l23 21" /><path d="M15 27v27h34V27" fill="#fff"/><path d="M27 54V40h10v14"/><circle class="qw-post-a" cx="49" cy="48" r="10"/><path class="qw-post-w" d="M44.5 48l3.200 3.200 5.800-6"/>', 'Fixed, back to you', 'Tracked and insured']
     ];
-    return '<div class="qw-loc-post-h">We’ll post you everything you need' + (free ? ', free' : '') + '</div>' +
-      '<ol>' + steps.map(function(x, i) {
-        return '<li><span class="qw-loc-post-n" aria-hidden="true">' + (i + 1) + '</span><div><div class="qw-loc-how-t">' + x[0] + '</div><div class="qw-loc-how-d">' + x[1] + '</div></div></li>';
+    return '<div class="qw-loc-post-h">How mail-in works' + (free ? '<span>Free</span>' : '') + '</div>' +
+      '<ol>' + steps.map(function(x) {
+        return '<li>' + art(x[0]) + '<b>' + x[1] + '</b><span>' + x[2] + '</span></li>';
       }).join('') + '</ol>';
   }
 
@@ -1914,6 +1910,7 @@
       howBox.hidden = !_loc.london;
       document.getElementById('qwLocPost').hidden = _loc.london !== false;
       area.hidden = !areaWanted();
+      document.getElementById('qwLocVisit').hidden = !visiting();
       document.getElementById('qwLocErr').textContent = '';
       if (!_loc.london || visiting()) done();
       else if (focus) input.focus();
@@ -2767,6 +2764,7 @@
           _loc.how = svc === 'workshop' ? 'visit' : 'collect';
           container.querySelectorAll('[data-how]').forEach(function(x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-how') === _loc.how)); });
           document.getElementById('qwLocArea').hidden = !areaWanted();
+          document.getElementById('qwLocVisit').hidden = !visiting();
           if (locationError()) {
             applyCourierQuoteToUI(null);
             document.getElementById('qwPostcode').focus();
@@ -4030,8 +4028,6 @@
 
     if (locationError()) {
       if (errBox) errBox.textContent = locationError();
-      var areaBox = document.getElementById('qwPostcode');
-      if (areaWanted() && areaBox) areaBox.focus();
       return null;
     }
 
@@ -4663,7 +4659,7 @@
         if (!_postcodeResolved) {
           /* Show the service and dates first. Checkout needs a second tap. */
           resolveLocation();
-          if (!_postcodeResolved) paintLocationError();
+          if (!_postcodeResolved && paintLocationError() && areaWanted()) document.getElementById('qwPostcode').focus({ preventScroll: true });
           scrollToEl(document.getElementById('qwService'), 40, 'start');
           return;
         }
