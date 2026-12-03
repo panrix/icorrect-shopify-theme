@@ -1348,14 +1348,14 @@
           noFixHtml +
         '</div>'
       : '<div class="qw-price-big-wrap" id="qwPriceBigWrap">' +
-          '<div class="qw-price-from" id="qwPriceFrom">' + (opts.diagnostic ? 'Diagnostic fee' : 'Your fixed price') + '</div>' +
+          '<div class="qw-price-from" id="qwPriceFrom">' + (opts.diagnostic ? 'Diagnostic fee' : opts.guide ? 'From' : 'Your fixed price') + '</div>' +
           '<div class="qw-price-big" id="qwPriceBig">' + (opts.priceHtml || '') + '</div>' +
           (opts.priceNote ? '<div class="qw-price-note" id="qwPriceNote">' + esc(opts.priceNote) + '</div>' : '') +
           noFixHtml +
         '</div>';
     return '<div class="qw-price-trust" id="qwPriceTrust">' +
       '<div class="qw-price-trust-price">' + priceInner + '</div>' +
-      '<div class="qw-klarna-line" id="qwKlarna" hidden></div>' +
+      (opts.guide ? '' : '<div class="qw-klarna-line" id="qwKlarna" hidden></div>') +
       '<ul class="qw-trust-cross" role="list" aria-label="Trust signals">' +
         '<li class="qw-trust-cell qw-trust-reviews" aria-label="4.8 from 750+ Google reviews">' +
           '<span class="qw-trust-score">4.8</span>' +
@@ -2240,7 +2240,6 @@
           '<button type="button" class="qw-dropoff-link" id="qwDropoffLink" aria-expanded="false" aria-controls="qwDropoffCard">' + DROPOFF_LABEL + '</button>' +
         '</div>' +
       '</div>' +
-      '<p class="qw-speed-note" id="qwSpeedNote" role="status" hidden></p>' +
     '</div>';
   }
 
@@ -2405,14 +2404,19 @@
     var cards = document.querySelectorAll('.qw-opt-card[data-opt="speed"]');
     if (!cards.length) return;
     cards.forEach(function(c) { c.classList.toggle('sel', c.getAttribute('data-speed') === 'standard'); });
+    paintTrustTurnaround();
     refreshAllInTotal();
+  }
+
+  function paintTrustTurnaround() {
+    var trust = document.getElementById('qwTrustTurnaround');
+    if (trust) trust.textContent = turnaroundClaimLabel(S.device, {});
   }
 
   function onSpeedPicked(card) {
     showSpeedNote('');
     if (_postcodeResolved && _courierQuote && selectedServiceKind() !== 'mailin') renderCollectionSlots(_courierQuote.band);
-    var trust = document.getElementById('qwTrustTurnaround');
-    if (trust) trust.textContent = turnaroundClaimLabel(S.device, {});
+    paintTrustTurnaround();
     refreshServiceJourney();
     trackWizardEvent('wizard_speed_selected', { speed: card.getAttribute('data-speed'), speed_price: parseFloat(card.dataset.add || 0) });
   }
@@ -4370,31 +4374,35 @@
     return funnelVariant() === 'option_c';
   }
 
-  function guideAnchor(iss) {
+  /* Lowest catalogue price for this repair on this device. */
+  function guidePrice(iss) {
     var min = 0, models = (window.__QW_CATALOGUE && window.__QW_CATALOGUE.models) || {};
     Object.keys(models).forEach(function(k) {
       var rep = models[k].device === S.device && models[k].repairs && models[k].repairs[iss.repairType];
       var price = rep ? parseFloat(rep.price) : 0;
       if (price && (!min || price < min)) min = price;
     });
-    if (!min) return '';
-    return iss.route === 'diagnostic'
-      ? gbp.format(min) + ' diagnostic · board repairs from ' + gbp.format(S.device === 'macbook' ? 249 : 199)
-      : 'From ' + gbp.format(min);
+    return min;
   }
 
   function showDetailsWall(iss, screenOpts, p) {
-    openResolutionScreen('Where shall we send your quote?', '');
+    openResolutionScreen('The last few details from you before our instant quote', '');
     var product = _repairsMap[iss.repairType] || {};
-    var parts = iss.route === 'repair' ? partsProofLabel(S.device, S.model, product.title) : 'Written quote first';
+    var diagnostic = iss.route !== 'repair', guide = guidePrice(iss);
     function field(id, label, attrs) {
       return '<div class="qw-f-grp"><label class="qw-f-lbl" for="' + id + '">' + label + '</label><input class="qw-f-inp" id="' + id + '" ' + attrs + '><span class="qw-f-err" id="' + id + 'Err"></span></div>';
     }
     p.innerHTML = '<form class="qw-res qw-wall" id="qwWall" novalidate>' +
-      '<div class="qw-wall-anchor"><span class="qw-wall-price">' + esc(guideAnchor(iss)) + '</span><span class="qw-wall-proof">' + esc(parts) + ' · 2-year warranty<br>' + QW_STARS + ' 4.8 from 750+ Google reviews</span></div>' +
+      buildPriceTrustBlock(S.device, S.model, {
+        guide: true, diagnostic: diagnostic, priceHtml: guide ? gbp.format(guide) : '',
+        priceNote: diagnostic ? 'Board repairs from ' + gbp.format(S.device === 'macbook' ? 249 : 199) : '',
+        partsLabel: diagnostic ? '' : partsProofLabel(S.device, S.model, product.title)
+      }) +
+      '<div class="qw-wall-fields">' +
       field('qwWallN', 'Name', 'type="text" autocomplete="name" value="' + esc((CUST || {}).name || '') + '"') +
-      '<div class="qw-wall-two">' + field('qwWallE', 'Email', 'type="email" inputmode="email" autocomplete="email" value="' + esc((CUST || {}).email || '') + '"') +
-      field('qwWallP', 'Telephone', 'type="tel" inputmode="tel" autocomplete="tel" placeholder="07700 900000"') + '</div>' +
+      field('qwWallE', 'Email', 'type="email" inputmode="email" autocomplete="email" value="' + esc((CUST || {}).email || '') + '"') +
+      field('qwWallP', 'Telephone', 'type="tel" inputmode="tel" autocomplete="tel" placeholder="07700 900000"') +
+      '</div>' +
       locationHtml() +
       '<div><label class="qw-wall-consent"><input type="checkbox" id="qwWallC"><span>I’d like you to email and WhatsApp the detailed quote.</span></label><span class="qw-f-err" id="qwWallCErr" role="alert"></span></div>' +
       '<button type="submit" class="qw-btn-book">Show my price</button>' +
@@ -4471,12 +4479,16 @@
           '<p class="qw-res-p">' + esc(o.copy) + '</p>' +
         '</div>' +
         trust +
-        '<div class="qw-side">' +
-          '<div class="qw-res-service">' + buildServiceCards() + '</div>' +
-          '<div class="qw-res-extras">' + (o.extras || '') + '</div>' +
+        '<div class="qw-side qw-panel">' +
           (o.options ? '<div class="qw-res-options">' + o.options + '</div>' : '') +
+          '<div class="qw-res-service">' + buildServiceCards() + '</div>' +
         '</div>' +
-        '<div class="qw-journey-host" id="qwJourney" hidden></div>' +
+        '<div class="qw-turn qw-panel">' +
+          '<div class="qw-section-label">' + (o.diagnostic ? 'When you get your quote' : 'Repair turnaround') + '</div>' +
+          '<p class="qw-speed-note" id="qwSpeedNote" role="status" hidden></p>' +
+          '<div class="qw-res-extras">' + (o.extras || '') + '</div>' +
+          '<div class="qw-journey-host" id="qwJourney" hidden></div>' +
+        '</div>' +
         (o.body ? '<div class="qw-res-more">' + o.body + '</div>' : '') +
         '<div class="qw-price-total-wrap" id="qwPriceTotalWrap"><div class="qw-price-total"><span class="qw-price-total-label">Total</span>' +
           '<span class="qw-price-total-val" id="qwPriceTotal">' + gbp.format(o.price) + '</span></div></div>' +

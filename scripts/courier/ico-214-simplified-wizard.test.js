@@ -162,6 +162,24 @@ describe('Option C', () => {
   });
 });
 
+describe('layout sections', () => {
+  it('the details screen shows the same price and trust block, with no Klarna sum on a guide price', () => {
+    const wall = slice('  function showDetailsWall(', '  /* ---- SHARED QUOTE CARD');
+    assert.match(wall, /The last few details from you before our instant quote/);
+    assert.match(wall, /buildPriceTrustBlock\([\s\S]{0,60}guide: true/);
+    assert.match(js, /opts\.guide \? '' : '<div class="qw-klarna-line"/);
+  });
+  it('service on one side; speeds above the estimate on the other', () => {
+    const card = slice('  function quoteCardHtml(o)', '  function wireQuoteCard(');
+    const order = ['qw-side', 'buildServiceCards()', 'qw-turn', 'qwSpeedNote', 'o.extras', 'qwJourney', 'qwCollectionNotice', 'qwBookBtn'].map((x) => card.indexOf(x));
+    assert.deepEqual(order, order.slice().sort((a, b) => a - b));
+    assert.ok(order[0] > 0);
+  });
+  it('dropping back to Standard also resets the turnaround badge', () => {
+    assert.match(slice('  function resetSpeedToStandard()', '  function onSpeedPicked('), /paintTrustTurnaround\(\);/);
+  });
+});
+
 describe('copy rules', () => {
   it('new copy has no dashes or deposit wording', () => {
     const added = ['  function showDetailsWall(', '  function quoteCardHtml(o)', '  function buildSpeedCards(', '  function showDisplayCheck('];
