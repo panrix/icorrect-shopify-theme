@@ -3121,17 +3121,24 @@ body:has(.qw-step.on #qwResCard) .qw-crumb-back{display:inline-flex;align-items:
   #qwResCard .qw-speed-card{min-height:44px;padding:8px 14px}
   #qwResCard .qw-speed-card .qw-opt-price{display:flex;flex-direction:row-reverse;align-items:baseline;gap:10px}
   #qwResCard .qw-speed-tag{display:inline;margin:0;font-size:12px}
-  /* Timeline in one grey box: the date first, then the three steps on one line. */
-  #qwResCard .qw-turn .qw-journey{display:flex;flex-direction:column;margin-top:12px;padding:12px 14px;border-radius:10px;background:#f6f6f6;box-shadow:none}
-  #qwResCard .qw-turn .qw-journey-eta{order:-1;flex-wrap:nowrap;justify-content:space-between;margin:0 0 12px}
-  #qwResCard .qw-turn .qw-journey-steps{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
-  #qwResCard .qw-turn .qw-journey-step{flex-direction:row;align-items:center;text-align:left;gap:8px}
-  #qwResCard .qw-turn .qw-journey-step::after{display:none}
-  #qwResCard .qw-turn .qw-journey-num{width:20px;height:20px;font-size:10.5px}
-  #qwResCard .qw-turn .qw-journey-copy{align-items:flex-start}
+  /* Timeline in one grey box: the three linked steps, then the date, then the guarantee. */
+  #qwResCard .qw-turn .qw-journey{margin-top:12px;padding:14px 14px 12px;border-radius:10px;background:#f6f6f6;box-shadow:none}
+  #qwResCard .qw-turn .qw-journey-eta{flex-wrap:nowrap;justify-content:center;gap:10px;margin:12px 0 0}
   #qwResCard .qw-turn .qw-journey-title{font-size:13px}
-  #qwResCard .qw-turn .qw-journey-meta{font-size:11.5px}
   #qwResCard .qw-turn .qw-guarantee{margin-top:10px;background:#e6f2e9}
+  /* Trust strip: one slim grey bar, icon beside the words. */
+  #qwResCard .qw-trust-cross{margin:12px 0 0!important;padding:12px 8px;border-radius:14px;background:#f7f7f7;box-shadow:inset 0 0 0 1px #ececec;grid-auto-rows:auto}
+  #qwResCard .qw-tat{margin:12px 0 0!important;align-self:stretch;padding:12px 8px!important}
+  #qwResCard :is(.qw-trust-cross>.qw-trust-cell,.qw-tat){position:relative;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:12px!important;padding:4px 12px!important;text-align:left!important;box-shadow:none!important;background:none}
+  #qwResCard :is(.qw-trust-cross>.qw-trust-cell+.qw-trust-cell,.qw-tat)::before{content:"";position:absolute;left:0;top:18%;bottom:18%;border-left:1px solid #e0e0e0}
+  #qwResCard .qw-trust-ico{display:inline-flex!important;flex:0 0 36px;width:36px;height:36px;border-radius:10px;background:#fff;box-shadow:inset 0 0 0 1px #e6e6e6}
+  #qwResCard :is(.qw-trust-copy,.qw-tat-copy){display:flex;flex-direction:column;align-items:flex-start!important;gap:1px}
+  #qwResCard :is(.qw-trust-title,.qw-tat-val){font:500 14px/1.3 var(--font-sans)!important;color:#171717}
+  #qwResCard :is(.qw-trust-sub,.qw-tat-lbl){font:400 13px/1.3 var(--font-sans)!important;color:#666}
+  #qwResCard .qw-trust-reviews{gap:10px!important}
+  #qwResCard .qw-trust-score{font-size:30px!important;line-height:1!important;letter-spacing:-1px}
+  #qwResCard .qw-trust-reviews-meta{display:flex;flex-direction:column;align-items:flex-start!important;gap:2px}
+  #qwResCard .qw-res-h{font-size:28px;line-height:1.2;letter-spacing:-.6px}
 }
 /* One frame, not a box inside a box, and the quote gets the width of a desktop screen. */
 @media (min-width:720px){
@@ -3143,3 +3150,7 @@ body:has(.qw-step.on #qwResCard) .qw-crumb-back{display:inline-flex;align-items:
   #qwResCard .qw-window-strip--times{grid-template-columns:repeat(4,minmax(0,1fr))}
   body:has(.qw-step.on #qwResCard) .qw-sticky-cta{padding-left:max(24px,calc(50% - 532px));padding-right:max(24px,calc(50% - 532px))}
 }
+/* The three steps are one flow: the line between them is blue. */
+#qwResCard .qw-journey-step:not(:last-child)::after{height:2px;background:var(--qw-accent,#0070f3)}
+@media (min-width:720px) and (max-width:1023px){#qwResCard .qw-res-h{font-size:24px;letter-spacing:-.5px}}
+@media (max-width:719px){#qwResCard .qw-res-h{font-size:20px;letter-spacing:-.4px}}
