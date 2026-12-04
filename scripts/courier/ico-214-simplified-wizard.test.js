@@ -311,6 +311,35 @@ describe('diagnostic card', () => {
   });
 });
 
+describe('quote heading and checkout bar', () => {
+  const run = (o) => {
+    const el = { bar: { innerHTML: '', offsetHeight: 70, classList: { toggle() {} }, querySelector: () => o.btn } };
+    const ctx = vm.createContext({
+      window: { innerHeight: 665, matchMedia: () => ({ matches: o.wide }) },
+      document: {
+        getElementById: (id) => ({ 'qw-sticky-cta': el.bar, qwService: { getBoundingClientRect: () => ({ top: 100, bottom: o.bottom }) }, qwBookBtn: { id: 'book', click: () => o.log.push('checkout') } })[id] || null,
+        querySelector: () => null
+      },
+      paintStickyNote() {}, scrollToEl: (t) => o.log.push('scroll ' + (t ? t.id : 'side'))
+    });
+    vm.runInContext(slice('  var _stickyObserver = null;', '  /* Desktop bar: the collection'), ctx);
+    ctx.setupStickyCTA('£599'); o.btn.onclick(); return o.log.join();
+  };
+  it('checks out from the bar only once the dates have been on screen, and never on mobile', () => {
+    assert.equal(run({ wide: true, bottom: 560, btn: {}, log: [] }), 'checkout');
+    assert.equal(run({ wide: true, bottom: 620, btn: {}, log: [] }), 'scroll side');
+    assert.equal(run({ wide: false, bottom: 560, btn: {}, log: [] }), 'scroll book');
+  });
+  it('hides model numbers on the heading without losing the text', () => {
+    const ctx = vm.createContext({ esc: (x) => x });
+    vm.runInContext(slice('  function titleHtml(title)', '  /* Diagnostic: what the fee buys.'), ctx);
+    const t = "MacBook Pro 14-inch 'M3 Pro/Max' A2918/A2992 (2023) Screen Repair (Genuine Display)";
+    assert.equal(ctx.titleHtml(t).replace(/<[^>]+>/g, ''), t);
+    assert.equal(ctx.titleHtml(t).replace(/<i.*?<\/i>/g, ''), "MacBook Pro 14-inch 'M3 Pro/Max' (2023) Screen Repair");
+    assert.equal(ctx.titleHtml('Screen Repair (Original Specification)'), 'Screen Repair (Original Specification)');
+  });
+});
+
 describe('copy rules', () => {
   it('new copy has no dashes or deposit wording', () => {
     const added = ['  function showDetailsWall(', '  function quoteCardHtml(o)', '  function buildSpeedCards(', '  function showDisplayCheck('];

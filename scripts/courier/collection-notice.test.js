@@ -66,7 +66,7 @@ describe('result step markup and styles', () => {
   it('keeps the notice copy free of em dashes', () => {
     const copy = js.slice(js.indexOf('Collecting from '), js.indexOf('Collecting from ') + 160);
     assert.match(copy, /Collecting from /);
-    assert.match(copy, /Please use your collection address as your shipping address at checkout\./);
+    assert.match(copy, /Please use this as your shipping address at checkout\./);
     assert.equal(copy.includes('\u2014'), false);
     assert.equal(copy.includes('\u2013'), false);
   });

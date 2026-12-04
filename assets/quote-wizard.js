@@ -1702,6 +1702,7 @@
         eta + estNote +
       '</div>';
     host.hidden = false;
+    paintStickyNote();
   }
 
   function hideServiceJourney() {
@@ -2639,15 +2640,16 @@
     var show = walkin || shouldShowCollectionNotice(_postcodeResolved, _courierQuote, kind, area);
     if (res) res.classList.toggle('qw-res--collect-note', show);
     if (!el) return;
-    if (!show) { el.hidden = true; return; }
+    if (!show) { el.hidden = true; paintStickyNote(); return; }
     var key = walkin ? 'walk-in' : area;
     if (el.getAttribute('data-pc') !== key) {
       el.innerHTML = COLLECT_PIN_SVG + '<p class="qw-collect-copy">' + (walkin
         ? '<span class="qw-collect-rest">Bring it to 12 Margaret Street, Fitzrovia W1W 8JQ.</span> <span class="qw-collect-rest">We’ll email to confirm your appointment.</span>'
-        : '<strong class="qw-collect-strong">Collecting from ' + esc(area) + '.</strong><span class="qw-collect-rest">Please use your collection address as your shipping address at checkout.</span>') + '</p>';
+        : '<strong class="qw-collect-strong">Collecting from ' + esc(area) + '.</strong><span class="qw-collect-rest">Please use this as your shipping address at checkout.</span>') + '</p>';
       el.setAttribute('data-pc', key);
     }
     el.hidden = false;
+    paintStickyNote();
   }
 
   function dropoffEnabled() {
@@ -2849,7 +2851,7 @@
       var name = 'Standard', meta = '', tag = '';
       if (o.id === 'standard') {
         meta = diagnostic ? 'We will get back to you with a quote by ' + formatJourneyDate(o.date)
-          : o.days + ' working day' + (o.days === 1 ? '' : 's') + '. ' + ready + 'by ' + formatJourneyDate(o.date);
+          : ready + 'by ' + formatJourneyDate(o.date);
       } else if (o.id === 'next') {
         name = 'Next Working Day Express';
         meta = o.full ? 'Today is full. ' + handover + formatJourneyDate(o.from) + ', back ' + formatJourneyDate(o.date)
@@ -4584,7 +4586,7 @@
     return urgentBanner(o.iss) +
       '<div class="qw-res" id="qwResCard" data-base="' + o.price + '" data-vid="' + o.vid + '" ' + (o.attrs || '') + '>' +
         '<div class="qw-res-top">' + o.badge +
-          '<h3 class="qw-res-h">' + esc(o.title) + '</h3>' +
+          '<h3 class="qw-res-h">' + titleHtml(o.title) + '</h3>' +
           '<p class="qw-res-p">' + esc(o.copy) + '</p>' +
         '</div>' +
         trust +
@@ -4606,12 +4608,18 @@
         '<div class="qw-res-cta">' +
           '<div class="qw-courier-err" id="qwServiceErr" role="alert"></div>' +
           '<button class="qw-btn-book" id="qwBookBtn"></button>' +
-          (wa ? '<a class="qw-btn-q" id="qwWhatsapp" href="' + esc(wa) + '" target="_blank" rel="noopener">' + QW_ICO_CHAT + 'Ask a quick question on WhatsApp</a>'
+          (wa ? '<a class="qw-btn-q" id="qwWhatsapp" href="' + esc(wa) + '" target="_blank" rel="noopener">' + QW_ICO_CHAT + 'Ask a question on WhatsApp</a>'
               : '<button class="qw-btn-q" id="qwToggleCF">' + QW_ICO_CHAT + 'I have a question first</button>') +
           '<div class="qw-res-links">' + links + '</div>' +
         '</div>' +
         (wa ? '' : buildContactAccordion()) +
       '</div>' + QW_RESTART;
+  }
+
+  /* Model numbers and the display grade stay in the text (email, tracking) but not on show: the step trail
+     and the badges already say them. */
+  function titleHtml(title) {
+    return esc(title).replace(/ A\d{4}(?:\/A\d{4})*(?= )| \(Genuine Display\)$/g, '<i class="qw-h-x">$&</i>');
   }
 
   /* Diagnostic: what the fee buys. Wording follows sop-diagnostics-and-quoting (opened up, photographed,
@@ -5443,23 +5451,50 @@ var errHide = document.getElementById('qwEqErr'); if (errHide) { errHide.hidden 
   function setupStickyCTA(price) {
     var sticky = document.getElementById('qw-sticky-cta');
     if (!sticky) return;
-    sticky.innerHTML = '<span class="qw-sticky-price">' + price + '</span><button class="qw-sticky-book">Continue</button>';
-    /* Walks down the card: service first, then the checkout button. Never skips the dates or the address note. */
+    sticky.innerHTML = '<div class="qw-sticky-copy"><span class="qw-sticky-price">' + price + '</span><div class="qw-sticky-note" id="qwStickyNote"></div></div><button class="qw-sticky-book">Continue<b class="qw-sticky-long"> to checkout</b></button>';
+    paintStickyNote();
+    var wide = window.matchMedia('(min-width: 720px)').matches;
+    var book = document.getElementById('qwBookBtn');
     sticky.querySelector('button').onclick = function() {
       var svc = document.getElementById('qwService');
+      /* Desktop: straight to checkout once the whole service panel has been on screen, so dates are never skipped. */
+      if (wide && book && svc && svc.getBoundingClientRect().bottom <= window.innerHeight - sticky.offsetHeight) { book.click(); return; }
+      if (wide) { scrollToEl(document.querySelector('#qwResCard .qw-side'), 0, 'center'); return; }
+      /* Mobile walks down the card: service first, then the checkout button. */
       if (svc && svc.getBoundingClientRect().top > window.innerHeight * 0.5) scrollToEl(svc, 0, 'start');
-      else scrollToEl(document.getElementById('qwBookBtn'), 0, 'center');
+      else scrollToEl(book, 0, 'center');
     };
 
     var cta = document.querySelector('.qw-res-cta');
     if (!cta || !('IntersectionObserver' in window)) return;
     if (_stickyObserver) _stickyObserver.disconnect();
+    if (wide && book) {
+      /* Shows while the quote is on screen and its checkout button is still below the fold. */
+      var card = document.getElementById('qwResCard');
+      _stickyObserver = new IntersectionObserver(function() {
+        sticky.classList.toggle('show', book.getBoundingClientRect().bottom > window.innerHeight && card.getBoundingClientRect().top < window.innerHeight * 0.75);
+      }, { threshold: [0, 0.1, 0.2, 0.3, 1] });
+      _stickyObserver.observe(card);
+      _stickyObserver.observe(book);
+      return;
+    }
     _stickyObserver = new IntersectionObserver(function(entries) {
       entries.forEach(function(entry) {
         sticky.classList.toggle('show', !entry.isIntersecting);
       });
     }, { threshold: 0 });
     _stickyObserver.observe(cta);
+  }
+
+  /* Desktop bar: the collection or visit note, else the return date, so nothing above the button is missed. */
+  function paintStickyNote() {
+    var el = document.getElementById('qwStickyNote');
+    if (!el) return;
+    var note = document.getElementById('qwCollectionNotice');
+    var std = document.querySelector('#qwResCard .qw-speed-card.sel .qw-opt-meta');
+    el.textContent = !_postcodeResolved ? 'Choose how it gets to us'
+      : selectedServiceKind() === 'workshop' && !_collectionSlot.part ? 'Pick an appointment time'
+      : note && !note.hidden ? qwText(note.querySelector('.qw-collect-copy')).replace(/\.(?=\S)/, '. ') : qwText(std);
   }
 
   function destroyStickyCTA() {
