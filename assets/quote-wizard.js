@@ -1809,8 +1809,10 @@
 
   /* Where the device is. london: null (not asked), true or false.
      how: London only. 'collect' (preselected) or 'visit'. A visit never needs a postcode.
-     area: outward code only, e.g. N1 or W1T. The full postcode is never asked for. */
-  var _loc = { london: null, how: 'collect', area: '' };
+     area: outward code only, e.g. N1 or W1T. The full postcode is never asked for.
+     travel: outside London only. Ticked = they are coming into London, so walk-in is offered next to mail-in;
+     how then says which of the two they picked ('visit' or 'post'). */
+  var _loc = { london: null, how: 'collect', area: '', travel: false };
 
   /* "w1t", "W1T 4AB" -> W1T. '' until it is a real outward code. */
   function areaFrom(value) {
@@ -1836,7 +1838,7 @@
   }
 
   function visiting() {
-    return !!_loc.london && _loc.how === 'visit' && dropoffEnabled();
+    return dropoffEnabled() && _loc.how === 'visit' && (!!_loc.london || (_loc.london === false && _loc.travel));
   }
 
   /* Postcode field: inside the collection choice, gone for a visit. */
@@ -1874,6 +1876,7 @@
         '<div class="qw-loc-visit" id="qwLocVisit"' + (visiting() ? '' : ' hidden') + '>Book a time at our workshop in Fitzrovia.</div>' +
       '</div>' +
       '<div class="qw-loc-post" id="qwLocPost"' + (_loc.london === false ? '' : ' hidden') + '>' + postHtml() + '</div>' +
+      (dropoffEnabled() ? '<label class="qw-loc-travel" id="qwLocTravel"' + (_loc.london === false ? '' : ' hidden') + '><input type="checkbox" id="qwTravel"' + (_loc.travel ? ' checked' : '') + '><span>I’m visiting London and would like to drop it off at your workshop</span></label>' : '') +
       '<span class="qw-f-err" id="qwLocErr" role="alert"></span>' +
     '</div>';
   }
@@ -1914,6 +1917,7 @@
     function next(focus) {
       howBox.hidden = !_loc.london;
       document.getElementById('qwLocPost').hidden = _loc.london !== false;
+      if (travel) travel.parentNode.hidden = _loc.london !== false;
       area.hidden = !areaWanted();
       document.getElementById('qwLocVisit').hidden = !visiting();
       document.getElementById('qwLocErr').textContent = '';
@@ -1936,6 +1940,13 @@
         next(true);
       };
     });
+    var travel = document.getElementById('qwTravel');
+    if (travel) travel.onchange = function() {
+      _loc.travel = travel.checked;
+      _loc.how = travel.checked ? 'visit' : 'collect';
+      trackWizardEvent('wizard_handover_answered', { handover: _loc.travel ? 'visit' : 'post', london: false });
+      done();
+    };
     input.oninput = function() { _loc.area = areaFrom(input.value); document.getElementById('qwLocErr').textContent = ''; };
     input.onblur = settle;
     input.onkeydown = function(e) { if (e.key === 'Enter') { e.preventDefault(); settle(); } };
@@ -2137,9 +2148,9 @@
      Unavailable cards are removed, never greyed out (30-day funnel, leak 2). */
   function serviceOptions(quote) {
     /* Visiting with no postcode yet: courier stays on offer, picking it asks for the area. */
-    var courier = (visiting() && !_loc.area) ||
+    var courier = (visiting() && !_loc.area && !!_loc.london) ||
       (!!quote && quote.courierAvailable !== false && !quote.forcedMailIn && quote.service === 'courier');
-    var walkin = !!_loc.london && dropoffEnabled();
+    var walkin = (!!_loc.london || (_loc.london === false && _loc.travel)) && dropoffEnabled();
     return { courier: courier, workshop: walkin, mailin: !courier };
   }
 
@@ -2664,7 +2675,7 @@
   function paintMailinCard(quote) {
     var card = document.querySelector('.qw-opt-card[data-svc="mailin"]');
     if (!card) return;
-    var only = !!quote.forcedMailIn && !_loc.london;
+    var only = !!quote.forcedMailIn && !_loc.london && !_loc.travel;
     var free = serviceCharge(quote) === 0;
     card.querySelector('.qw-opt-name').textContent = only ? (free ? 'Free tracked and insured UK mail-in' : 'Tracked and insured UK mail-in') : 'Mail-in pack';
     card.querySelector('.qw-opt-meta').textContent = only ? 'We send the pack within 24h. You post it back prepaid.' : 'Tracked, insured pack within 24h';
@@ -2696,7 +2707,7 @@
       return;
     }
     var area = currentPostcodeValue();
-    text('qwLocSumText', !_loc.london ? 'Based outside London' : visiting() ? 'Visiting us in Fitzrovia'
+    text('qwLocSumText', visiting() ? 'Visiting us in Fitzrovia' : !_loc.london ? 'Based outside London'
       : quote.courierAvailable === false ? 'Courier collection is not available for this repair in ' + area : 'Based in London, ' + area);
     text('qwCourierPriceLbl', visiting() && !area ? (collectOftenFree() ? 'Often free' : 'Check your area') : formatServiceCardHint(quote.service === 'courier' ? quote : quoteForService('courier', area), 'courier'));
     text('qwMailinPriceLbl', formatServiceCardHint(quote, 'mailin'));
@@ -2776,6 +2787,8 @@
             document.getElementById('qwPostcode').focus();
             return;
           }
+        } else if (_loc.travel) {
+          _loc.how = svc === 'workshop' ? 'visit' : 'post';
         }
         if (svc === 'workshop') { chooseWalkin(); return; }
         selectServiceCard(svc);
@@ -4511,7 +4524,7 @@
       field('qwWallP', 'Telephone', 'type="tel" inputmode="tel" autocomplete="tel" placeholder="07700 900000"') +
       '</div>' +
       locationHtml() +
-      '<div><label class="qw-wall-consent"><input type="checkbox" id="qwWallC"><span>I’d like you to email and WhatsApp the detailed quote.</span></label><p class="qw-wall-fine">We’ll make sure it’s in a format you can forward to your insurance company.</p><span class="qw-f-err" id="qwWallCErr" role="alert"></span></div>' +
+      '<div><label class="qw-wall-consent"><input type="checkbox" id="qwWallC"><span>I’d like you to email and WhatsApp the detailed quote.</span></label><p class="qw-wall-fine">We’ll make sure it’s in a format you can forward to your insurance company, or to your head of IT if it’s a work device.</p><span class="qw-f-err" id="qwWallCErr" role="alert"></span></div>' +
       '<button type="submit" class="qw-btn-book">Show my price</button>' +
     '</form>';
     var g = function(id) { return document.getElementById(id); };
@@ -4535,7 +4548,7 @@
         if (errs[id] && !bad) bad = id === 'qwLoc' && !areaWanted() ? g('qwLoc').querySelector('button') : field;
       });
       if (bad) { bad.focus(); return; }
-      _lead = { name: v.n, email: v.e, whatsapp: v.p, quote_consent: true, london: _loc.london, handover: _loc.london ? _loc.how : 'post', postcode_area: currentPostcodeValue() };
+      _lead = { name: v.n, email: v.e, whatsapp: v.p, quote_consent: true, london: _loc.london, handover: visiting() ? 'visit' : _loc.london ? _loc.how : 'post', postcode_area: currentPostcodeValue() };
       trackWizardEvent('wizard_details_submitted', { route: iss.route, london: _loc.london, handover: _lead.handover });
       /* The price never waits on this call. */
       if (CFG.leadUrl && !previewFlags()) {
@@ -5949,7 +5962,7 @@ var errHide = document.getElementById('qwEqErr'); if (errHide) { errHide.hidden 
     if (!previewFlags() || !_resIssue || !resolutionScreenOpen()) return;
     if (!document.getElementById('qwResCard') && !document.getElementById('qwWall')) return;
     _lead = null;
-    _loc = { london: null, how: 'collect', area: '' };
+    _loc = { london: null, how: 'collect', area: '', travel: false };
     showResolution(_resIssue);
   });
 

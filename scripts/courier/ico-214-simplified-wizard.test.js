@@ -267,7 +267,7 @@ describe('collection or a visit', () => {
   it('collection comes first, recommended and preselected, with the postcode underneath both buttons', () => {
     assert.ok(html.indexOf("how('collect'") > 0 && html.indexOf("how('collect'") < html.indexOf("how('visit'"));
     assert.match(html, /how\('collect', 'Yes'[^\n]*Recommended[^\n]*\n[^\n]*how\('visit', 'No thank you, I’ll visit you'[\s\S]{0,120}id="qwLocArea"/);
-    assert.match(js, /var _loc = \{ london: null, how: 'collect', area: '' \}/);
+    assert.match(js, /var _loc = \{ london: null, how: 'collect', area: '', travel: false \}/);
   });
   it('No shows how mail-in works, and says free only when it is', () => {
     const ctx = vm.createContext({ S: { route: 'repair' }, charge: 0, quoteForService: () => ({}), serviceCharge: () => ctx.charge });
