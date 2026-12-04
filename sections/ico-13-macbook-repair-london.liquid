@@ -1,26 +1,45 @@
 {% comment %}
-  ICO-13 / ICO-216: MacBook Repair London Pillar Page
-  Split section (render_part: 'top' | 'bottom' | 'all') aligned to the iCorrect OS 2.0 system.
+  ICO-13 / ICO-216: MacBook Repair London hub page
+  Split section (render_part: 'top' | 'bottom' | 'all') aligned to the signed-off
+  macbook-pillar-page.liquid and ic-repair-collection.liquid system.
   Band order & alternating surfaces (zero adjacent same-surface bands):
-    1 Hero (#ffffff)
-    2 Google Reviews (#fafafa, compact)
-    3 Repair Services & Starting Prices Plate (#ffffff, compact)
-    4 Live Untouched Quote Wizard (#f4f4f5, with inline model helper + 1-line scroll cue)
-    5 Process Timeline 2 working days (#ffffff, compact)
-    6 Specialist Repairs with 3 Isometric Diagrams (#fafafa)
-    7 How We Compare (#ffffff)
-    8 Fitzrovia Workshop & 2-Year Warranty (#fafafa, compact)
-    9 Model Finder & Coverage Table (#ffffff)
-   10 FAQs (#fafafa)
-   11 Related MacBook Repairs (#ffffff, compact)
-   12 Dark Closing CTA (#111827, compact)
-   13 Preview Footer Bar (#0b101b, preview only)
+    TOP     1 Hero + isometric service-options diagram + 4 proof stamps (#ffffff)
+            2 Google reviews (#fafafa, compact)
+            3 Repair services & starting prices (#ffffff, compact)
+            4 Bare #quote-section anchor, untouched quote-wizard section follows (#f4f4f5)
+    BOTTOM  5 Process rail with Express pill and 2-working-day bracket (#ffffff, compact)
+            6 Specialist repairs with 3 isometric diagrams (#fafafa)
+            7 How we compare (#ffffff)
+            8 Fitzrovia workshop & 2-year warranty (#fafafa, compact)
+            9 Model finder & coverage table (#ffffff)
+           10 FAQs + 1:1 synced FAQPage JSON-LD (#fafafa)
+           11 Related MacBook repairs hub links (#ffffff, compact)
+           12 Dark closing CTA (#111827, compact)
+            + Mobile docked CTA bar (hidden over hero CTA, #quote-section, #get-free-quote,
+              closing CTA and footer)
 {% endcomment %}
 
-{%- assign render_part = section.settings.render_part | default: 'all' -%}
-{%- assign cta_label = section.settings.cta_primary_label | default: 'Get your price' -%}
-{%- assign cta_secondary_label = section.settings.cta_secondary_label | default: 'How it works' -%}
-{%- assign ti_id = section.settings.trustindex_widget_id | default: '47cc7ef8590e8871fa062160cf7' -%}
+{% comment %}
+  nw_from / nw_to: non-breaking tokens so short figures and hyphenated words never split across
+  lines on mobile. Applied to visible copy only; the FAQPage JSON-LD reads the raw settings.
+{% endcomment %}
+{%- liquid
+  assign render_part = section.settings.render_part | default: 'all'
+  assign cta_label = section.settings.cta_primary_label | default: 'Book your repair'
+  assign cta_secondary_label = section.settings.cta_secondary_label | default: 'See prices by service'
+  assign ti_id = section.settings.trustindex_widget_id | strip
+  if ti_id == blank
+    assign ti_id = '47cc7ef8590e8871fa062160cf7'
+  endif
+
+  assign nw_from = 'in-house|In-house|USB-C|2-year|£49|mail-in|same-day|top-case|no-power|A-number|component-level|re-work|out-of-warranty|off-site|micro-soldered|micro-soldering|post-repair|pre-repair|high-street|2 working days' | split: '|'
+  assign nw_to = ''
+  for tok in nw_from
+    assign nw_to = nw_to | append: '<span class="ic13-nowrap">' | append: tok | append: '</span>|'
+  endfor
+  assign nw_to = nw_to | split: '|'
+  assign nw_last = nw_from.size | minus: 1
+-%}
 
 {%- if render_part == 'all' or render_part == 'top' -%}
 <style>
@@ -173,7 +192,7 @@
   .ic13-service-price,
   .ic13-cmp-val,
   .ic13-timeline-bracket-val,
-  .ic13-warranty-stamp,
+  .ic13-page .ic13-warranty-stamp,
   .ic13-closing-stamp-val,
   .ic13-models-table {
     font-variant-numeric: tabular-nums;
@@ -185,6 +204,19 @@
     margin: 0 auto;
     padding: 0 var(--ic13-space-6);
   }
+
+  .ic13-page .ic13-mono-label,
+  .ic13-page .ic13-timeline-bracket-sub,
+  .ic13-page .ic13-timeline-mobile-badge,
+  .ic13-page .ic13-cmp-corner,
+  .ic13-page .ic13-cmp-th-tag,
+  .ic13-page .ic13-warranty-group-label,
+  .ic13-page .ic13-identify-plate,
+  .ic13-page .ic13-identify-plate-line,
+  .ic13-page .ic13-identify-plate-line .hl {
+    font-family: var(--ic13-font-mono) !important;
+  }
+  .ic13-page .ic13-nowrap { white-space: nowrap; }
 
   .ic13-mono-label {
     font-family: var(--ic13-font-mono);
@@ -353,7 +385,7 @@
   .ic13-hero-grid > * { min-width: 0; }
   .ic13-hero-grid > .ic13-stamp-strip { grid-column: 1 / -1; }
 
-  .ic13-hero-title {
+  .ic13-page .ic13-hero-title {
     margin: 0 0 var(--ic13-space-4);
     font-size: var(--ic13-text-hero);
     font-weight: 600;
@@ -538,7 +570,7 @@
   .ic13-section-compact .ic13-section-head {
     margin-bottom: var(--ic13-space-6);
   }
-  .ic13-section-title {
+  .ic13-page .ic13-section-title {
     margin: 0 0 var(--ic13-space-3);
     font-size: var(--ic13-text-2xl);
     font-weight: 600;
@@ -546,7 +578,7 @@
     letter-spacing: -0.035em;
     color: var(--ic13-fg-1);
   }
-  .ic13-section-dark .ic13-section-title { color: #ffffff; }
+  .ic13-page .ic13-section-dark .ic13-section-title { color: #ffffff; }
   .ic13-section-lead {
     margin: 0;
     font-size: var(--ic13-text-md);
@@ -570,7 +602,7 @@
     gap: var(--ic13-space-4);
     min-width: 0;
   }
-  .ic13-reviews-head-main .ic13-section-title { margin: 0; }
+  .ic13-page .ic13-reviews-head-main .ic13-section-title { margin: 0; }
   .ic13-reviews-g-badge {
     width: 40px;
     height: 40px;
@@ -740,53 +772,13 @@
     background: var(--ic13-bg-3);
     border-bottom: 1px solid var(--ic13-line);
   }
-  .ic13-wizard-intro-strip {
-    padding: var(--ic13-space-10) 0 var(--ic13-space-4);
-    background: var(--ic13-bg-3);
+  .ic13-quote-anchor,
+  .ic13-quote-anchor:empty {
+    display: block;
+    height: 0;
+    margin: 0;
+    padding: 0;
   }
-  .ic13-wizard-outro-strip {
-    padding: var(--ic13-space-4) 0 var(--ic13-space-8);
-    background: var(--ic13-bg-3);
-    border-bottom: 1px solid var(--ic13-line);
-  }
-  .ic13-wizard-intro-line {
-    margin: 0 0 var(--ic13-space-5);
-    font-size: var(--ic13-text-sm);
-    color: var(--ic13-fg-2);
-    text-align: center;
-    line-height: 1.5;
-  }
-  .ic13-wizard-intro-strip .ic13-wizard-intro-line { margin: 0; }
-  .ic13-wizard-model-help {
-    display: inline-block;
-    margin-left: var(--ic13-space-2);
-    color: var(--ic13-accent);
-    font-weight: 500;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-  .ic13-wizard-model-help:hover { color: var(--ic13-accent-hover); }
-  .ic13-wizard-scroll-cue {
-    margin: var(--ic13-space-5) 0 0;
-    padding-top: var(--ic13-space-4);
-    border-top: 1px solid var(--ic13-line);
-    font-size: var(--ic13-text-sm);
-    color: var(--ic13-fg-3);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--ic13-space-2);
-    text-align: center;
-    flex-wrap: wrap;
-  }
-  .ic13-wizard-outro-strip .ic13-wizard-scroll-cue { margin: 0; }
-  .ic13-wizard-scroll-cue a {
-    color: var(--ic13-accent);
-    font-weight: 500;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-  .ic13-wizard-scroll-cue a:hover { color: var(--ic13-accent-hover); }
   .shopify-section:has(.qw-section) {
     background: var(--ic13-bg-3);
     border-bottom: 0;
@@ -795,11 +787,31 @@
 
   /* 5. PROCESS TIMELINE RAIL (#ffffff, compact) */
   .ic13-timeline-head {
-    max-width: 780px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--ic13-space-3) var(--ic13-space-6);
+    flex-wrap: wrap;
     margin-bottom: var(--ic13-space-6);
   }
-  .ic13-timeline-head h2 {
+  .ic13-express-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ic13-space-2);
+    padding: var(--ic13-space-2) var(--ic13-space-4);
+    border-radius: var(--ic13-r-pill);
+    background: var(--ic13-accent-soft);
+    border: 1px solid var(--ic13-accent-line);
+    color: var(--ic13-accent);
+    font-size: var(--ic13-text-xs);
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .ic13-page .ic13-timeline-head h2 {
     margin: 0;
+    max-width: 720px;
     font-size: var(--ic13-text-2xl);
     font-weight: 600;
     line-height: 1.2;
@@ -901,10 +913,11 @@
     box-shadow: 0 0 0 3px var(--ic13-accent-soft);
   }
   .ic13-timeline-mobile-badge { display: none; }
-  .ic13-timeline-step-title {
+  .ic13-page .ic13-timeline-step-title {
     margin: 0;
     font-size: var(--ic13-text-md);
     font-weight: 600;
+    letter-spacing: -0.015em;
     color: var(--ic13-fg-1);
     line-height: 1.3;
   }
@@ -933,9 +946,11 @@
   }
   .ic13-specialty-row:nth-child(even) .ic13-specialty-media { order: 2; }
   .ic13-specialty-media {
+    align-self: stretch;
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     gap: var(--ic13-space-3);
     min-width: 0;
     background: var(--ic13-bg-2);
@@ -960,7 +975,7 @@
     margin-top: 0;
   }
   .ic13-specialty-copy { min-width: 0; }
-  .ic13-specialty-copy h3 {
+  .ic13-page .ic13-specialty-copy h3 {
     margin: 0 0 var(--ic13-space-3);
     font-size: var(--ic13-text-xl);
     font-weight: 600;
@@ -1135,7 +1150,7 @@
     box-shadow: var(--ic13-shadow-card);
     min-width: 0;
   }
-  .ic13-workshop-card h3 {
+  .ic13-page .ic13-workshop-card h3 {
     margin: var(--ic13-space-1) 0 0;
     font-size: var(--ic13-text-xl);
     font-weight: 600;
@@ -1173,7 +1188,7 @@
     border-color: var(--ic13-line-strong);
     box-shadow: inset 0 1px 0 #ffffff;
   }
-  .ic13-warranty-stamp {
+  .ic13-page .ic13-warranty-stamp {
     margin: var(--ic13-space-1) 0 0;
     font-size: var(--ic13-text-2xl);
     font-weight: 600;
@@ -1268,7 +1283,7 @@
     font-weight: 600;
   }
   .ic13-identify-plate-line.muted { color: #52525b; }
-  .ic13-identify-text h2 {
+  .ic13-page .ic13-identify-text h2 {
     font-size: var(--ic13-text-2xl);
     font-weight: 600;
     line-height: 1.2;
@@ -1354,7 +1369,7 @@
     align-items: start;
   }
   .ic13-models-group { min-width: 0; }
-  .ic13-models-group h3 {
+  .ic13-page .ic13-models-group h3 {
     margin: 0 0 var(--ic13-space-2);
     font-size: var(--ic13-text-lg);
     font-weight: 600;
@@ -1396,6 +1411,14 @@
     border-top: 1px solid var(--ic13-line);
   }
   .ic13-faq-item { border-bottom: 1px solid var(--ic13-line); }
+  .ic13-page .ic13-faq-q {
+    margin: 0;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    letter-spacing: 0;
+  }
+  .ic13-faq-answer p { margin: 0; }
   .ic13-faq-btn {
     width: 100%;
     background: transparent;
@@ -1436,7 +1459,7 @@
     flex-wrap: wrap;
     margin-bottom: var(--ic13-space-4);
   }
-  .ic13-related-strip-head h2 {
+  .ic13-page .ic13-related-strip-head h2 {
     margin: 0;
     font-size: var(--ic13-text-lg);
     font-weight: 600;
@@ -1448,7 +1471,7 @@
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--ic13-space-3);
   }
   .ic13-related-links-row a {
@@ -1486,7 +1509,7 @@
     gap: var(--ic13-space-6);
     flex-wrap: wrap;
   }
-  .ic13-closing-cta-top h2 {
+  .ic13-page .ic13-closing-cta-top h2 {
     margin: 0;
     font-size: var(--ic13-text-xl);
     font-weight: 600;
@@ -1604,8 +1627,8 @@
     }
 
     .ic13-hero-copy { order: 1; }
-    .ic13-hero-grid > .ic13-stamp-strip { order: 2; margin-top: var(--ic13-space-4); }
-    .ic13-hero-grid > .ic13-diagram-stage { order: 3; margin-top: var(--ic13-space-4); }
+    .ic13-hero-grid > .ic13-stamp-strip { order: 2; margin-top: var(--ic13-space-6); }
+    .ic13-hero-grid > .ic13-diagram-stage { order: 3; margin-top: var(--ic13-space-5); }
 
     .ic13-diagram-frame img {
       width: 100%;
@@ -1695,10 +1718,10 @@
   @media (max-width: 600px) {
     :root { --ic13-header-h: 52px; }
     .ic13-container { padding: 0 var(--ic13-space-4); }
-    .ic13-hero-band { padding: var(--ic13-space-4) 0 var(--ic13-space-6); }
-    .ic13-breadcrumb { margin-bottom: var(--ic13-space-2); font-size: var(--ic13-text-xs); }
-    .ic13-hero-title { font-size: var(--ic13-text-2xl); margin-bottom: var(--ic13-space-2); }
-    .ic13-hero-lead { font-size: var(--ic13-text-md); margin-bottom: var(--ic13-space-4); line-height: 1.45; }
+    .ic13-hero-band { padding: var(--ic13-space-6) 0 var(--ic13-space-6); }
+    .ic13-breadcrumb { margin-bottom: var(--ic13-space-4); font-size: var(--ic13-text-xs); }
+    .ic13-page .ic13-hero-title { font-size: var(--ic13-text-2xl); line-height: 1.15; margin-bottom: var(--ic13-space-4); }
+    .ic13-hero-lead { font-size: var(--ic13-text-md); margin-bottom: var(--ic13-space-6); line-height: 1.55; }
     .ic13-hero-actions { width: 100%; gap: var(--ic13-space-2); }
     .ic13-hero-actions .ic13-btn-dark,
     .ic13-hero-actions .ic13-btn-ghost {
@@ -1719,8 +1742,10 @@
 
     .ic13-section { padding: var(--ic13-space-8) 0; }
     .ic13-section-compact { padding: var(--ic13-space-6) 0; }
-    .ic13-section-head { margin-bottom: var(--ic13-space-4); }
-    .ic13-section-title { font-size: var(--ic13-text-xl); }
+    .ic13-section-head,
+    .ic13-section-compact .ic13-section-head,
+    .ic13-timeline-head { margin-bottom: var(--ic13-space-6); }
+    .ic13-page .ic13-section-title { font-size: var(--ic13-text-xl); }
 
     .ic13-reviews-head { margin-bottom: var(--ic13-space-4); align-items: flex-start; }
     .ic13-reviews-g-badge { width: 32px; height: 32px; }
@@ -1731,11 +1756,7 @@
     .ic13-service-price { font-size: var(--ic13-text-md); }
     .ic13-service-desc { display: none; }
 
-    .ic13-wizard-intro-line { text-align: left; }
-    .ic13-wizard-model-help { display: block; margin-left: 0; margin-top: var(--ic13-space-1); }
     .ic13-wizard-band { padding: var(--ic13-space-8) 0 var(--ic13-space-6); }
-    .ic13-wizard-intro-strip { padding: var(--ic13-space-8) 0 var(--ic13-space-3); }
-    .ic13-wizard-outro-strip { padding: var(--ic13-space-3) 0 var(--ic13-space-6); }
 
     /* Parallel 3-column comparison table on 390px mobile */
     .ic13-compare-table,
@@ -1754,13 +1775,13 @@
     .ic13-cmp-th-name { font-size: 12px; line-height: 1.25; }
     .ic13-cmp-name-full { display: none; }
     .ic13-cmp-name-short { display: inline; }
-    .ic13-cmp-row-label {
+    .ic13-page .ic13-compare-table .ic13-cmp-row-label {
       grid-column: 1 / -1;
       width: 100%;
       padding: 7px 10px;
       border-right: 0;
       border-bottom: 1px solid var(--ic13-line);
-      font-family: var(--ic13-font-mono);
+      font-family: var(--ic13-font-mono) !important;
       font-size: 11px;
       font-weight: 500;
       color: var(--ic13-fg-2);
@@ -1769,20 +1790,20 @@
     .ic13-compare-table tbody tr:last-child th.ic13-cmp-row-label { border-bottom: 1px solid var(--ic13-line); }
     .ic13-cmp-td { width: auto; min-width: 0; padding: 10px 7px; overflow-wrap: break-word; }
     .ic13-cmp-parts-mark { display: none; }
-    .ic13-cmp-val-row { display: block; margin-bottom: 3px; }
-    .ic13-cmp-val { font-size: 12px; line-height: 1.25; }
+    .ic13-cmp-val-row { display: block; margin-bottom: 3px; line-height: 1.25; }
+    .ic13-cmp-val { display: block; font-size: 12px; line-height: 1.25; }
     .ic13-cmp-sub { font-size: 11px; line-height: 1.38; }
 
     .ic13-workshop-grid { gap: var(--ic13-space-4); }
     .ic13-warranty-plate,
     .ic13-workshop-card { padding: var(--ic13-space-4); }
-    .ic13-workshop-card h3 { font-size: var(--ic13-text-lg); }
-    .ic13-warranty-stamp { font-size: var(--ic13-text-xl); }
+    .ic13-page .ic13-workshop-card h3 { font-size: var(--ic13-text-lg); }
+    .ic13-page .ic13-warranty-stamp { font-size: var(--ic13-text-xl); }
 
     .ic13-identify-card { padding: var(--ic13-space-4); margin-bottom: var(--ic13-space-8); }
     .ic13-identify-grid { gap: var(--ic13-space-5); }
     .ic13-identify-visual { padding: var(--ic13-space-4); }
-    .ic13-identify-text h2 { font-size: var(--ic13-text-xl); }
+    .ic13-page .ic13-identify-text h2 { font-size: var(--ic13-text-xl); }
     .ic13-identify-form { flex-direction: column; }
     .ic13-identify-form .ic13-btn-dark { width: 100%; min-height: 48px; }
 
@@ -1838,10 +1859,16 @@
       <div class="ic13-hero-grid">
         <div class="ic13-hero-copy">
           <h1 class="ic13-hero-title">{{ section.settings.hero_h1 | default: 'MacBook Repair London' }}</h1>
-          <p class="ic13-hero-lead">{{ section.settings.hero_lead | default: 'Cracked screen, liquid damage, battery fault, or dead logic board? Our Fitzrovia technicians repair every MacBook in-house with genuine Apple parts, 2 working days turnaround, and a 2-year warranty.' }}</p>
+          {%- liquid
+            assign nw_text = section.settings.hero_lead | default: 'Cracked screen, liquid damage, or a MacBook that will not turn on? Our Fitzrovia specialists repair every MacBook in-house with Original Apple parts, component-level logic board work, and a 2-year warranty.' | escape
+            for i in (0..nw_last)
+              assign nw_text = nw_text | replace: nw_from[i], nw_to[i]
+            endfor
+          -%}
+          <p class="ic13-hero-lead">{{ nw_text }}</p>
           <div class="ic13-hero-actions" id="hero-actions">
-            <a class="ic13-btn-dark ic13-hero-primary-cta" href="#quote-section">{{ cta_label }}</a>
-            <a class="ic13-btn-ghost" href="#process-strip">{{ cta_secondary_label }}</a>
+            <a class="ic13-btn-dark ic13-hero-primary-cta" href="#quote-section">{{ cta_label | escape }}</a>
+            <a class="ic13-btn-ghost" href="#services">{{ cta_secondary_label | escape }}</a>
           </div>
         </div>
 
@@ -1865,7 +1892,12 @@
           </div>
           <p class="ic13-diagram-caption">
             <span class="ic13-caption-swatch" aria-hidden="true"></span>
-            <span>{{ section.settings.hero_diagram_caption | default: 'London courier in selected Zones 1 to 3 postcodes (£200+ orders and all £49 diagnostics), free tracked UK mail-in, or booked drop-off at 12 Margaret Street.' }}</span>
+            <span>{%- liquid
+                assign nw_text = section.settings.hero_diagram_caption | default: 'London courier in selected Zones 1 to 3 postcodes (£200+ orders and all £49 diagnostics), free tracked UK mail-in, or booked drop-off at 12 Margaret Street, Fitzrovia.' | escape
+                for i in (0..nw_last)
+                  assign nw_text = nw_text | replace: nw_from[i], nw_to[i]
+                endfor
+              -%}{{ nw_text }}</span>
           </p>
         </div>
 
@@ -1885,21 +1917,21 @@
             </a>
           </li>
           <li class="ic13-stamp-cell">
-            <a class="ic13-stamp-link" href="#services-pricing">
-              <span class="ic13-stamp-figure">{{ section.settings.stamp2_figure | default: 'from £49' }}</span>
-              <span class="ic13-stamp-label">{{ section.settings.stamp2_label | default: 'diagnostic / £299 screen' }}</span>
+            <a class="ic13-stamp-link" href="#workshop">
+              <span class="ic13-stamp-figure">{{ section.settings.stamp2_figure | default: 'Fitzrovia bench' }}</span>
+              <span class="ic13-stamp-label">{{ section.settings.stamp2_label | default: '12 Margaret Street, W1W' }}</span>
             </a>
           </li>
           <li class="ic13-stamp-cell">
-            <a class="ic13-stamp-link" href="#process-strip">
-              <span class="ic13-stamp-figure">{{ section.settings.stamp3_figure | default: '2 working days' }}</span>
-              <span class="ic13-stamp-label">{{ section.settings.stamp3_label | default: 'turnaround & written quotes' }}</span>
+            <a class="ic13-stamp-link" href="#data-recovery">
+              <span class="ic13-stamp-figure">{{ section.settings.stamp3_figure | default: 'Data prioritised' }}</span>
+              <span class="ic13-stamp-label">{{ section.settings.stamp3_label | default: 'Original SSD kept, no routine wipe' }}</span>
             </a>
           </li>
           <li class="ic13-stamp-cell">
             <a class="ic13-stamp-link" href="#warranty">
               <span class="ic13-stamp-figure">{{ section.settings.stamp4_figure | default: '2-year warranty' }}</span>
-              <span class="ic13-stamp-label">{{ section.settings.stamp4_label | default: 'parts and workmanship' }}</span>
+              <span class="ic13-stamp-label">{{ section.settings.stamp4_label | default: 'On parts and workmanship' }}</span>
             </a>
           </li>
         </ul>
@@ -1935,12 +1967,17 @@
   </section>
 
   <!-- BAND 3: REPAIR SERVICES & STARTING PRICES PLATE (#ffffff, compact) -->
-  <section class="ic13-section ic13-section-compact" id="services-pricing">
+  <section class="ic13-section ic13-section-compact" id="services">
     <div class="ic13-container">
       <div class="ic13-section-head">
         <h2 class="ic13-section-title">{{ section.settings.services_heading | default: 'MacBook repair services & starting prices' }}</h2>
         {%- if section.settings.services_lead != blank -%}
-          <p class="ic13-section-lead">{{ section.settings.services_lead }}</p>
+          <p class="ic13-section-lead">{%- liquid
+            assign nw_text = section.settings.services_lead | escape
+            for i in (0..nw_last)
+              assign nw_text = nw_text | replace: nw_from[i], nw_to[i]
+            endfor
+          -%}{{ nw_text }}</p>
         {%- endif -%}
       </div>
 
@@ -1967,7 +2004,12 @@
       {%- endif -%}
 
       <div class="ic13-services-foot">
-        <p>{{ section.settings.services_note | default: 'Fixed upfront prices with genuine Apple parts and a 2-year warranty. Free London courier in selected Zones 1 to 3 postcodes on orders £200+ and all £49 diagnostics.' }}</p>
+        <p>{%- liquid
+          assign nw_text = section.settings.services_note | default: 'Fixed upfront prices with Original Apple parts and a 2-year warranty. Free London courier in selected Zones 1 to 3 postcodes on orders £200+ and all £49 diagnostics.' | escape
+          for i in (0..nw_last)
+            assign nw_text = nw_text | replace: nw_from[i], nw_to[i]
+          endfor
+        -%}{{ nw_text }}</p>
         <div class="ic13-services-foot-links">
           <a class="ic13-text-link" href="/collections/macbook-repair-prices">View all MacBook repair prices</a>
           <a class="ic13-text-link" href="/pages/macbook-repairs">All MacBook repairs</a>
@@ -1977,32 +2019,13 @@
   </section>
 
   {%- if in_preview_wrapper != true -%}
-  <!-- Shopify OS 2.0 seamless top strip for Band 4 (#f4f4f5) -->
-  <div class="ic13-wizard-intro-strip" id="quote-section">
-    <div class="ic13-container">
-      <p class="ic13-wizard-intro-line">
-        <span>{{ section.settings.wizard_intro | default: 'Select your MacBook and fault below for an instant fixed price or £49 diagnostic booking.' }}</span>
-        <a class="ic13-wizard-model-help" href="#identify">{{ section.settings.model_help_label | default: 'Not sure of your model number? Find it in 5 seconds' }}</a>
-      </p>
-    </div>
-  </div>
+  <!-- BAND 4 anchor: the untouched quote-wizard section follows on #f4f4f5 -->
+  <div id="quote-section" class="ic13-quote-anchor" aria-hidden="true"></div>
   {%- endif -%}
 
   {%- endif -%}
 
   {%- if render_part == 'all' or render_part == 'bottom' -%}
-
-  {%- if in_preview_wrapper != true -%}
-  <!-- Shopify OS 2.0 seamless bottom scroll-cue strip for Band 4 (#f4f4f5) -->
-  <div class="ic13-wizard-outro-strip">
-    <div class="ic13-container">
-      <p class="ic13-wizard-scroll-cue">
-        <span>{{ section.settings.wizard_scroll_cue | default: 'Want more detail before booking? Keep scrolling for our 2-working-day process, specialist bench repairs, Apple comparison, model prices, and FAQs.' }}</span>
-        <a href="#process-strip">Scroll down</a>
-      </p>
-    </div>
-  </div>
-  {%- endif -%}
 
   <!-- BAND 5: PROCESS TIMELINE (#ffffff, compact) -->
   {%- assign rail_blocks = section.blocks | where: 'type', 'rail_step' -%}
@@ -2011,6 +2034,11 @@
     <div class="ic13-container">
       <div class="ic13-timeline-head">
         <h2>{{ section.settings.rail_heading | default: 'Collected from your door, repaired in Fitzrovia in 2 working days, returned insured.' }}</h2>
+        {%- assign express_badge = section.settings.rail_express_badge | default: 'Express turnarounds available' -%}
+        <span class="ic13-express-pill">
+          <span class="ic13-diagram-pill-dot" aria-hidden="true"></span>
+          <span>{{ express_badge | escape }}</span>
+        </span>
       </div>
       <div class="ic13-timeline-rail-wrap">
         <div class="ic13-timeline-bracket-grid" aria-hidden="true">
@@ -2034,8 +2062,14 @@
               {%- if step_index == 2 -%}
                 <span class="ic13-timeline-mobile-badge">2 working days at our Fitzrovia bench</span>
               {%- endif -%}
-              <p class="ic13-timeline-step-title">{{ step_index }}. {{ block.settings.title }}</p>
-              <p>{{ block.settings.line }}</p>
+              <h3 class="ic13-timeline-step-title">{{ step_index }}. {{ block.settings.title | escape }}</h3>
+              {%- liquid
+                assign nw_text = block.settings.line | escape
+                for i in (0..nw_last)
+                  assign nw_text = nw_text | replace: nw_from[i], nw_to[i]
+                endfor
+              -%}
+              <p>{{ nw_text }}</p>
             </li>
           {%- endfor -%}
         </ol>
@@ -2049,7 +2083,12 @@
     <div class="ic13-container">
       <div class="ic13-section-head">
         <h2 class="ic13-section-title">{{ section.settings.specialties_heading | default: 'What we repair in Fitzrovia' }}</h2>
-        <p class="ic13-section-lead">{{ section.settings.specialties_lead | default: 'From cracked Retina displays to micro-soldered logic board recovery, every repair is completed in-house at our central London bench.' }}</p>
+        <p class="ic13-section-lead">{%- liquid
+          assign nw_text = section.settings.specialties_lead | default: 'From cracked Retina displays to micro-soldered logic board recovery, every repair is completed in-house at our workshop in Fitzrovia.' | escape
+          for i in (0..nw_last)
+            assign nw_text = nw_text | replace: nw_from[i], nw_to[i]
+          endfor
+        -%}{{ nw_text }}</p>
       </div>
 
       <div class="ic13-specialty-list">
@@ -2070,7 +2109,7 @@
               <li>Inspect both sides of the logic board under a stereo microscope and thermal camera.</li>
               <li>Email a clear fault report and written fixed quote in 2 working days.</li>
               <li>Clean corrosion and replace every failed component on your original board.</li>
-              <li>Load test the board and run full post-repair QC across the whole MacBook.</li>
+              <li>Load test the board and run full <span class="ic13-nowrap">post-repair</span> QC across the whole MacBook.</li>
             </ol>
             <p class="ic13-specialty-meta"><strong>£49 bench diagnostic</strong> with a written fixed quote in 2 working days, credited in full if you go ahead. <strong>Board repairs from £249.</strong></p>
             <div class="ic13-specialty-links">
@@ -2096,7 +2135,7 @@
             <p>We stabilise the logic board to restore boot or extract your data securely to an external drive or iCloud backup. Severe liquid corrosion can still affect storage chips directly, and we always confirm that in your written diagnostic report.</p>
             <div class="ic13-specialty-links">
               <a class="ic13-text-link" href="#quote-section">Book a £49 diagnostic</a>
-              <a class="ic13-text-link" href="/pages/advanced-diagnostic">Advanced diagnostics</a>
+              <a class="ic13-text-link" href="/collections/macbook-diagnostic-prices">MacBook diagnostic prices</a>
             </div>
           </div>
         </article>
@@ -2109,7 +2148,7 @@
               width="590"
               height="760"
               decoding="async"
-              alt="Exploded isometric diagram of a MacBook display assembly showing genuine Apple polarizer and LCD panel highlighted in blue above the backlight, flex cable, lid shell, and hinges"
+              alt="Exploded isometric diagram of a MacBook display assembly showing the Original Apple polarizer and LCD panel highlighted in blue above the backlight, flex cable, lid shell, and hinges"
             >
             <p class="ic13-diagram-caption">
               <span class="ic13-caption-swatch" aria-hidden="true"></span>
@@ -2117,23 +2156,23 @@
             </p>
           </div>
           <div class="ic13-specialty-copy">
-            <h3>Genuine Apple screen repairs</h3>
-            <p>Cracked glass, black display, vertical lines, or Flexgate backlight failure? We fit genuine Apple display panels and calibrate them in-house.</p>
+            <h3>Original Apple screen repairs</h3>
+            <p>Cracked glass, black display, vertical lines, or Flexgate backlight failure? We fit Original Apple display panels and calibrate them <span class="ic13-nowrap">in-house</span>.</p>
             <ol class="ic13-process-list">
               <li>Pre-repair functional check before disassembly begins.</li>
-              <li>Genuine Apple display panel tested and calibrated so colour accuracy and True Tone carry over.</li>
+              <li>Original Apple display panel tested and calibrated so colour accuracy and True Tone carry over.</li>
               <li>Post-repair functional testing and final QC check across every sensor.</li>
-              <li>Completed in 2 working days once at our workshop, backed by our 2-year warranty.</li>
+              <li>Completed in 2 working days once at our workshop, backed by our <span class="ic13-nowrap">2-year</span> warranty.</li>
             </ol>
             <p class="ic13-specialty-meta"><strong>Screens from £299.</strong> Check your exact model price in the quote tool above.</p>
             <div class="ic13-specialty-links">
-              <a class="ic13-text-link" href="/collections/macbook-screen-repair-prices">View screen repair pricing</a>
+              <a class="ic13-text-link" href="/collections/macbook-screen-repair-prices">MacBook screen repair prices</a>
             </div>
           </div>
         </article>
       </div>
 
-      <p class="ic13-specialty-note">We also repair MacBook <a class="ic13-text-link" href="/collections/macbook-battery-repair-prices">batteries</a>, <a class="ic13-text-link" href="/collections/macbook-keyboard-repair-prices">keyboards and trackpads</a>, and <a class="ic13-text-link" href="/collections/macbook-charging-port-repair-prices">USB-C charging ports</a> in-house, covered by the same 2-year warranty.</p>
+      <p class="ic13-specialty-note">We also repair MacBook <a class="ic13-text-link" href="/collections/macbook-battery-repair-prices">batteries</a>, <a class="ic13-text-link" href="/collections/macbook-keyboard-repair-prices">keyboards</a>, <a class="ic13-text-link" href="/collections/macbook-trackpad-repair-prices">trackpads</a>, and <a class="ic13-text-link" href="/collections/macbook-charging-port-repair-prices"><span class="ic13-nowrap">USB-C</span> charging ports</a> <span class="ic13-nowrap">in-house</span>, covered by the same <span class="ic13-nowrap">2-year</span> warranty.</p>
     </div>
   </section>
 
@@ -2145,7 +2184,12 @@
       <div class="ic13-section-head">
         <h2 class="ic13-section-title">{{ section.settings.compare_heading | default: 'How we compare in London' }}</h2>
         {%- if section.settings.compare_lead != blank -%}
-          <p class="ic13-section-lead">{{ section.settings.compare_lead }}</p>
+          <p class="ic13-section-lead">{%- liquid
+            assign nw_text = section.settings.compare_lead | escape
+            for i in (0..nw_last)
+              assign nw_text = nw_text | replace: nw_from[i], nw_to[i]
+            endfor
+          -%}{{ nw_text }}</p>
         {%- endif -%}
       </div>
       <div class="ic13-compare-card">
@@ -2179,9 +2223,19 @@
                   <span class="ic13-cmp-parts-mark is-win" aria-hidden="true">
                     <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.5l2.5 2.5 4.5-5"/></svg>
                   </span>
-                  <span class="ic13-cmp-val">{{ block.settings.icorrect_val }}</span>
+                  <span class="ic13-cmp-val">{%- liquid
+                  assign nw_text = block.settings.icorrect_val | escape
+                  for i in (0..nw_last)
+                    assign nw_text = nw_text | replace: nw_from[i], nw_to[i]
+                  endfor
+                -%}{{ nw_text }}</span>
                 </div>
-                <span class="ic13-cmp-sub">{{ block.settings.icorrect_sub }}</span>
+                <span class="ic13-cmp-sub">{%- liquid
+                  assign nw_text = block.settings.icorrect_sub | escape
+                  for i in (0..nw_last)
+                    assign nw_text = nw_text | replace: nw_from[i], nw_to[i]
+                  endfor
+                -%}{{ nw_text }}</span>
               </td>
               <td class="ic13-cmp-td">
                 {%- assign a_mark = block.settings.apple_mark | default: 'fair' -%}
@@ -2193,9 +2247,19 @@
                       <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2.5 6h7"/></svg>
                     {%- endif -%}
                   </span>
-                  <span class="ic13-cmp-val">{{ block.settings.apple_val }}</span>
+                  <span class="ic13-cmp-val">{%- liquid
+                  assign nw_text = block.settings.apple_val | escape
+                  for i in (0..nw_last)
+                    assign nw_text = nw_text | replace: nw_from[i], nw_to[i]
+                  endfor
+                -%}{{ nw_text }}</span>
                 </div>
-                <span class="ic13-cmp-sub">{{ block.settings.apple_sub }}</span>
+                <span class="ic13-cmp-sub">{%- liquid
+                  assign nw_text = block.settings.apple_sub | escape
+                  for i in (0..nw_last)
+                    assign nw_text = nw_text | replace: nw_from[i], nw_to[i]
+                  endfor
+                -%}{{ nw_text }}</span>
               </td>
               <td class="ic13-cmp-td">
                 {%- assign g_mark = block.settings.general_mark | default: 'fair' -%}
@@ -2207,9 +2271,19 @@
                       <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2.5 6h7"/></svg>
                     {%- endif -%}
                   </span>
-                  <span class="ic13-cmp-val">{{ block.settings.general_val }}</span>
+                  <span class="ic13-cmp-val">{%- liquid
+                  assign nw_text = block.settings.general_val | escape
+                  for i in (0..nw_last)
+                    assign nw_text = nw_text | replace: nw_from[i], nw_to[i]
+                  endfor
+                -%}{{ nw_text }}</span>
                 </div>
-                <span class="ic13-cmp-sub">{{ block.settings.general_sub }}</span>
+                <span class="ic13-cmp-sub">{%- liquid
+                  assign nw_text = block.settings.general_sub | escape
+                  for i in (0..nw_last)
+                    assign nw_text = nw_text | replace: nw_from[i], nw_to[i]
+                  endfor
+                -%}{{ nw_text }}</span>
               </td>
             </tr>
             {%- endfor -%}
@@ -2230,7 +2304,7 @@
             <h3>12 Margaret Street, Audley House, London W1W 8JQ</h3>
           </div>
           <p class="ic13-workshop-card-note">
-            Every MacBook repair and diagnostic is completed in-house by our Fitzrovia engineers, never outsourced. Choose free London courier collection in selected Zones 1 to 3 postcodes (on orders £200+ and all £49 diagnostics), a free tracked UK mail-in pack, or a booked workshop drop-off.
+            Every MacBook repair and diagnostic is completed <span class="ic13-nowrap">in-house</span> by our Fitzrovia engineers, never outsourced. Choose free London courier collection in selected Zones 1 to 3 postcodes (on orders £200+ and all £49 diagnostics), a free tracked UK mail-in pack, or a booked workshop drop-off.
           </p>
           <div class="ic13-hours-grid">
             <strong>Mon to Fri</strong><span>9am to 6pm</span>
@@ -2255,11 +2329,11 @@
               <ul class="ic13-warranty-list">
                 <li>
                   <span class="ic13-check-mark" aria-hidden="true"></span>
-                  <span>Genuine Apple parts, repaired circuits, and replaced components</span>
+                  <span>Original Apple parts, repaired circuits, and replaced components</span>
                 </li>
                 <li>
                   <span class="ic13-check-mark" aria-hidden="true"></span>
-                  <span>Our Fitzrovia bench workmanship, with no excess on re-work</span>
+                  <span>Our Fitzrovia bench workmanship, with no excess on <span class="ic13-nowrap">re-work</span></span>
                 </li>
               </ul>
             </div>
@@ -2507,29 +2581,54 @@
           {%- assign is_open = false -%}
           {%- if forloop.first -%}{%- assign is_open = true -%}{%- endif -%}
           <div class="ic13-faq-item{% if is_open %} is-open{% endif %}" {{ block.shopify_attributes }}>
-            <button
-              type="button"
-              class="ic13-faq-btn"
-              aria-expanded="{% if is_open %}true{% else %}false{% endif %}"
-              aria-controls="ic13-faq-panel-{{ section.id }}-{{ forloop.index }}"
-              id="ic13-faq-btn-{{ section.id }}-{{ forloop.index }}"
-            >
-              <span>{{ block.settings.question }}</span>
-              <span class="ic13-chev ic13-faq-icon" aria-hidden="true"></span>
-            </button>
+            <h3 class="ic13-faq-q">
+              <button
+                type="button"
+                class="ic13-faq-btn"
+                aria-expanded="{% if is_open %}true{% else %}false{% endif %}"
+                aria-controls="ic13-faq-panel-{{ section.id }}-{{ forloop.index }}"
+                id="ic13-faq-btn-{{ section.id }}-{{ forloop.index }}"
+              >
+                <span>{{ block.settings.question | escape }}</span>
+                <span class="ic13-chev ic13-faq-icon" aria-hidden="true"></span>
+              </button>
+            </h3>
             <div
               class="ic13-faq-answer"
               id="ic13-faq-panel-{{ section.id }}-{{ forloop.index }}"
               role="region"
               aria-labelledby="ic13-faq-btn-{{ section.id }}-{{ forloop.index }}"
             >
-              {{ block.settings.answer }}
+              <p>{%- liquid
+                assign nw_text = block.settings.answer | escape
+                for i in (0..nw_last)
+                  assign nw_text = nw_text | replace: nw_from[i], nw_to[i]
+                endfor
+              -%}{{ nw_text }}</p>
             </div>
           </div>
         {%- endfor -%}
       </div>
     </div>
   </section>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {%- for block in faq_blocks -%}
+      {
+        "@type": "Question",
+        "name": {{ block.settings.question | strip | json }},
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": {{ block.settings.answer | strip_html | strip | json }}
+        }
+      }{% unless forloop.last %},{% endunless %}
+      {%- endfor -%}
+    ]
+  }
+  </script>
   {%- endif -%}
 
   <!-- BAND 11: RELATED MACBOOK REPAIRS (#ffffff, compact) -->
@@ -2540,13 +2639,12 @@
       <nav aria-label="Related MacBook repairs">
         <div class="ic13-related-strip-head">
           <h2>Related MacBook repairs</h2>
-          <a class="ic13-text-link" href="/pages/macbook-repairs">View all MacBook repairs</a>
         </div>
         <ul class="ic13-related-links-row">
           {%- for block in related_blocks -%}
           <li {{ block.shopify_attributes }}>
             <a href="{{ block.settings.url }}">
-              <span>{{ block.settings.label }}</span>
+              <span>{{ block.settings.label | escape }}</span>
               <span class="ic13-chev-right" aria-hidden="true"></span>
             </a>
           </li>
@@ -2563,7 +2661,7 @@
       <div class="ic13-closing-cta-band">
         <div class="ic13-closing-cta-top">
           <h2>{{ section.settings.closing_heading | default: 'Get your fixed MacBook repair price' }}</h2>
-          <a class="ic13-btn-white" href="#quote-section">{{ cta_label }}</a>
+          <a class="ic13-btn-white" href="#quote-section">{{ cta_label | escape }}</a>
         </div>
         <ul class="ic13-closing-stamps" aria-label="Booking summary">
           <li class="ic13-closing-stamp">
@@ -2576,7 +2674,7 @@
           </li>
           <li class="ic13-closing-stamp">
             <span class="ic13-closing-stamp-val">2-year warranty</span>
-            <span class="ic13-closing-stamp-sub">On genuine Apple parts and Fitzrovia workmanship</span>
+            <span class="ic13-closing-stamp-sub">On Original Apple parts and Fitzrovia workmanship</span>
           </li>
         </ul>
       </div>
@@ -2587,7 +2685,7 @@
   <!-- PREVIEW FOOTER BAR (#0b101b) -->
   <footer class="ic13-site-footer">
     <div class="ic13-container ic13-site-footer-inner">
-      <span>iCorrect &middot; 12 Margaret Street, Audley House, Fitzrovia, London W1W 8JQ &middot; Mon to Fri 9am to 6pm. Sat &amp; Sun closed.</span>
+      <span>iCorrect &middot; Fitzrovia, London W1W &middot; Mon to Fri 9am to 6pm. Sat &amp; Sun Closed.</span>
       <span><a href="tel:+442070998517">020 7099 8517</a> &middot; <a href="/pages/macbook-repairs">MacBook repairs</a></span>
     </div>
   </footer>
@@ -2595,7 +2693,7 @@
 
   <!-- MOBILE-ONLY DOCKED BOTTOM CTA BAR (<= 768px) -->
   <div class="ic13-mobile-sticky-bar" id="ic13-mobile-sticky-bar" aria-hidden="true">
-    <a class="ic13-btn-dark" id="ic13-mobile-sticky-cta" href="#quote-section" tabindex="-1">{{ cta_label }}</a>
+    <a class="ic13-btn-dark" id="ic13-mobile-sticky-cta" href="#quote-section" tabindex="-1">{{ cta_label | escape }}</a>
   </div>
 
   <script>
@@ -2603,22 +2701,25 @@
       if (window.__ic13LondonInit) return;
       window.__ic13LondonInit = true;
 
-      /* Mobile docked CTA bar: visible only <= 768px when past hero and outside wizard, closing CTA, and footer */
+      /* Mobile docked CTA bar: visible only <= 768px when past the hero CTAs and outside
+         #quote-section, the quote wizard (#get-free-quote / .qw-section), closing CTA, and footer */
       var mobileBar = document.getElementById("ic13-mobile-sticky-bar");
       var mobileCta = document.getElementById("ic13-mobile-sticky-cta");
       var heroActions = document.getElementById("hero-actions");
       var quoteSection = document.getElementById("quote-section");
+      var wizardSection = document.getElementById("get-free-quote") || document.querySelector(".qw-section");
       var closingCta = document.getElementById("closing-cta");
       var siteFooter = document.querySelector(".ic13-site-footer, footer");
       var heroInView = true;
       var quoteInView = false;
+      var wizardInView = false;
       var closingInView = false;
       var footerInView = false;
 
       function syncMobileBar() {
         if (!mobileBar || !mobileCta) return;
         var isMobile = window.innerWidth <= 768;
-        var show = isMobile && !heroInView && !quoteInView && !closingInView && !footerInView;
+        var show = isMobile && !heroInView && !quoteInView && !wizardInView && !closingInView && !footerInView;
         mobileBar.classList.toggle("is-visible", show);
         mobileBar.setAttribute("aria-hidden", String(!show));
         if (show) mobileCta.removeAttribute("tabindex");
@@ -2637,6 +2738,12 @@
             quoteInView = entries[entries.length - 1].isIntersecting;
             syncMobileBar();
           }, { rootMargin: "-52px 0px 0px 0px", threshold: 0.01 }).observe(quoteSection);
+        }
+        if (wizardSection) {
+          new IntersectionObserver(function (entries) {
+            wizardInView = entries[entries.length - 1].isIntersecting;
+            syncMobileBar();
+          }, { rootMargin: "-52px 0px 40px 0px", threshold: 0.01 }).observe(wizardSection);
         }
         if (closingCta) {
           new IntersectionObserver(function (entries) {
@@ -2757,27 +2864,25 @@
     { "type": "text", "id": "breadcrumb_label", "label": "Breadcrumb label", "default": "MacBook repair London" },
     { "type": "text", "id": "hero_h1", "label": "Hero H1", "default": "MacBook Repair London" },
     { "type": "textarea", "id": "hero_lead", "label": "Hero lead" },
-    { "type": "text", "id": "cta_primary_label", "label": "Primary CTA label", "default": "Get your price" },
-    { "type": "text", "id": "cta_secondary_label", "label": "Secondary CTA label", "default": "How it works" },
+    { "type": "text", "id": "cta_primary_label", "label": "Primary CTA label", "default": "Book your repair" },
+    { "type": "text", "id": "cta_secondary_label", "label": "Secondary CTA label", "default": "See prices by service" },
     { "type": "text", "id": "diagram_title", "label": "Diagram header title", "default": "Three ways to get your MacBook to us" },
     { "type": "text", "id": "diagram_pill", "label": "Diagram header pill", "default": "Fitzrovia, W1W" },
     { "type": "text", "id": "hero_diagram_asset", "label": "Hero diagram asset filename", "default": "ico-13-london-service-options.svg" },
     { "type": "text", "id": "hero_diagram_alt", "label": "Hero diagram alt text" },
     { "type": "text", "id": "hero_diagram_caption", "label": "Hero diagram caption" },
-    { "type": "text", "id": "stamp2_figure", "label": "Stamp 2 figure", "default": "from £49" },
-    { "type": "text", "id": "stamp2_label", "label": "Stamp 2 label", "default": "diagnostic / £299 screen" },
-    { "type": "text", "id": "stamp3_figure", "label": "Stamp 3 figure", "default": "2 working days" },
-    { "type": "text", "id": "stamp3_label", "label": "Stamp 3 label", "default": "turnaround & written quotes" },
+    { "type": "text", "id": "stamp2_figure", "label": "Stamp 2 figure", "default": "Fitzrovia bench" },
+    { "type": "text", "id": "stamp2_label", "label": "Stamp 2 label", "default": "12 Margaret Street, W1W" },
+    { "type": "text", "id": "stamp3_figure", "label": "Stamp 3 figure", "default": "Data prioritised" },
+    { "type": "text", "id": "stamp3_label", "label": "Stamp 3 label", "default": "Original SSD kept, no routine wipe" },
     { "type": "text", "id": "stamp4_figure", "label": "Stamp 4 figure", "default": "2-year warranty" },
-    { "type": "text", "id": "stamp4_label", "label": "Stamp 4 label", "default": "parts and workmanship" },
+    { "type": "text", "id": "stamp4_label", "label": "Stamp 4 label", "default": "On parts and workmanship" },
     { "type": "text", "id": "trustindex_widget_id", "label": "Trustindex widget ID", "default": "47cc7ef8590e8871fa062160cf7" },
     { "type": "text", "id": "services_heading", "label": "Services heading", "default": "MacBook repair services & starting prices" },
     { "type": "textarea", "id": "services_lead", "label": "Services lead" },
     { "type": "textarea", "id": "services_note", "label": "Services footer note" },
-    { "type": "text", "id": "wizard_intro", "label": "Wizard intro line" },
-    { "type": "text", "id": "model_help_label", "label": "Inline model helper label", "default": "Not sure of your model number? Find it in 5 seconds" },
-    { "type": "text", "id": "wizard_scroll_cue", "label": "Wizard bottom scroll cue" },
     { "type": "text", "id": "rail_heading", "label": "Process rail heading" },
+    { "type": "text", "id": "rail_express_badge", "label": "Express turnaround pill", "default": "Express turnarounds available" },
     { "type": "text", "id": "specialties_heading", "label": "Specialist repairs heading", "default": "What we repair in Fitzrovia" },
     { "type": "textarea", "id": "specialties_lead", "label": "Specialist repairs lead" },
     { "type": "text", "id": "compare_heading", "label": "Comparison heading", "default": "How we compare in London" },

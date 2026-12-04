@@ -305,10 +305,7 @@ async function renderLondonPage(outFile, title, pageHandle, templateFile) {
   const parts = [];
   const topSettings = (tpl.sections.london_top && tpl.sections.london_top.settings) || {};
   const bottomSettings = (tpl.sections.london_bottom && tpl.sections.london_bottom.settings) || {};
-  const wizardIntro = topSettings.wizard_intro || 'Select your MacBook and fault below for an instant fixed price or £49 diagnostic booking.';
-  const modelHelpLabel = topSettings.model_help_label || 'Not sure of your model number? Find it in 5 seconds';
-  const wizardScrollCue = bottomSettings.wizard_scroll_cue || 'Want more detail before booking? Keep scrolling for our 2-working-day process, specialist bench repairs, Apple comparison, model prices, and FAQs.';
-  const ctaLabel = topSettings.cta_primary_label || 'Get your price';
+  const ctaLabel = topSettings.cta_primary_label || bottomSettings.cta_primary_label || 'Book your repair';
 
   for (const key of tpl.order || []) {
     const sec = tpl.sections[key];
@@ -332,13 +329,8 @@ async function renderLondonPage(outFile, title, pageHandle, templateFile) {
         page: { handle: pageHandle, title: 'MacBook Repair London' },
         section: { id: key, settings: { ...baseContext.section.settings, ...(sec.settings || {}) } },
       });
-      parts.push(
-        `<section class="ic13-wizard-band" id="quote-section">` +
-        `<div class="ic13-container"><p class="ic13-wizard-intro-line"><span>${wizardIntro}</span> <a class="ic13-wizard-model-help" href="#identify">${modelHelpLabel}</a></p></div>` +
-        wizardHtml +
-        `<div class="ic13-container"><p class="ic13-wizard-scroll-cue"><span>${wizardScrollCue}</span> <a href="#process-strip">Scroll down</a></p></div>` +
-        `</section>`
-      );
+      /* Bare #quote-section anchor + untouched wizard on #f4f4f5, no helper copy (matches live). */
+      parts.push(`<section class="ic13-wizard-band" id="quote-section">${wizardHtml}</section>`);
     }
   }
 
@@ -358,7 +350,7 @@ async function renderLondonPage(outFile, title, pageHandle, templateFile) {
   <div class="ic13-container icp-header-inner">
     <a class="icp-brand" href="/">iCorrect</a>
     <ul class="icp-nav-links" aria-label="On this page">
-      <li><a href="#services-pricing">Prices</a></li>
+      <li><a href="#services">Prices</a></li>
       <li><a href="#process-strip">How it works</a></li>
       <li><a href="#what-we-repair">What we repair</a></li>
       <li><a href="#compare">Compare</a></li>
