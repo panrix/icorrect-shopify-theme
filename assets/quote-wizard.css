@@ -3091,3 +3091,55 @@ button.qw-dot.qw-prog-s .qw-prog-lbl {
   .qw-series-card .qw-series-name{flex:1 1 100%}
   .qw-series-card .qw-series-count{flex:1}
 }
+
+/* The quote is the last step: no page heading, step count or "Your repair quote". Back joins the breadcrumb row. */
+.qw-crumb-back{display:none}
+body:has(.qw-step.on #qwResCard) :is(.qw-head,.qw-prog,#qw-s4t,#qw-back4){display:none!important}
+body:has(.qw-step.on #qwResCard) .qw-crumb{margin-bottom:12px}
+body:has(.qw-step.on #qwResCard) .qw-crumb-back{display:inline-flex;align-items:center;gap:6px;margin-right:12px;padding:4px 4px 4px 0;border:0;background:none;font:500 13px/1.2 var(--font-sans);color:#171717;cursor:pointer}
+.qw-crumb-back svg{width:14px;height:14px}
+@media (min-width:1024px){
+  /* Compact controls: same order and content, shorter buttons. Desktop only; tablet keeps the roomier layout. */
+  #qwResCard #qwService{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px}
+  #qwResCard #qwService>*{grid-column:1/-1}
+  #qwResCard #qwService>.qw-panel-h{grid-column:1;margin-bottom:12px}
+  #qwResCard #qwService>.qw-loc-sum:not([hidden]){grid-column:2;grid-row:1;margin:0}
+  #qwResCard:not(:has(#qwSlotPanel[hidden])) .qw-delivery-card{min-height:52px;padding:9px 10px!important;gap:2px 8px}
+  #qwResCard .qw-slot-panel{margin-top:14px}
+  #qwResCard .qw-side .qw-slot-panel .qw-section-label{margin-bottom:8px}
+  #qwResCard .qw-date-btn{min-height:46px!important;padding:6px 2px!important;display:block!important;text-align:center}
+  #qwResCard .qw-date-dow{display:block;font-size:10.5px!important;letter-spacing:.04em;text-transform:uppercase}
+  #qwResCard :is(.qw-date-day,.qw-date-mon){display:inline;font:600 14px/1.3 var(--font-sans)!important;letter-spacing:0}
+  #qwResCard .qw-date-btn:not(.active) .qw-date-mon{color:#171717}
+  #qwResCard .qw-date-mon::before{content:"\00a0"}
+  #qwResCard .qw-date-more{min-height:46px!important;height:46px!important}
+  #qwResCard .qw-window-strip{margin-top:8px}
+  #qwResCard .qw-window-strip:not(.qw-window-strip--times) .qw-window-btn{min-height:44px!important;padding:0 12px!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center;gap:6px}
+  #qwResCard .qw-window-strip:not(.qw-window-strip--times) .qw-window-label{font:600 14px/1.2 var(--font-sans)}
+  #qwResCard .qw-window-strip:not(.qw-window-strip--times) .qw-window-detail{margin:0;font:400 14px/1.2 var(--font-sans)}
+  #qwResCard .qw-speed .qw-opt-row{gap:6px}
+  #qwResCard .qw-speed-card{min-height:44px;padding:8px 14px}
+  #qwResCard .qw-speed-card .qw-opt-price{display:flex;flex-direction:row-reverse;align-items:baseline;gap:10px}
+  #qwResCard .qw-speed-tag{display:inline;margin:0;font-size:12px}
+  /* Timeline in one grey box: the date first, then the three steps on one line. */
+  #qwResCard .qw-turn .qw-journey{display:flex;flex-direction:column;margin-top:12px;padding:12px 14px;border-radius:10px;background:#f6f6f6;box-shadow:none}
+  #qwResCard .qw-turn .qw-journey-eta{order:-1;flex-wrap:nowrap;justify-content:space-between;margin:0 0 12px}
+  #qwResCard .qw-turn .qw-journey-steps{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+  #qwResCard .qw-turn .qw-journey-step{flex-direction:row;align-items:center;text-align:left;gap:8px}
+  #qwResCard .qw-turn .qw-journey-step::after{display:none}
+  #qwResCard .qw-turn .qw-journey-num{width:20px;height:20px;font-size:10.5px}
+  #qwResCard .qw-turn .qw-journey-copy{align-items:flex-start}
+  #qwResCard .qw-turn .qw-journey-title{font-size:13px}
+  #qwResCard .qw-turn .qw-journey-meta{font-size:11.5px}
+  #qwResCard .qw-turn .qw-guarantee{margin-top:10px;background:#e6f2e9}
+}
+/* One frame, not a box inside a box, and the quote gets the width of a desktop screen. */
+@media (min-width:720px){
+  body:has(.qw-step.on #qwResCard) #qwResCard{padding:0 0 4px;border-radius:0;background:none;box-shadow:none;overflow:visible}
+}
+@media (min-width:1024px){
+  body:has(.qw-step.on #qwResCard) .qw-wrap--solo{max-width:1120px}
+  body:has(.qw-step.on #qwResCard) #qwResCard{column-gap:32px}
+  #qwResCard .qw-window-strip--times{grid-template-columns:repeat(4,minmax(0,1fr))}
+  body:has(.qw-step.on #qwResCard) .qw-sticky-cta{padding-left:max(24px,calc(50% - 532px));padding-right:max(24px,calc(50% - 532px))}
+}

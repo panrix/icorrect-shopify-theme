@@ -3039,10 +3039,14 @@
     if (S.model) parts.push({ label: S.device === 'macbook' ? S.model.replace(/ A\d{4}[^(]*/, ' ') : S.model, step: 2 });
     if (S.fault && S.step >= 4) parts.push({ label: faultDisplayLabel(S.device, S.fault), step: 3 });
     if (parts.length === 0) { el.innerHTML = ''; return; }
-    el.innerHTML = parts.map(function(p, i) {
-      var sep = i > 0 ? '<span class="qw-crumb-sep">&rsaquo;</span>' : '';
-      return sep + '<button class="qw-crumb-btn" data-go="' + p.step + '">' + esc(p.label) + '</button>';
-    }).join('');
+    /* On the quote the page header is hidden, so Back sits at the start of this row (CSS shows it there only). */
+    el.innerHTML = (S.step === 4 ? '<button type="button" class="qw-crumb-back" id="qwCrumbBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Back</button>' : '') +
+      parts.map(function(p, i) {
+        var sep = i > 0 ? '<span class="qw-crumb-sep">&rsaquo;</span>' : '';
+        return sep + '<button class="qw-crumb-btn" data-go="' + p.step + '">' + esc(p.label) + '</button>';
+      }).join('');
+    var back = document.getElementById('qwCrumbBack');
+    if (back) back.onclick = function() { var b = document.getElementById('qw-back4'); if (b) b.click(); };
     el.querySelectorAll('.qw-crumb-btn').forEach(function(btn) {
       btn.onclick = function() { var t = parseInt(btn.dataset.go); if (t < S.step) go(t); };
     });
