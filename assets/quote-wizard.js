@@ -1687,11 +1687,15 @@
     } else if (diagnostic) {
       eta = '<div class="qw-journey-eta qw-journey-eta--pending"><span class="qw-journey-eta-note">Select a collection window to see when we diagnose and email your quote</span></div>';
     } else if (model.returnDate) {
+      /* Standard is an estimate. Paid express is a guaranteed date: miss it and the express fee comes back. */
+      var paidCard = /^(next|same)$/.test(selectedSpeed()) ? document.querySelector('#qwResCard .qw-speed-card.sel') : null;
+      var fee = paidCard ? parseFloat(paidCard.getAttribute('data-add')) || 0 : 0;
       eta = '<div class="qw-journey-eta">' +
-          '<span class="qw-journey-eta-label">' + esc(kind === 'workshop' && model.etaLabel ? model.etaLabel : 'Estimated return by') + '</span>' +
+          '<span class="qw-journey-eta-label">' + esc(paidCard ? (kind === 'workshop' ? 'Guaranteed ready by' : 'Guaranteed return by') : kind === 'workshop' && model.etaLabel ? model.etaLabel : 'Estimated return by') + '</span>' +
           journeyEtaDateHtml(model.returnDate) +
-          '<span class="qw-journey-eta-note">' + esc(model.note || (selectedSpeed() === 'standard' ? 'Often sooner' : '')) + '</span>' +
-        '</div>';
+          (model.note ? '<span class="qw-journey-eta-note">' + esc(model.note) + '</span>' : '') +
+        '</div>' +
+        (paidCard ? '<p class="qw-guarantee">If we miss this date, we refund the ' + (fee ? gbp.format(fee) + ' ' : '') + 'express fee.</p>' : '');
     } else {
       eta = '<div class="qw-journey-eta qw-journey-eta--pending"><span class="qw-journey-eta-note">' + (kind === 'workshop' ? 'Pick a drop-off time to see when it is ready' : 'Select a collection window to see your return estimate') + '</span></div>';
     }
@@ -2845,35 +2849,28 @@
       else if (o.id === 'next') o.date = addWorkingDays(d, 1);
       else if (o.id === 'express') o.date = lib.diagnosticQuoteDate(d, { speed: 'express', part: diagnosticClock().part });
     });
-    var ready = kind === 'workshop' ? 'Ready to collect ' : 'Back with you ';
-    var handover = kind === 'workshop' ? 'Drop off ' : 'Collect ';
     var html = opts.map(function(o) {
       var name = 'Standard', meta = '', tag = '';
-      if (o.id === 'standard') {
-        meta = diagnostic ? 'We will get back to you with a quote by ' + formatJourneyDate(o.date)
-          : ready + 'by ' + formatJourneyDate(o.date);
-      } else if (o.id === 'next') {
+      /* Name and price only. The dates are in the timeline underneath; a line shows only when an option is limited. */
+      if (o.id === 'standard') meta = '';
+      else if (o.id === 'next') {
         name = 'Next Working Day Express';
-        meta = o.full ? 'Today is full. ' + handover + formatJourneyDate(o.from) + ', back ' + formatJourneyDate(o.date)
-          : kind === 'mailin' ? '1 working day on the bench. Back by ' + formatJourneyDate(o.date) : ready + formatJourneyDate(o.date);
-        if (o.full && o.date.getTime() >= opts[0].date.getTime()) meta += '. Standard is back the same date';
+        meta = !o.full ? '' : o.date.getTime() >= opts[0].date.getTime() ? 'Today is full. Same date as Standard' : 'Today is full';
         tag = o.full || kind === 'mailin' ? '' : o.left + ' left today';
       } else if (o.id === 'same') {
         name = 'Same-Day Express';
         meta = o.reason === 'cutoff' ? 'Closed at 12:00 PM. Opens ' + formatJourneyDate(o.opens)
-          : o.reason === 'full' ? 'Both slots for today are taken'
-          : kind === 'workshop' ? 'Ready today. Drop off by 12:00 PM' : 'Back today. London, book by 12:00 PM';
+          : o.reason === 'full' ? 'Both slots for today are taken' : '';
         tag = o.disabled ? '' : o.left + ' left today';
       } else {
         name = 'Express diagnostic';
-        meta = o.full ? 'Today is full. With us ' + formatJourneyDate(o.from) + ' by 12:00 PM, written quote by 6pm'
-          : isTodayDate(o.date) ? 'Written quote today by 6pm. Book by 12:00 PM' : 'Written quote by ' + formatJourneyDate(o.date);
+        meta = o.full ? 'Today is full' : '';
         tag = o.full || kind === 'mailin' ? '' : o.left + ' left today';
       }
       var vid = o.id === 'standard' ? 0 : ex.variants[diagnostic ? 'diagnostic' : o.id];
       return '<div class="qw-opt-card qw-speed-card' + (o.id === 'standard' ? ' sel' : '') + (o.disabled ? ' qw-opt-disabled' : '') + '" data-opt="speed" data-speed="' + o.id + '" data-add="' + o.price + '" data-vid="' + vid + '" data-from="' + isoJourneyDate(o.from) + '"' + (o.disabled ? ' aria-disabled="true"' : '') + ' tabindex="0">' +
         '<div class="qw-opt-name">' + name + '</div>' +
-        '<div class="qw-opt-meta">' + esc(meta) + '</div>' +
+        (meta ? '<div class="qw-opt-meta">' + esc(meta) + '</div>' : '') +
         '<div class="qw-opt-price' + (o.price ? '' : ' free') + '">' + (o.price ? '+' + gbp.format(o.price) : 'Included') + (tag ? '<span class="qw-speed-tag">' + esc(tag) + '</span>' : '') + '</div>' +
       '</div>';
     }).join('');
@@ -5491,10 +5488,11 @@ var errHide = document.getElementById('qwEqErr'); if (errHide) { errHide.hidden 
     var el = document.getElementById('qwStickyNote');
     if (!el) return;
     var note = document.getElementById('qwCollectionNotice');
-    var std = document.querySelector('#qwResCard .qw-speed-card.sel .qw-opt-meta');
+    var eta = document.querySelector('#qwJourney .qw-journey-eta:not(.qw-journey-eta--pending)');
+    var when = eta ? [qwText(eta.querySelector('.qw-journey-eta-label')), qwText(eta.querySelector('.qw-journey-eta-date'))].filter(Boolean).join(' ') : '';
     el.textContent = !_postcodeResolved ? 'Choose how it gets to us'
       : selectedServiceKind() === 'workshop' && !_collectionSlot.part ? 'Pick an appointment time'
-      : note && !note.hidden ? qwText(note.querySelector('.qw-collect-copy')).replace(/\.(?=\S)/, '. ') : qwText(std);
+      : note && !note.hidden ? qwText(note.querySelector('.qw-collect-copy')).replace(/\.(?=\S)/, '. ') : when;
   }
 
   function destroyStickyCTA() {
