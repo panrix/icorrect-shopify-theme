@@ -900,6 +900,9 @@ RRWEB_CDN_ALLOWED_FILENAMES = frozenset({
     "theme.css",
     "application.css",
     "styles.css",
+    "ic-brand.css",
+    "ico-11-screen-repair.css",
+    "ic-repair-kit.css",
     "quote-wizard.css",
     "quote-wizard.js",
     "quote-wizard-walkin.js",
@@ -1172,7 +1175,11 @@ def scrub_rrweb_url(raw_url, strip_query=False):
     if host and host not in RRWEB_ALLOWED_URL_HOSTS:
         return "https://[external-origin]"
 
-    if host == "cdn.shopify.com" and not strip_query:
+    is_shopify_asset_url = (
+        host == "cdn.shopify.com"
+        or (host in ("icorrect.co.uk", "www.icorrect.co.uk") and (parts.path or "").startswith("/cdn/shop/"))
+    )
+    if is_shopify_asset_url and not strip_query:
         raw_segs = [seg for seg in (parts.path or "").split("/") if seg]
         if (
             len(raw_segs) >= 2
@@ -1192,7 +1199,7 @@ def scrub_rrweb_url(raw_url, strip_query=False):
                         safe_pairs.append((kl, v))
                 clean_query = urllib.parse.urlencode(safe_pairs)
             return urllib.parse.urlunsplit(("https", clean_netloc, clean_path, clean_query, ""))
-        return "https://cdn.shopify.com/[asset]"
+        return f"https://{clean_netloc}/[asset]"
 
     clean_path = normalise_path(parts.path) if parts.path else "/"
     if parts.scheme and clean_netloc:
