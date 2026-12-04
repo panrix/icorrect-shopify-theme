@@ -141,6 +141,7 @@ const stripSchema = (s) => s.replace(/\{%-?\s*schema\s*-?%\}[\s\S]*?\{%-?\s*ends
 const source = stripSchema(read('sections/quote-wizard.liquid'));
 const pillarSource = stripSchema(read('sections/macbook-pillar-page.liquid'));
 const repairCollectionSource = stripSchema(read('sections/ic-repair-collection.liquid'));
+const macbookHubSource = stripSchema(read('sections/ic-macbook-hub.liquid'));
 
 const baseContext = {
   linklists: {
@@ -628,6 +629,70 @@ await renderRepairCollectionPage(
   'templates/collection.macbook-diagnostic.json'
 );
 
+
+/* Master MacBook Repairs Hub (ICO-219): sections/ic-macbook-hub.liquid top + untouched quote wizard + bottom */
+async function renderMacbookHubPage(outFile, title, pageHandle, templateFile) {
+  const tpl = JSON.parse(read(templateFile));
+  const parts = [];
+  for (const id of tpl.order || []) {
+    const sec = tpl.sections[id];
+    if (!sec || sec.disabled) continue;
+    const blocks = (sec.block_order || []).map((bid) => ({
+      id: bid,
+      type: sec.blocks[bid].type,
+      settings: sec.blocks[bid].settings || {},
+      shopify_attributes: '',
+    }));
+    if (sec.type === 'ic-macbook-hub') {
+      const html = await engine.parseAndRender(macbookHubSource, {
+        ...baseContext,
+        template: { name: 'page' },
+        request: { page_type: 'page' },
+        page: { handle: pageHandle },
+        section: { id, settings: sec.settings || {}, blocks },
+      });
+      parts.push(`<div class="shopify-section ichub-hub-section">${html}</div>`);
+    } else if (sec.type === 'quote-wizard') {
+      const wizardHtml = await engine.parseAndRender(source, {
+        ...baseContext,
+        template: { name: 'page' },
+        request: { page_type: 'page' },
+        section: { id, settings: { ...baseContext.section.settings, ...(sec.settings || {}) }, blocks },
+      });
+      parts.push(`<div class="shopify-section">${wizardHtml}</div>`);
+    }
+  }
+
+  /* Route-scoped FAQ snippet, rendered exactly as layout/theme.liquid does, so the preview proves
+     the page carries one FAQPage (from the section) and none from the snippet. */
+  const faqSchema = await engine.parseAndRender(read('snippets/icorrect-faq-page-schema.liquid'), {
+    request: { page_type: 'page' },
+    template: { name: 'page' },
+    page: { handle: pageHandle },
+  });
+
+  write(outFile, `<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>${title} | iCorrect</title>
+<link rel="stylesheet" href="/assets/ic-brand.css">
+${faqSchema}
+${pageCss}
+<style>
+body{margin:0;background:#ffffff;color:#111827;font-family:"Geist",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+main.ichub-preview-main{max-width:none;margin:0;padding:0}
+</style>
+${cartShim}
+</head><body>${banner(title)}<main class="ichub-preview-main">${parts.join('\n')}</main></body></html>`);
+}
+
+await renderMacbookHubPage(
+  'macbook-repairs/index.html',
+  'MacBook Repair Specialists',
+  'macbook-repairs',
+  'templates/page.macbook-repairs.json'
+);
+
 /* Index */
 write('index.html', `<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
@@ -637,6 +702,7 @@ write('index.html', `<!doctype html><html lang="en-GB"><head><meta charset="utf-
 <body>${banner('Start')}<div class="pv-wrap"><h1>iCorrect Preview</h1>
 <p>Branch <b>${branch}</b>${sha ? ' at ' + sha : ''}.</p>
 <div class="pv-links">
+  <a href="/macbook-repairs/">MacBook Repairs Hub (ICO-219)</a>
   <a href="/macbook-battery/">MacBook Battery Repair Prices (ICO-217a)</a>
   <a href="/macbook-keyboard/">MacBook Keyboard Repair Prices (ICO-217a)</a>
   <a href="/macbook-diagnostic/">MacBook Diagnostic Prices (ICO-217a)</a>
