@@ -1,0 +1,32 @@
+{% doc %}
+  Renders a theme asset as a mega-menu card image with the same deferred
+  loading attributes as mega-menu-card-image (tiny placeholder until
+  HeaderMenu promotes data-src on menu-open).
+
+  @param {string} asset - Theme asset filename, for example macbook-liquid-hero.webp
+  @param {string} alt - Accessible alt text
+  @param {number} width - Intrinsic width of the asset
+  @param {number} height - Intrinsic height of the asset
+
+  @example
+  {% render 'mega-menu-card-asset-image', asset: 'macbook-liquid-hero.webp', alt: childlink.title, width: 1120, height: 700 %}
+{% enddoc %}
+{%- if asset != blank -%}
+  {%- comment -%}
+    Theme assets are served with asset_url (same as the pillar page heroes).
+    asset_img_url is for Shopify image objects and returns a no-image gif
+    for these .webp files. Use a 1x1 placeholder for src so the real file
+    only loads when HeaderMenu promotes data-src on menu-open.
+  {%- endcomment -%}
+  <img
+    src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+    data-src="{{ asset | asset_url }}"
+    data-srcset="{{ asset | asset_url }} 400w"
+    data-sizes="(min-width: 990px) 220px, 40vw"
+    width="{{ width | default: 400 }}"
+    height="{{ height | default: 400 }}"
+    alt="{{ alt | escape }}"
+    decoding="async"
+    data-mega-menu-deferred
+  >
+{%- endif -%}
