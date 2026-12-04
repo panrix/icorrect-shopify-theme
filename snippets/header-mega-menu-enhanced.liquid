@@ -87,8 +87,8 @@
                       </div>
 
                       {%- comment -%} BY POPULAR REPAIR Cards - Hidden by default {%- endcomment -%}
-                      <div class="mega-menu-enhanced__cards-grid mega-menu-enhanced__tab-content" data-tab-content="by-popular-repair" data-menu-index="{{ forloop.index }}">
-                        {%- assign popular_repairs = "MacBook Diagnostic,MacBook Screen,iPhone Screen,iPhone Battery" | split: "," -%}
+                      <div class="mega-menu-enhanced__cards-grid mega-menu-enhanced__cards-grid--popular-six mega-menu-enhanced__tab-content" data-tab-content="by-popular-repair" data-menu-index="{{ forloop.index }}">
+                        {%- assign popular_repairs = "MacBook Diagnostic,MacBook Screen,MacBook Liquid Damage Repair,MacBook Logic Board Repair,iPhone Screen,iPhone Battery" | split: "," -%}
                         {%- for repair in popular_repairs -%}
                           {%- assign repair_found = false -%}
                           {%- for childlink in by_popular_links -%}
@@ -96,9 +96,19 @@
                             {%- assign repair_lower = repair | downcase -%}
                             {%- if title_lower contains repair_lower -%}
                               {%- assign repair_found = true -%}
+                              {%- assign card_asset = nil -%}
+                              {%- if childlink.title == 'MacBook Liquid Damage Repair' -%}
+                                {%- assign card_asset = 'macbook-liquid-hero.webp' -%}
+                              {%- elsif childlink.title == 'MacBook Logic Board Repair' -%}
+                                {%- assign card_asset = 'macbook-board-hero.webp' -%}
+                              {%- endif -%}
                               <a href="{{ childlink.url }}" class="mega-menu-enhanced__card">
                                 <div class="mega-menu-enhanced__card-image">
-                                  {% render 'mega-menu-card-media', childlink: childlink %}
+                                  {%- if card_asset != blank -%}
+                                    {% render 'mega-menu-card-asset-image', asset: card_asset, alt: childlink.title, width: 1120, height: 700 %}
+                                  {%- else -%}
+                                    {% render 'mega-menu-card-media', childlink: childlink %}
+                                  {%- endif -%}
                                 </div>
                                 <span class="mega-menu-enhanced__card-title">{{ childlink.title | escape }}</span>
                               </a>

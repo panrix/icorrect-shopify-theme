@@ -113,16 +113,35 @@ engine.registerTag('style', {
     emitter.write('</style>');
   },
 });
+engine.registerTag('paginate', {
+  parse(tagToken, remainTokens) {
+    this.templates = [];
+    this.liquid.parser
+      .parseStream(remainTokens)
+      .on('template', (tpl) => this.templates.push(tpl))
+      .on('tag:endpaginate', function () { this.stop(); })
+      .on('end', () => { throw new Error('unclosed paginate tag'); })
+      .start();
+  },
+  *render(ctx, emitter) {
+    yield this.liquid.renderer.renderTemplates(this.templates, ctx, emitter);
+  },
+});
 engine.registerFilter('asset_url', (v) => '/assets/' + v);
 engine.registerFilter('stylesheet_tag', (v) => `<link rel="stylesheet" href="${v}">`);
 engine.registerFilter('json', (v) => JSON.stringify(v === undefined ? null : v));
 engine.registerFilter('money_without_currency', (v) => v);
+engine.registerFilter('money_without_trailing_zeros', (v) => {
+  const n = Number(v || 0) / 100;
+  return '£' + (Number.isInteger(n) ? String(n) : n.toFixed(2));
+});
 engine.registerFilter('payment_type_svg_tag', () => read('scripts/preview/klarna.svg'));
 engine.registerFilter('image_url', (v) => (v ? String(v) : ''));
 const stripSchema = (s) => s.replace(/\{%-?\s*schema\s*-?%\}[\s\S]*?\{%-?\s*endschema\s*-?%\}/, '');
 const source = stripSchema(read('sections/quote-wizard.liquid'));
 const pillarSource = stripSchema(read('sections/macbook-pillar-page.liquid'));
 const londonSource = stripSchema(read('sections/ico-13-macbook-repair-london.liquid'));
+const repairCollectionSource = stripSchema(read('sections/ic-repair-collection.liquid'));
 
 const baseContext = {
   linklists: {
@@ -216,8 +235,8 @@ async function renderPillarPage(outFile, title, pageHandle, templateFile) {
   const topSettings = (tpl.sections.pillar_top && tpl.sections.pillar_top.settings) || {};
   const bottomSettings = (tpl.sections.pillar_bottom && tpl.sections.pillar_bottom.settings) || {};
   const wizardIntro = topSettings.wizard_intro || '';
-  const wizardScrollCue = bottomSettings.wizard_scroll_cue || 'Want to see real Fitzrovia bench photos, our 4-step process, or how we compare?';
-  const ctaLabel = topSettings.cta_primary_label || 'Book your £49 diagnostic';
+  const wizardScrollCue = bottomSettings.wizard_scroll_cue || '';
+  const ctaLabel = topSettings.cta_primary_label || 'Book your diagnostic';
 
   for (const key of tpl.order || []) {
     const sec = tpl.sections[key];
@@ -244,7 +263,7 @@ async function renderPillarPage(outFile, title, pageHandle, templateFile) {
         `<section class="icp-wizard-band" id="quote-section">` +
         (wizardIntro ? `<div class="icp-container"><p class="icp-wizard-intro-line">${wizardIntro}</p></div>` : '') +
         wizardHtml +
-        `<div class="icp-container"><p class="icp-wizard-scroll-cue"><span>${wizardScrollCue}</span> <a href="#bench-cases">Scroll down</a></p></div>` +
+        (wizardScrollCue ? `<div class="icp-container"><p class="icp-wizard-scroll-cue"><span>${wizardScrollCue}</span> <a href="#workshop-videos">Scroll down</a></p></div>` : '') +
         `</section>`
       );
     }
@@ -583,6 +602,119 @@ write('video-panels/index.html', `<!doctype html><html lang="en-GB"><head><meta 
 ${renderedPanels.join('\n')}
 </body></html>`);
 
+/* Reusable ic-repair-collection previews (ICO-217a: Battery, Keyboard, Diagnostic) */
+function buildCollectionProducts(device, repairKey) {
+  const list = [];
+  for (const m of Object.values(cat.models || {})) {
+    if (m.device !== device) continue;
+    const r = (m.repairs || {})[repairKey];
+    if (!r) continue;
+    const pence = Math.round(Number(r.price) * 100);
+    const yearMatch = (m.name || '').match(/\((\d{4})/);
+    const year = yearMatch ? Number(yearMatch[1]) : 0;
+    const genMatch = (m.name || '').match(/M(\d)/i);
+    const gen = genMatch ? Number(genMatch[1]) : 0;
+    list.push({
+      _sortYear: year,
+      _sortGen: gen,
+      id: r.variantId,
+      title: r.title,
+      handle: r.handle,
+      url: '/products/' + r.handle,
+      price: pence,
+      price_min: pence,
+      tags: r.tags || [],
+      type: 'MacBook Repair',
+      featured_image: null,
+    });
+  }
+  list.sort((a, b) => (b._sortGen - a._sortGen) || (b._sortYear - a._sortYear) || a.title.localeCompare(b.title));
+  return list;
+}
+
+async function renderRepairCollectionPage(outFile, title, collectionHandle, collectionTitle, repairKey, templateFile) {
+  const tpl = JSON.parse(read(templateFile));
+  const colProducts = buildCollectionProducts('macbook', repairKey);
+  const collectionCtx = {
+    handle: collectionHandle,
+    title: collectionTitle,
+    products_count: colProducts.length,
+    products: colProducts,
+    metafields: { custom: { wizard_device: 'macbook', wizard_fault: repairKey } },
+  };
+  const routesCtx = { root_url: '/', collections_url: '/collections' };
+  const parts = [];
+  for (const id of tpl.order || []) {
+    const sec = tpl.sections[id];
+    if (!sec || sec.disabled) continue;
+    const blocks = (sec.block_order || []).map((bid) => ({
+      id: bid,
+      type: sec.blocks[bid].type,
+      settings: sec.blocks[bid].settings || {},
+      shopify_attributes: '',
+    }));
+    if (sec.type === 'ic-repair-collection') {
+      const html = await engine.parseAndRender(repairCollectionSource, {
+        ...baseContext,
+        template: { name: 'collection' },
+        request: { page_type: 'collection' },
+        collection: collectionCtx,
+        routes: routesCtx,
+        section: { id, settings: sec.settings || {}, blocks },
+      });
+      parts.push(`<div class="shopify-section icr-collection-section">${html}</div>`);
+    } else if (sec.type === 'quote-wizard') {
+      const wizardHtml = await engine.parseAndRender(source, {
+        ...baseContext,
+        template: { name: 'collection' },
+        request: { page_type: 'collection' },
+        collection: collectionCtx,
+        routes: routesCtx,
+        section: { id, settings: { ...baseContext.section.settings, ...(sec.settings || {}) }, blocks },
+      });
+      parts.push(`<div class="shopify-section">${wizardHtml}</div>`);
+    }
+  }
+
+  write(outFile, `<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>${title} | iCorrect</title>
+<link rel="stylesheet" href="/assets/ic-brand.css">
+${pageCss}
+<style>
+body{margin:0;background:#ffffff;color:#111827;font-family:"Geist",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+main.icr-preview-main{max-width:none;margin:0;padding:0}
+</style>
+${cartShim}
+</head><body>${banner(title)}<main class="icr-preview-main">${parts.join('\n')}</main></body></html>`);
+}
+
+await renderRepairCollectionPage(
+  'macbook-battery/index.html',
+  'MacBook Battery Repair Prices',
+  'macbook-battery-repair-prices',
+  'MacBook Battery Repair Prices',
+  'battery',
+  'templates/collection.macbook-battery-repairs.json'
+);
+await renderRepairCollectionPage(
+  'macbook-keyboard/index.html',
+  'MacBook Keyboard Repair Prices',
+  'macbook-keyboard-repair-prices',
+  'MacBook Keyboard Repair Prices',
+  'keyboard',
+  'templates/collection.macbook-keyboard-repairs.json'
+);
+await renderRepairCollectionPage(
+  'macbook-diagnostic/index.html',
+  'MacBook Diagnostic Prices',
+  'macbook-diagnostic-prices',
+  'MacBook Diagnostic Prices',
+  'diagnostic',
+  'templates/collection.macbook-diagnostic.json'
+);
+
 /* Index */
 write('index.html', `<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
@@ -593,6 +725,9 @@ write('index.html', `<!doctype html><html lang="en-GB"><head><meta charset="utf-
 <p>Branch <b>${branch}</b>${sha ? ' at ' + sha : ''}.</p>
 <div class="pv-links">
   <a href="/macbook-repair-london/">MacBook Repair London (ICO-13 Liquid Port)</a>
+  <a href="/macbook-battery/">MacBook Battery Repair Prices (ICO-217a)</a>
+  <a href="/macbook-keyboard/">MacBook Keyboard Repair Prices (ICO-217a)</a>
+  <a href="/macbook-diagnostic/">MacBook Diagnostic Prices (ICO-217a)</a>
   <a href="/macbook-liquid-damage/">MacBook Liquid Damage Repair</a>
   <a href="/macbook-logic-board-repair/">MacBook Logic Board &amp; No Power Repair</a>
   <a href="/macbook-screen-full/">MacBook Screen Repair - Full Page (Quote Wizard moved to Section 4)</a>
