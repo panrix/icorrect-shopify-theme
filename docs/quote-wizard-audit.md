@@ -533,7 +533,7 @@ base: 179,
 
 ### Models in wizard not in pricing KB:
 - MacBook Pro 15-inch A1707 (2016-2017) — only Touch Bar listed in KB, no screen/battery/etc. prices
-- Some older iPads (12.9 4th Gen 2020 — iPad Pro 12.9 M1 2020 overlap may be confusing)
+- iPad Pro 12.9 4th Gen (2020) has no chip name. The old iPad Pro 12.9 M1 (2020) label was this same model. The 5th gen (2021) is the M1 and stays as it is.
 
 ### Repairs we offer but wizard doesn't surface:
 - **MacBook Charging Port Repair** — Available for all models but no fault path leads to it directly
