@@ -1,15 +1,18 @@
 {% comment %}
   MacBook Board Repair Pillar Page (Liquid Damage / Logic Board & No Power)
   Split section (render_part: 'top' | 'bottom' | 'all') aligned to the signed-off /ico-11/ 5033f06 system.
-  Band order: 1 Hero (#fff), 2 Reviews (#fafafa), 3 Price Anchor Plate (#fff),
-  4 Quote wizard (#f4f4f5, full bleed + subtle scroll cue), 5 Bench proof (#fff),
-  6 Process rail (#fafafa), 7 Comparison (#fff), 8 Workshop & Warranty (#fafafa),
-  9 Symptoms (#fff), 10 Identify (#fafafa), 11 FAQs (#fff),
-  12 Related MacBook repairs (#fafafa), 13 Closing CTA (#111827), 14 Footer (#0b101b).
+  Band order (strict alternating surfaces, 0 adjacent same-surface bands):
+    1 Hero (#fff), 2 Fitzrovia Bench Case Studies (#fafafa), 3 Reviews (#fff),
+    4 4-Pillar Authority (#fafafa), 5 Price Anchor Plate (#fff),
+    6 Quote wizard (#f4f4f5, full bleed + subtle scroll cue),
+    7 Click-to-Play Fitzrovia Bench Videos (#fff), 8 Process rail (#fafafa),
+    9 Comparison (#fff), 10 Workshop & Warranty (#fafafa), 11 Symptoms (#fff),
+    12 Identify (#fafafa), 13 FAQs (#fff), 14 Related MacBook repairs (#fafafa),
+    15 Closing CTA (#111827), 16 Footer (#0b101b).
 {% endcomment %}
 
 {%- assign render_part = section.settings.render_part | default: 'all' -%}
-{%- assign cta_label = section.settings.cta_primary_label | default: 'Book your £49 diagnostic' -%}
+{%- assign cta_label = section.settings.cta_primary_label | default: 'Book your diagnostic' -%}
 {%- assign cta_secondary_label = section.settings.cta_secondary_label | default: 'See how it works' -%}
 {%- assign ti_id = section.settings.trustindex_widget_id | default: '47cc7ef8590e8871fa062160cf7' -%}
 
@@ -161,6 +164,27 @@
     max-width: var(--icp-max-w);
     margin: 0 auto;
     padding: 0 var(--icp-space-6);
+  }
+
+  .icp-page .icp-mono-label,
+  .icp-page .icp-authority-num,
+  .icp-page .icp-case-num,
+  .icp-page .icp-case-outcome,
+  .icp-page .icp-case-outcome span,
+  .icp-page .icp-videos-kicker,
+  .icp-page .icp-videos-badge,
+  .icp-page .icp-videos-badge span,
+  .icp-page .icp-video-tag,
+  .icp-page .icp-fault-model-cap,
+  .icp-page .icp-fault-model-cap span,
+  .icp-page .icp-timeline-bracket-sub,
+  .icp-page .icp-timeline-mobile-badge,
+  .icp-page .icp-cmp-corner,
+  .icp-page .icp-cmp-th-tag,
+  .icp-page .icp-warranty-group-label,
+  .icp-page .icp-identify-plate-line,
+  .icp-page .icp-identify-plate-line .hl {
+    font-family: var(--icp-font-mono) !important;
   }
 
   .icp-mono-label {
@@ -333,7 +357,17 @@
   .icp-hero-grid > * { min-width: 0; }
   .icp-hero-grid > .icp-stamp-strip { grid-column: 1 / -1; }
 
-  .icp-hero-title {
+  .icp-hero-eyebrow {
+    margin: 0 0 var(--icp-space-3);
+    font-family: var(--icp-font-mono);
+    font-size: var(--icp-text-xs);
+    font-weight: 500;
+    line-height: 1.45;
+    letter-spacing: 0;
+    color: var(--icp-accent);
+    text-wrap: balance;
+  }
+  .icp-page .icp-hero-title {
     margin: 0 0 var(--icp-space-4);
     font-size: var(--icp-text-hero);
     font-weight: 600;
@@ -342,11 +376,11 @@
     color: var(--icp-fg-1);
   }
   .icp-hero-lead {
-    margin: 0 0 var(--icp-space-5);
+    margin: 0 0 var(--icp-space-6);
     font-size: var(--icp-text-md);
-    line-height: 1.5;
+    line-height: 1.55;
     color: var(--icp-fg-2);
-    max-width: 48ch;
+    max-width: 52ch;
     text-wrap: pretty;
   }
 
@@ -445,6 +479,9 @@
     gap: var(--icp-space-4);
     align-items: stretch;
   }
+  .icp-diagram-body.is-full {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .icp-diagram-frame {
     display: flex;
     align-items: center;
@@ -457,6 +494,20 @@
     height: 328px;
     object-fit: contain;
     margin: 0 auto;
+  }
+  .icp-diagram-frame.is-photo {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    border-radius: var(--icp-r-md);
+    overflow: hidden;
+    border: 1px solid var(--icp-line);
+    background: var(--icp-bg-3);
+  }
+  .icp-diagram-frame.is-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    margin: 0;
   }
   .icp-diagram-groups {
     display: flex;
@@ -616,7 +667,7 @@
     max-width: 680px;
     margin-bottom: var(--icp-space-8);
   }
-  .icp-section-title {
+  .icp-page .icp-section-title {
     margin: 0 0 var(--icp-space-3);
     font-size: var(--icp-text-2xl);
     font-weight: 600;
@@ -624,7 +675,7 @@
     letter-spacing: -0.035em;
     color: var(--icp-fg-1);
   }
-  .icp-section-dark .icp-section-title { color: #ffffff; }
+  .icp-page .icp-section-dark .icp-section-title { color: #ffffff; }
   .icp-section-lead {
     margin: 0;
     font-size: var(--icp-text-md);
@@ -648,7 +699,7 @@
     gap: var(--icp-space-4);
     min-width: 0;
   }
-  .icp-reviews-head-main .icp-section-title {
+  .icp-page .icp-reviews-head-main .icp-section-title {
     margin: 0;
   }
   .icp-reviews-g-badge {
@@ -744,7 +795,268 @@
     border-radius: var(--icp-r-pill) !important;
   }
 
-  /* 3. BENCH PROOF PHOTO STRIP & 7. SYMPTOM TILES (shared .icp-faults-grid) */
+  /* 2. 4-PILLAR AUTHORITY BAND */
+  .icp-authority-grid {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    background: var(--icp-bg-1);
+    border: 1px solid var(--icp-line);
+    border-radius: var(--icp-r-lg);
+    overflow: hidden;
+    box-shadow: var(--icp-shadow-card);
+  }
+  .icp-authority-cell {
+    padding: var(--icp-space-5);
+    border-right: 1px solid var(--icp-line);
+    display: flex;
+    flex-direction: column;
+    gap: var(--icp-space-2);
+    min-width: 0;
+  }
+  .icp-authority-cell:last-child { border-right: 0; }
+  .icp-authority-num {
+    font-family: var(--icp-font-mono);
+    font-size: var(--icp-text-xs);
+    font-weight: 500;
+    line-height: 16px;
+    color: var(--icp-accent);
+    font-variant-numeric: tabular-nums;
+  }
+  .icp-page .icp-authority-title {
+    margin: 0;
+    font-size: var(--icp-text-md);
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+    color: var(--icp-fg-1);
+  }
+  .icp-authority-body {
+    margin: 0;
+    font-size: var(--icp-text-sm);
+    line-height: 1.5;
+    color: var(--icp-fg-2);
+  }
+
+  /* 3. REAL FITZROVIA BENCH CASE STUDIES & SYMPTOM TILES */
+  .icp-cases-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--icp-space-8);
+  }
+  .icp-case-block {
+    display: flex;
+    flex-direction: column;
+    gap: var(--icp-space-4);
+  }
+  .icp-case-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--icp-space-2) var(--icp-space-4);
+    flex-wrap: wrap;
+    padding-bottom: var(--icp-space-3);
+    border-bottom: 1px solid var(--icp-line);
+  }
+  .icp-case-title-wrap {
+    display: flex;
+    align-items: baseline;
+    gap: var(--icp-space-1) var(--icp-space-3);
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .icp-case-num {
+    font-family: var(--icp-font-mono);
+    font-size: var(--icp-text-xs);
+    font-weight: 500;
+    color: var(--icp-accent);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .icp-page .icp-case-title {
+    margin: 0;
+    font-size: var(--icp-text-md);
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.015em;
+    color: var(--icp-fg-1);
+  }
+  .icp-case-outcome {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--icp-space-2);
+    padding: var(--icp-space-1) var(--icp-space-3);
+    border-radius: var(--icp-r-pill);
+    background: var(--icp-accent-soft);
+    color: var(--icp-accent);
+    font-family: var(--icp-font-mono);
+    font-size: var(--icp-text-xs);
+    font-weight: 500;
+    line-height: 1.35;
+  }
+  .icp-case-outcome-dot,
+  .icp-case-outcome-dot:empty {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--icp-accent);
+    flex-shrink: 0;
+  }
+  .icp-case-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--icp-space-4);
+  }
+  .icp-case-grid .icp-fault-model-cap {
+    padding: var(--icp-space-2) var(--icp-space-3);
+  }
+
+  /* 7. CLICK-TO-PLAY FITZROVIA BENCH VIDEOS */
+  .icp-videos-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--icp-space-4);
+    flex-wrap: wrap;
+    margin-bottom: var(--icp-space-6);
+  }
+  .icp-videos-head-copy {
+    max-width: 680px;
+  }
+  .icp-videos-kicker {
+    display: block;
+    margin: 0 0 var(--icp-space-2);
+    font-family: var(--icp-font-mono);
+    font-size: var(--icp-text-xs);
+    font-weight: 500;
+    color: var(--icp-accent);
+  }
+  .icp-videos-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--icp-space-2);
+    padding: var(--icp-space-1) var(--icp-space-3);
+    border-radius: var(--icp-r-pill);
+    background: var(--icp-accent-soft);
+    font-family: var(--icp-font-mono);
+    font-size: var(--icp-text-xs);
+    font-weight: 500;
+    color: var(--icp-accent);
+    white-space: nowrap;
+  }
+  .icp-videos-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--icp-space-5);
+  }
+  .icp-video-card {
+    background: var(--icp-bg-1);
+    border: 1px solid var(--icp-line);
+    border-radius: var(--icp-r-lg);
+    overflow: hidden;
+    box-shadow: var(--icp-shadow-card);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    transition: border-color 140ms ease;
+  }
+  .icp-video-card:hover {
+    border-color: var(--icp-accent);
+  }
+  .icp-video-media {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    background: var(--icp-ink);
+    overflow: hidden;
+    cursor: pointer;
+    border-bottom: 1px solid var(--icp-line);
+  }
+  .icp-video-media:focus-visible {
+    outline: 2px solid var(--icp-focus);
+    outline-offset: -2px;
+  }
+  .icp-video-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+    opacity: 0.92;
+    transition: opacity 160ms ease;
+  }
+  .icp-video-card:hover .icp-video-media img {
+    opacity: 1;
+  }
+  .icp-video-media iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+  .icp-video-tag {
+    position: absolute;
+    top: var(--icp-space-3);
+    left: var(--icp-space-3);
+    padding: var(--icp-space-1) var(--icp-space-3);
+    border-radius: var(--icp-r-pill);
+    background: rgba(17, 24, 39, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+    font-family: var(--icp-font-mono);
+    font-size: var(--icp-text-xs);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+  .icp-video-play {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: rgba(17, 24, 39, 0.88);
+    border: 1.5px solid rgba(255, 255, 255, 0.36);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 140ms ease, border-color 140ms ease;
+    pointer-events: none;
+  }
+  .icp-video-card:hover .icp-video-play,
+  .icp-video-media:focus-visible .icp-video-play {
+    background: var(--icp-accent);
+    border-color: #ffffff;
+  }
+  .icp-video-body {
+    padding: var(--icp-space-4) var(--icp-space-5) var(--icp-space-5);
+    display: flex;
+    flex-direction: column;
+    gap: var(--icp-space-2);
+    flex: 1;
+  }
+  .icp-page .icp-video-title {
+    margin: 0;
+    font-size: var(--icp-text-md);
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+    color: var(--icp-fg-1);
+  }
+  .icp-video-desc {
+    margin: 0;
+    font-size: var(--icp-text-sm);
+    line-height: 1.5;
+    color: var(--icp-fg-2);
+  }
+
+  /* BENCH PROOF PHOTO STRIP & SYMPTOM TILES (shared .icp-faults-grid) */
   .icp-faults-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -817,7 +1129,7 @@
     justify-content: space-between;
     gap: var(--icp-space-2);
   }
-  .icp-fault-body h3 {
+  .icp-page .icp-fault-body h3 {
     margin: 0;
     font-size: var(--icp-text-md);
     font-weight: 600;
@@ -849,16 +1161,36 @@
 
   /* 4. SPATIAL TIMELINE RAIL */
   .icp-timeline-head {
-    max-width: 760px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--icp-space-3) var(--icp-space-6);
+    flex-wrap: wrap;
     margin-bottom: var(--icp-space-8);
   }
-  .icp-timeline-head h2 {
+  .icp-page .icp-timeline-head h2 {
     margin: 0;
+    max-width: 720px;
     font-size: var(--icp-text-xl);
     font-weight: 600;
     line-height: 1.25;
     letter-spacing: -0.03em;
     color: var(--icp-fg-1);
+  }
+  .icp-express-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--icp-space-2);
+    padding: var(--icp-space-2) var(--icp-space-4);
+    border-radius: var(--icp-r-pill);
+    background: var(--icp-accent-soft);
+    border: 1px solid var(--icp-accent-line);
+    color: var(--icp-accent);
+    font-size: var(--icp-text-xs);
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
   .icp-timeline-rail-wrap {
     position: relative;
@@ -886,9 +1218,10 @@
   }
   .icp-timeline-bracket-label {
     display: inline-flex;
-    align-items: baseline;
-    gap: var(--icp-space-2);
-    flex-wrap: wrap;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--icp-space-1);
+    flex-wrap: nowrap;
     justify-content: center;
     text-align: center;
   }
@@ -963,14 +1296,15 @@
     background: var(--icp-accent);
     box-shadow: 0 0 0 1px var(--icp-accent);
   }
-  .icp-timeline-step-title {
+  .icp-page .icp-timeline-step-title {
     margin: 0;
     font-size: var(--icp-text-md);
     font-weight: 600;
+    letter-spacing: -0.015em;
     color: var(--icp-fg-1);
     line-height: 1.3;
   }
-  .icp-timeline-step.is-workshop .icp-timeline-step-title {
+  .icp-page .icp-timeline-step.is-workshop .icp-timeline-step-title {
     color: var(--icp-accent);
   }
   .icp-timeline-step p {
@@ -1066,9 +1400,12 @@
   }
   .icp-cmp-val-row {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--icp-space-2);
     margin-bottom: var(--icp-space-1);
+  }
+  .icp-cmp-val-row .icp-cmp-parts-mark {
+    margin-top: 2px;
   }
   .icp-cmp-val {
     display: block;
@@ -1122,7 +1459,7 @@
     flex-direction: column;
     gap: var(--icp-space-1);
   }
-  .icp-warranty-stamp {
+  .icp-page .icp-warranty-stamp {
     margin: 0;
     font-size: var(--icp-text-2xl);
     font-weight: 600;
@@ -1173,7 +1510,7 @@
     gap: var(--icp-space-4);
     min-width: 0;
   }
-  .icp-workshop-card h3 {
+  .icp-page .icp-workshop-card h3 {
     margin: var(--icp-space-1) 0 0;
     font-size: var(--icp-text-xl);
     font-weight: 600;
@@ -1261,7 +1598,7 @@
     font-weight: 600;
   }
   .icp-identify-plate-line.muted { color: #52525b; }
-  .icp-identify-text h2 {
+  .icp-page .icp-identify-text h2 {
     font-size: var(--icp-text-2xl);
     font-weight: 600;
     line-height: 1.2;
@@ -1533,7 +1870,7 @@
     gap: var(--icp-space-6);
     flex-wrap: wrap;
   }
-  .icp-closing-cta-top h2 {
+  .icp-page .icp-closing-cta-top h2 {
     margin: 0;
     font-size: var(--icp-text-xl);
     font-weight: 600;
@@ -1599,7 +1936,13 @@
   /* RESPONSIVE: TABLET (<= 1024px / <= 960px) */
   @media (max-width: 1024px) {
     .icp-stamp-figure { font-size: var(--icp-text-xl); }
-    .icp-faults-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .icp-faults-grid,
+    .icp-case-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .icp-authority-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .icp-authority-cell:nth-child(1),
+    .icp-authority-cell:nth-child(2) { border-bottom: 1px solid var(--icp-line); }
+    .icp-authority-cell:nth-child(2),
+    .icp-authority-cell:nth-child(4) { border-right: 0; }
   }
 
   @media (max-width: 960px) {
@@ -1653,8 +1996,8 @@
 
     /* Priority swap: proof stamps directly under hero CTA, above diagram */
     .icp-hero-copy { order: 1; }
-    .icp-hero-grid > .icp-stamp-strip { order: 2; margin-top: var(--icp-space-4); }
-    .icp-hero-grid > .icp-diagram-stage { order: 3; margin-top: var(--icp-space-4); }
+    .icp-hero-grid > .icp-stamp-strip { order: 2; margin-top: var(--icp-space-6); }
+    .icp-hero-grid > .icp-diagram-stage { order: 3; margin-top: var(--icp-space-5); }
 
     .icp-diagram-body {
       grid-template-columns: minmax(0, 1fr);
@@ -1664,6 +2007,12 @@
       width: 100%;
       height: auto;
       max-height: 320px;
+    }
+    .icp-diagram-frame.is-photo img {
+      width: 100%;
+      height: 100%;
+      max-height: none;
+      object-fit: cover;
     }
     .icp-diagram-groups {
       padding: 0;
@@ -1765,24 +2114,38 @@
       white-space: nowrap;
     }
     .icp-closing-cta-top .icp-btn-white { width: 100%; }
+    .icp-videos-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--icp-space-4);
+    }
   }
 
   /* RESPONSIVE: SMALL MOBILE (<= 600px) */
   @media (max-width: 600px) {
     :root { --icp-header-h: 52px; }
     .icp-container { padding: 0 var(--icp-space-4); }
-    .icp-hero-band { padding: var(--icp-space-4) 0 var(--icp-space-6); }
-    .icp-breadcrumb { margin-bottom: var(--icp-space-2); font-size: var(--icp-text-xs); }
-    .icp-hero-title { font-size: var(--icp-text-2xl); margin-bottom: var(--icp-space-2); }
-    .icp-hero-lead { font-size: var(--icp-text-md); margin-bottom: var(--icp-space-3); line-height: 1.45; }
-    .icp-triage { margin: 0 0 var(--icp-space-3); padding: var(--icp-space-3); }
+    .icp-hero-band { padding: var(--icp-space-6) 0 var(--icp-space-8); }
+    .icp-breadcrumb { margin-bottom: var(--icp-space-4); font-size: var(--icp-text-xs); }
+    .icp-hero-eyebrow { margin-bottom: var(--icp-space-2); }
+    .icp-page .icp-hero-title {
+      font-size: var(--icp-text-2xl);
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+      margin-bottom: var(--icp-space-4);
+    }
+    .icp-hero-lead {
+      font-size: var(--icp-text-md);
+      line-height: 1.55;
+      margin-bottom: var(--icp-space-6);
+    }
+    .icp-triage { margin: 0 0 var(--icp-space-4); padding: var(--icp-space-3); }
     .icp-triage-title { margin-bottom: var(--icp-space-1); }
     .icp-triage-list { flex-direction: column; gap: var(--icp-space-1); line-height: 1.35; }
-    .icp-hero-actions { width: 100%; gap: var(--icp-space-2); }
+    .icp-hero-actions { width: 100%; gap: var(--icp-space-3); }
     .icp-hero-actions .icp-btn-dark,
     .icp-hero-actions .icp-btn-ghost {
       flex: 1 1 auto;
-      padding: 0 var(--icp-space-3);
+      padding: 0 var(--icp-space-4);
     }
 
     /* 2x2 equal-height stamps with single-line figures on 8-step scale */
@@ -1804,10 +2167,19 @@
       text-wrap: balance;
     }
 
-    .icp-section { padding: var(--icp-space-8) 0; }
-    .icp-section-compact { padding: var(--icp-space-6) 0; }
-    .icp-section-head { margin-bottom: var(--icp-space-4); }
-    .icp-section-title { font-size: var(--icp-text-xl); }
+    .icp-section { padding: var(--icp-space-10) 0; }
+    .icp-section-compact { padding: var(--icp-space-8) 0; }
+    .icp-section-head { margin-bottom: var(--icp-space-6); }
+    .icp-timeline-head { margin-bottom: var(--icp-space-6); }
+    .icp-page .icp-section-title {
+      font-size: var(--icp-text-xl);
+      line-height: 1.22;
+      margin-bottom: var(--icp-space-3);
+    }
+    .icp-section-lead {
+      font-size: var(--icp-text-md);
+      line-height: 1.55;
+    }
     .icp-faq-btn { min-height: 52px; padding: var(--icp-space-3) 0; }
     .icp-faq-answer { padding: 0 0 var(--icp-space-4); }
     .icp-price-chip { min-height: 76px; padding: var(--icp-space-3) var(--icp-space-4); }
@@ -1842,13 +2214,13 @@
     .icp-cmp-th-name { font-size: 12px; line-height: 1.25; }
     .icp-cmp-name-full { display: none; }
     .icp-cmp-name-short { display: inline; }
-    .icp-cmp-row-label {
+    .icp-page .icp-compare-table .icp-cmp-row-label {
       grid-column: 1 / -1;
       width: 100%;
-      padding: 7px 10px;
+      padding: var(--icp-space-2) var(--icp-space-3);
       border-right: 0;
       border-bottom: 1px solid var(--icp-line);
-      font-family: var(--icp-font-mono);
+      font-family: var(--icp-font-mono) !important;
       font-size: 11px;
       font-weight: 500;
       color: var(--icp-fg-2);
@@ -1871,23 +2243,40 @@
     .icp-workshop-grid { gap: var(--icp-space-4); }
     .icp-warranty-plate,
     .icp-workshop-card { padding: var(--icp-space-4); }
-    .icp-workshop-card h3 { font-size: var(--icp-text-lg); }
-    .icp-warranty-stamp { font-size: var(--icp-text-xl); }
+    .icp-page .icp-workshop-card h3 { font-size: var(--icp-text-lg); }
+    .icp-page .icp-warranty-stamp { font-size: var(--icp-text-xl); }
 
     /* 2x2 photo strip and symptom tiles at 390px */
+    .icp-authority-grid { grid-template-columns: minmax(0, 1fr); }
+    .icp-authority-cell {
+      padding: var(--icp-space-4);
+      border-right: 0;
+      border-bottom: 1px solid var(--icp-line);
+    }
+    .icp-authority-cell:last-child { border-bottom: 0; }
+    .icp-cases-stack { gap: var(--icp-space-6); }
+    .icp-case-block { gap: var(--icp-space-3); }
+    .icp-case-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--icp-space-3);
+    }
+    .icp-page .icp-case-title { font-size: var(--icp-text-sm); }
+    .icp-videos-head { margin-bottom: var(--icp-space-4); }
+    .icp-video-media { aspect-ratio: 1 / 1; }
+    .icp-video-body { padding: var(--icp-space-4); }
     .icp-faults-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: var(--icp-space-3);
     }
     .icp-fault-model-cap { padding: var(--icp-space-2) var(--icp-space-3); }
     .icp-fault-body { padding: var(--icp-space-3); gap: var(--icp-space-1); }
-    .icp-fault-body h3 { font-size: var(--icp-text-sm); }
+    .icp-page .icp-fault-body h3 { font-size: var(--icp-text-sm); }
     .icp-fault-body p { display: none; }
 
     .icp-identify { padding: var(--icp-space-8) 0; }
     .icp-identify-grid { gap: var(--icp-space-6); }
     .icp-identify-visual { padding: var(--icp-space-4); }
-    .icp-identify-text h2 { font-size: var(--icp-text-xl); }
+    .icp-page .icp-identify-text h2 { font-size: var(--icp-text-xl); }
     .icp-identify-form { flex-direction: column; }
     .icp-identify-form .icp-btn-dark { width: 100%; min-height: 48px; }
 
@@ -1900,7 +2289,7 @@
 
   /* Keep 4 stamps strictly single-line at 360px on the 8-step type scale */
   @media (max-width: 396px) {
-    .icp-stamp-cell { padding: var(--icp-space-3) 10px; }
+    .icp-stamp-cell { padding: var(--icp-space-3) var(--icp-space-2); }
     .icp-stamp-figure { font-size: var(--icp-text-md); }
     .icp-hero-primary-cta { font-size: var(--icp-text-sm); }
   }
@@ -1924,6 +2313,9 @@
 
       <div class="icp-hero-grid">
         <div class="icp-hero-copy">
+          {%- if section.settings.hero_eyebrow != blank -%}
+            <p class="icp-hero-eyebrow">{{ section.settings.hero_eyebrow }}</p>
+          {%- endif -%}
           <h1 class="icp-hero-title">{{ section.settings.hero_h1 }}</h1>
           <p class="icp-hero-lead">{{ section.settings.hero_lead }}</p>
 
@@ -1973,17 +2365,27 @@
             </span>
           </div>
 
-          <div class="icp-diagram-body">
-            <div class="icp-diagram-frame">
+          {%- assign hero_asset = section.settings.hero_diagram_asset -%}
+          {%- assign hero_is_photo = false -%}
+          {%- if hero_asset contains '.webp' or hero_asset contains '.jpg' or hero_asset contains '.jpeg' or hero_asset contains '.png' -%}
+            {%- assign hero_is_photo = true -%}
+          {%- endif -%}
+          {%- assign has_diagram_groups = false -%}
+          {%- if section.settings.diagram_accent_title != blank or section.settings.diagram_neutral_title != blank -%}
+            {%- assign has_diagram_groups = true -%}
+          {%- endif -%}
+          <div class="icp-diagram-body{% unless has_diagram_groups %} is-full{% endunless %}">
+            <div class="icp-diagram-frame{% if hero_is_photo %} is-photo{% endif %}">
               <img
-                src="{{ section.settings.hero_diagram_asset | asset_url }}"
+                src="{{ hero_asset | asset_url }}"
                 alt="{{ section.settings.hero_diagram_alt | escape }}"
-                width="420"
-                height="290"
+                width="{% if hero_is_photo %}1120{% else %}420{% endif %}"
+                height="{% if hero_is_photo %}700{% else %}290{% endif %}"
                 fetchpriority="high"
                 decoding="async"
               >
             </div>
+            {%- if has_diagram_groups -%}
             <div class="icp-diagram-groups">
               <div class="icp-diagram-group is-replace">
                 <span class="icp-diagram-group-kicker">{{ section.settings.diagram_accent_kicker }}</span>
@@ -1996,12 +2398,15 @@
                 <span class="icp-diagram-group-sub">{{ section.settings.diagram_neutral_sub }}</span>
               </div>
             </div>
+            {%- endif -%}
           </div>
 
+          {%- if section.settings.hero_diagram_caption != blank -%}
           <p class="icp-diagram-caption">
-            <span class="icp-caption-swatch" aria-hidden="true"></span>
+            {%- unless hero_is_photo -%}<span class="icp-caption-swatch" aria-hidden="true"></span>{%- endunless -%}
             <span>{{ section.settings.hero_diagram_caption }}</span>
           </p>
+          {%- endif -%}
         </div>
 
         <ul class="icp-stamp-strip" aria-label="Key service facts">
@@ -2022,12 +2427,12 @@
           <li class="icp-stamp-cell">
             <a class="icp-stamp-link" href="#prices">
               <span class="icp-stamp-figure">{{ section.settings.stamp2_figure | default: '£49 diagnostic' }}</span>
-              <span class="icp-stamp-label">{{ section.settings.stamp2_label | default: 'credited, repairs from £249' }}</span>
+              <span class="icp-stamp-label">{{ section.settings.stamp2_label | default: 'Credited towards your repair' }}</span>
             </a>
           </li>
           <li class="icp-stamp-cell">
-            <span class="icp-stamp-figure">{{ section.settings.stamp3_figure | default: '2 working days' }}</span>
-            <span class="icp-stamp-label">{{ section.settings.stamp3_label | default: 'to your written fixed quote' }}</span>
+            <span class="icp-stamp-figure">{{ section.settings.stamp3_figure | default: 'Data prioritised' }}</span>
+            <span class="icp-stamp-label">{{ section.settings.stamp3_label | default: 'Original SSD kept, no routine wipe' }}</span>
           </li>
           <li class="icp-stamp-cell">
             <a class="icp-stamp-link" href="#warranty">
@@ -2040,8 +2445,111 @@
     </div>
   </section>
 
-  <!-- BAND 2: GOOGLE REVIEWS (#fafafa, compact) -->
-  <section class="icp-section icp-section-soft icp-section-compact" id="google-reviews">
+  <!-- BAND 2: REAL FITZROVIA BENCH CASE STUDIES (#fafafa, compact) -->
+  {%- assign proof_blocks = section.blocks | where: 'type', 'proof_photo' -%}
+  {%- if proof_blocks.size > 0 -%}
+  {%- assign has_case_1 = false -%}
+  {%- assign has_case_2 = false -%}
+  {%- for block in proof_blocks -%}
+    {%- if block.settings.case_group == '2' -%}
+      {%- assign has_case_2 = true -%}
+    {%- else -%}
+      {%- assign has_case_1 = true -%}
+    {%- endif -%}
+  {%- endfor -%}
+  <section class="icp-section icp-section-soft icp-section-compact" id="bench-cases">
+    <div class="icp-container">
+      <div class="icp-section-head">
+        <h2 class="icp-section-title">{{ section.settings.bench_heading | default: 'From our Fitzrovia bench' }}</h2>
+        {%- if section.settings.bench_lead != blank -%}
+          <p class="icp-section-lead">{{ section.settings.bench_lead }}</p>
+        {%- endif -%}
+      </div>
+      <div class="icp-cases-stack">
+        {%- if has_case_1 -%}
+        <div class="icp-case-block">
+          {%- if section.settings.case_1_title != blank -%}
+          <div class="icp-case-header">
+            <div class="icp-case-title-wrap">
+              {%- if has_case_2 -%}
+                <span class="icp-case-num">Case 01</span>
+              {%- endif -%}
+              <h3 class="icp-case-title">{{ section.settings.case_1_title }}</h3>
+            </div>
+            {%- if section.settings.case_1_outcome != blank -%}
+            <span class="icp-case-outcome">
+              <span class="icp-case-outcome-dot" aria-hidden="true"></span>
+              <span>{{ section.settings.case_1_outcome }}</span>
+            </span>
+            {%- endif -%}
+          </div>
+          {%- endif -%}
+          <div class="icp-case-grid">
+            {%- for block in proof_blocks -%}
+              {%- if block.settings.case_group != '2' -%}
+              <figure class="icp-photo-card" {{ block.shopify_attributes }}>
+                <div class="icp-fault-visual">
+                  <img
+                    src="{{ block.settings.image_asset | asset_url }}"
+                    alt="{{ block.settings.alt | escape }}"
+                    width="960"
+                    height="720"
+                    loading="lazy"
+                    decoding="async"
+                  >
+                </div>
+                <figcaption class="icp-fault-model-cap">{{ block.settings.caption | escape | replace: 'USB-C', '<span style="white-space:nowrap">USB-C</span>' }}</figcaption>
+              </figure>
+              {%- endif -%}
+            {%- endfor -%}
+          </div>
+        </div>
+        {%- endif -%}
+
+        {%- if has_case_2 -%}
+        <div class="icp-case-block">
+          {%- if section.settings.case_2_title != blank -%}
+          <div class="icp-case-header">
+            <div class="icp-case-title-wrap">
+              <span class="icp-case-num">Case 02</span>
+              <h3 class="icp-case-title">{{ section.settings.case_2_title }}</h3>
+            </div>
+            {%- if section.settings.case_2_outcome != blank -%}
+            <span class="icp-case-outcome">
+              <span class="icp-case-outcome-dot" aria-hidden="true"></span>
+              <span>{{ section.settings.case_2_outcome }}</span>
+            </span>
+            {%- endif -%}
+          </div>
+          {%- endif -%}
+          <div class="icp-case-grid">
+            {%- for block in proof_blocks -%}
+              {%- if block.settings.case_group == '2' -%}
+              <figure class="icp-photo-card" {{ block.shopify_attributes }}>
+                <div class="icp-fault-visual">
+                  <img
+                    src="{{ block.settings.image_asset | asset_url }}"
+                    alt="{{ block.settings.alt | escape }}"
+                    width="960"
+                    height="720"
+                    loading="lazy"
+                    decoding="async"
+                  >
+                </div>
+                <figcaption class="icp-fault-model-cap">{{ block.settings.caption | escape | replace: 'USB-C', '<span style="white-space:nowrap">USB-C</span>' }}</figcaption>
+              </figure>
+              {%- endif -%}
+            {%- endfor -%}
+          </div>
+        </div>
+        {%- endif -%}
+      </div>
+    </div>
+  </section>
+  {%- endif -%}
+
+  <!-- BAND 3: GOOGLE REVIEWS (#ffffff, compact) -->
+  <section class="icp-section icp-section-compact" id="google-reviews">
     <div class="icp-container">
       <div class="icp-reviews-head">
         <div class="icp-reviews-head-main">
@@ -2067,7 +2575,31 @@
     </div>
   </section>
 
-  <!-- BAND 3: PRICE ANCHOR PLATE (#ffffff, compact) -->
+  <!-- BAND 4: 4-PILLAR AUTHORITY (#fafafa, compact) -->
+  {%- assign authority_blocks = section.blocks | where: 'type', 'authority_pillar' -%}
+  {%- if authority_blocks.size > 0 -%}
+  <section class="icp-section icp-section-soft icp-section-compact" id="why-specialist">
+    <div class="icp-container">
+      <div class="icp-section-head">
+        <h2 class="icp-section-title">{{ section.settings.authority_heading | default: 'Why iCorrect is the right team for you' }}</h2>
+        {%- if section.settings.authority_lead != blank -%}
+          <p class="icp-section-lead">{{ section.settings.authority_lead }}</p>
+        {%- endif -%}
+      </div>
+      <ol class="icp-authority-grid" aria-label="Why specialist microelectronics diagnosis matters">
+        {%- for block in authority_blocks -%}
+        <li class="icp-authority-cell" {{ block.shopify_attributes }}>
+          <span class="icp-authority-num">{%- if block.settings.number != blank -%}{{ block.settings.number }}{%- else -%}0{{ forloop.index }}{%- endif -%}</span>
+          <h3 class="icp-authority-title">{{ block.settings.title | escape | replace: 'in-house', '<span style="white-space:nowrap">in-house</span>' }}</h3>
+          <p class="icp-authority-body">{{ block.settings.body }}</p>
+        </li>
+        {%- endfor -%}
+      </ol>
+    </div>
+  </section>
+  {%- endif -%}
+
+  <!-- BAND 5: PRICE ANCHOR PLATE (#ffffff, compact) -->
   <section class="icp-section icp-section-compact" id="prices">
     <div class="icp-container">
       <div class="icp-section-head">
@@ -2096,68 +2628,104 @@
           <div class="icp-price-chip">
             <span class="icp-price-chip-model">Collection and return</span>
             <span class="icp-price-chip-val">Included</span>
-            <span class="icp-price-chip-sub">Insured UK courier, even if you decline</span>
+            <span class="icp-price-chip-sub">Free UK courier collection and insured return</span>
           </div>
         </li>
       </ul>
     </div>
   </section>
 
-  {%- if in_preview_wrapper != true and section.settings.wizard_intro != blank -%}
-  <!-- Shopify OS 2.0 seamless top strip for Band 4 (#f4f4f5) -->
-  <div class="icp-wizard-intro-strip" id="quote-section">
-    <div class="icp-container">
-      <p class="icp-wizard-intro-line">{{ section.settings.wizard_intro }}</p>
+  {%- if in_preview_wrapper != true -%}
+    {%- if section.settings.wizard_intro != blank -%}
+    <!-- Shopify OS 2.0 seamless top strip for Band 6 (#f4f4f5) -->
+    <div class="icp-wizard-intro-strip" id="quote-section">
+      <div class="icp-container">
+        <p class="icp-wizard-intro-line">{{ section.settings.wizard_intro }}</p>
+      </div>
     </div>
-  </div>
+    {%- else -%}
+    <div id="quote-section" aria-hidden="true"></div>
+    {%- endif -%}
   {%- endif -%}
 
   {%- endif -%}
 
   {%- if render_part == 'all' or render_part == 'bottom' -%}
 
-  {%- if in_preview_wrapper != true -%}
-  <!-- Shopify OS 2.0 seamless bottom scroll-cue strip for Band 4 (#f4f4f5) -->
+  {%- if in_preview_wrapper != true and section.settings.wizard_scroll_cue != blank -%}
+  <!-- Shopify OS 2.0 seamless bottom scroll-cue strip for Band 6 (#f4f4f5) -->
   <div class="icp-wizard-outro-strip">
     <div class="icp-container">
       <p class="icp-wizard-scroll-cue">
-        <span>{{ section.settings.wizard_scroll_cue | default: 'Want to see real Fitzrovia bench photos, our 4-step process, or how we compare?' }}</span>
-        <a href="#bench-cases">Scroll down</a>
+        <span>{{ section.settings.wizard_scroll_cue }}</span>
+        <a href="#workshop-videos">Scroll down</a>
       </p>
     </div>
   </div>
   {%- endif -%}
 
-  <!-- BAND 5: BENCH PROOF PHOTO STRIP (#ffffff) -->
-  {%- assign proof_blocks = section.blocks | where: 'type', 'proof_photo' -%}
-  {%- if proof_blocks.size > 0 -%}
-  <section class="icp-section" id="bench-cases">
+  <!-- BAND 7: CLICK-TO-PLAY FITZROVIA BENCH VIDEOS (#ffffff, compact) -->
+  {%- assign video_blocks = section.blocks | where: 'type', 'video_card' -%}
+  {%- if video_blocks.size > 0 -%}
+  <section class="icp-section icp-section-compact" id="workshop-videos">
     <div class="icp-container">
-      <div class="icp-section-head">
-        <h2 class="icp-section-title">{{ section.settings.bench_heading | default: 'From our Fitzrovia bench' }}</h2>
-        {%- if section.settings.bench_lead != blank -%}
-          <p class="icp-section-lead">{{ section.settings.bench_lead }}</p>
+      <div class="icp-videos-head">
+        <div class="icp-videos-head-copy">
+          {%- if section.settings.videos_kicker != blank -%}
+            <span class="icp-videos-kicker">{{ section.settings.videos_kicker }}</span>
+          {%- endif -%}
+          <h2 class="icp-section-title">{{ section.settings.videos_heading | default: 'Watch inside our Fitzrovia microelectronics lab' }}</h2>
+          {%- if section.settings.videos_lead != blank -%}
+            <p class="icp-section-lead">{{ section.settings.videos_lead }}</p>
+          {%- endif -%}
+        </div>
+        {%- if section.settings.videos_badge != blank -%}
+        <span class="icp-videos-badge">
+          <span class="icp-case-outcome-dot" aria-hidden="true"></span>
+          <span>{{ section.settings.videos_badge }}</span>
+        </span>
         {%- endif -%}
       </div>
-      <div class="icp-faults-grid">
-        {%- for block in proof_blocks -%}
-        <figure class="icp-photo-card" {{ block.shopify_attributes }}>
-          <div class="icp-fault-visual">
+      <div class="icp-videos-grid">
+        {%- for block in video_blocks -%}
+        {%- assign v_num = forloop.index | prepend: '0' -%}
+        <article class="icp-video-card" {{ block.shopify_attributes }}>
+          <div
+            class="icp-video-media"
+            data-ic-yt="{{ block.settings.youtube_id | escape }}"
+            data-ic-yt-title="{{ block.settings.aria_title | default: block.settings.title | escape }}"
+            role="button"
+            tabindex="0"
+            aria-label="Play video: {{ block.settings.aria_title | default: block.settings.title | escape }}"
+          >
             <img
-              src="{{ block.settings.image_asset | asset_url }}"
-              alt="{{ block.settings.alt | escape }}"
-              width="960"
-              height="720"
+              src="https://i.ytimg.com/vi/{{ block.settings.youtube_id | escape }}/oar2.jpg"
+              onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/{{ block.settings.youtube_id | escape }}/hqdefault.jpg';"
+              alt="{{ block.settings.aria_title | default: block.settings.title | escape }}"
               loading="lazy"
               decoding="async"
+              width="405"
+              height="506"
             >
+            <span class="icp-video-tag">{{ block.settings.tag | default: 'Fitzrovia bench' }} &middot; {{ v_num }}</span>
+            <span class="icp-video-play" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path d="M6 4l11 6-11 6z"/>
+              </svg>
+            </span>
           </div>
-          <figcaption class="icp-fault-model-cap">{{ block.settings.caption }}</figcaption>
-        </figure>
+          <div class="icp-video-body">
+            <h3 class="icp-video-title">{{ block.settings.title }}</h3>
+            {%- if block.settings.description != blank -%}
+              <p class="icp-video-desc">{{ block.settings.description }}</p>
+            {%- endif -%}
+          </div>
+        </article>
         {%- endfor -%}
       </div>
     </div>
   </section>
+  <script src="{{ 'icorrect-video-panel.js' | asset_url }}" defer="defer"></script>
   {%- endif -%}
 
   <!-- BAND 6: 4-STEP DIAGNOSTIC TIMELINE RAIL (#fafafa, compact) -->
@@ -2167,6 +2735,12 @@
     <div class="icp-container">
       <div class="icp-timeline-head">
         <h2>{{ section.settings.rail_heading | default: 'Diagnosed in 2 working days. Repaired in 2 working days once you approve.' }}</h2>
+        {%- if section.settings.rail_express_badge != blank -%}
+        <span class="icp-express-pill">
+          <span class="icp-diagram-pill-dot" aria-hidden="true"></span>
+          <span>{{ section.settings.rail_express_badge }}</span>
+        </span>
+        {%- endif -%}
       </div>
       <div class="icp-timeline-rail-wrap">
         <div class="icp-timeline-bracket-grid" aria-hidden="true">
@@ -2199,7 +2773,7 @@
               {%- elsif step_index == 4 -%}
                 <span class="icp-timeline-mobile-badge is-repair">from £249, 2 working days once approved</span>
               {%- endif -%}
-              <p class="icp-timeline-step-title">{{ step_index }}. {{ block.settings.title }}</p>
+              <h3 class="icp-timeline-step-title">{{ step_index }}. {{ block.settings.title }}</h3>
               <p>{{ block.settings.line }}</p>
             </li>
           {%- endfor -%}
@@ -2534,17 +3108,19 @@
       var mobileCta = document.getElementById("icp-mobile-sticky-cta");
       var heroActions = document.getElementById("hero-actions");
       var quoteSection = document.getElementById("quote-section");
+      var wizardSection = document.getElementById("get-free-quote") || document.querySelector(".qw-section");
       var closingCta = document.getElementById("closing-cta");
       var siteFooter = document.querySelector(".icp-site-footer, footer");
       var heroInView = true;
       var quoteInView = false;
+      var wizardInView = false;
       var closingInView = false;
       var footerInView = false;
 
       function syncMobileBar() {
         if (!mobileBar || !mobileCta) return;
         var isMobile = window.innerWidth <= 768;
-        var show = isMobile && !heroInView && !quoteInView && !closingInView && !footerInView;
+        var show = isMobile && !heroInView && !quoteInView && !wizardInView && !closingInView && !footerInView;
         mobileBar.classList.toggle("is-visible", show);
         mobileBar.setAttribute("aria-hidden", String(!show));
         if (show) mobileCta.removeAttribute("tabindex");
@@ -2563,6 +3139,12 @@
             quoteInView = entries[entries.length - 1].isIntersecting;
             syncMobileBar();
           }, { rootMargin: "-52px 0px 0px 0px", threshold: 0.01 }).observe(quoteSection);
+        }
+        if (wizardSection) {
+          new IntersectionObserver(function (entries) {
+            wizardInView = entries[entries.length - 1].isIntersecting;
+            syncMobileBar();
+          }, { rootMargin: "-52px 0px 40px 0px", threshold: 0.01 }).observe(wizardSection);
         }
         if (closingCta) {
           new IntersectionObserver(function (entries) {
@@ -2711,72 +3293,41 @@
     { "type": "text", "id": "breadcrumb_label", "label": "Breadcrumb label" },
     { "type": "text", "id": "hero_h1", "label": "Hero H1" },
     { "type": "textarea", "id": "hero_lead", "label": "Hero lead" },
-    { "type": "text", "id": "triage_title", "label": "Triage plate title" },
-    { "type": "text", "id": "triage_item_1", "label": "Triage item 1" },
-    {
-      "type": "select",
-      "id": "triage_item_1_kind",
-      "label": "Triage item 1 icon",
-      "default": "check",
-      "options": [
-        { "value": "check", "label": "Check" },
-        { "value": "cross", "label": "Cross" }
-      ]
-    },
-    { "type": "text", "id": "triage_item_2", "label": "Triage item 2" },
-    {
-      "type": "select",
-      "id": "triage_item_2_kind",
-      "label": "Triage item 2 icon",
-      "default": "check",
-      "options": [
-        { "value": "check", "label": "Check" },
-        { "value": "cross", "label": "Cross" }
-      ]
-    },
-    { "type": "text", "id": "triage_item_2_link_label", "label": "Triage item 2 link label" },
-    { "type": "text", "id": "triage_item_2_link_url", "label": "Triage item 2 link URL" },
-    { "type": "text", "id": "triage_item_3", "label": "Triage item 3" },
-    {
-      "type": "select",
-      "id": "triage_item_3_kind",
-      "label": "Triage item 3 icon",
-      "default": "cross",
-      "options": [
-        { "value": "check", "label": "Check" },
-        { "value": "cross", "label": "Cross" }
-      ]
-    },
-    { "type": "text", "id": "cta_primary_label", "label": "Primary CTA label", "default": "Book your £49 diagnostic" },
+    { "type": "text", "id": "cta_primary_label", "label": "Primary CTA label", "default": "Book your diagnostic" },
     { "type": "text", "id": "cta_secondary_label", "label": "Secondary CTA label", "default": "See how it works" },
     { "type": "text", "id": "diagram_title", "label": "Diagram header title" },
     { "type": "text", "id": "diagram_pill", "label": "Diagram header pill" },
     { "type": "text", "id": "hero_diagram_asset", "label": "Hero diagram asset filename" },
     { "type": "text", "id": "hero_diagram_alt", "label": "Hero diagram alt text" },
-    { "type": "text", "id": "diagram_accent_kicker", "label": "Diagram accent group kicker" },
-    { "type": "text", "id": "diagram_accent_title", "label": "Diagram accent group title" },
-    { "type": "text", "id": "diagram_accent_sub", "label": "Diagram accent group subline" },
-    { "type": "text", "id": "diagram_neutral_kicker", "label": "Diagram neutral group kicker" },
-    { "type": "text", "id": "diagram_neutral_title", "label": "Diagram neutral group title" },
-    { "type": "text", "id": "diagram_neutral_sub", "label": "Diagram neutral group subline" },
     { "type": "text", "id": "hero_diagram_caption", "label": "Hero diagram caption" },
     { "type": "text", "id": "stamp2_figure", "label": "Stamp 2 figure", "default": "£49 diagnostic" },
-    { "type": "text", "id": "stamp2_label", "label": "Stamp 2 label", "default": "credited, repairs from £249" },
-    { "type": "text", "id": "stamp3_figure", "label": "Stamp 3 figure", "default": "2 working days" },
-    { "type": "text", "id": "stamp3_label", "label": "Stamp 3 label", "default": "to your written fixed quote" },
+    { "type": "text", "id": "stamp2_label", "label": "Stamp 2 label", "default": "Credited towards your repair" },
+    { "type": "text", "id": "stamp3_figure", "label": "Stamp 3 figure", "default": "Data prioritised" },
+    { "type": "text", "id": "stamp3_label", "label": "Stamp 3 label", "default": "Original SSD kept, no routine wipe" },
     { "type": "text", "id": "stamp4_figure", "label": "Stamp 4 figure", "default": "2-year warranty" },
     { "type": "text", "id": "stamp4_label", "label": "Stamp 4 label", "default": "on the circuits we repair" },
     { "type": "text", "id": "trustindex_widget_id", "label": "Trustindex widget ID", "default": "47cc7ef8590e8871fa062160cf7" },
+    { "type": "text", "id": "authority_heading", "label": "Authority 4-pillar heading", "default": "Why iCorrect is the right team for you" },
+    { "type": "textarea", "id": "authority_lead", "label": "Authority 4-pillar lead" },
     { "type": "text", "id": "bench_heading", "label": "Bench photo strip heading", "default": "From our Fitzrovia bench" },
     { "type": "textarea", "id": "bench_lead", "label": "Bench photo strip lead" },
+    { "type": "text", "id": "case_1_title", "label": "Case 01 device and fault" },
+    { "type": "text", "id": "case_1_outcome", "label": "Case 01 outcome tag" },
+    { "type": "text", "id": "case_2_title", "label": "Case 02 device and fault" },
+    { "type": "text", "id": "case_2_outcome", "label": "Case 02 outcome tag" },
+    { "type": "text", "id": "videos_kicker", "label": "Videos kicker line" },
+    { "type": "text", "id": "videos_heading", "label": "Videos heading", "default": "Watch inside our Fitzrovia microelectronics lab" },
+    { "type": "textarea", "id": "videos_lead", "label": "Videos lead" },
+    { "type": "text", "id": "videos_badge", "label": "Videos header badge" },
     { "type": "text", "id": "rail_heading", "label": "Process rail heading", "default": "Diagnosed in 2 working days. Repaired in 2 working days once you approve." },
+    { "type": "text", "id": "rail_express_badge", "label": "Express turnaround pill", "default": "Express turnarounds available" },
     { "type": "text", "id": "compare_heading", "label": "Comparison heading" },
     { "type": "textarea", "id": "compare_lead", "label": "Comparison lead" },
     { "type": "text", "id": "warranty_exclusion_2", "label": "Second warranty exclusion" },
     { "type": "text", "id": "symptoms_heading", "label": "Symptom tiles heading" },
     { "type": "textarea", "id": "symptoms_lead", "label": "Symptom tiles lead" },
     { "type": "text", "id": "wizard_intro", "label": "Wizard intro line" },
-    { "type": "text", "id": "wizard_scroll_cue", "label": "Wizard bottom scroll cue", "default": "Want to see real Fitzrovia bench photos, our 4-step process, or how we compare?" },
+    { "type": "text", "id": "wizard_scroll_cue", "label": "Wizard bottom scroll cue" },
     { "type": "text", "id": "faq_heading", "label": "FAQ heading", "default": "Questions before you book" },
     { "type": "text", "id": "prices_heading", "label": "Pricing band heading" },
     { "type": "textarea", "id": "prices_lead", "label": "Pricing band lead" },
@@ -2785,12 +3336,42 @@
   ],
   "blocks": [
     {
+      "type": "authority_pillar",
+      "name": "Authority pillar",
+      "settings": [
+        { "type": "text", "id": "number", "label": "Number (e.g. 01)" },
+        { "type": "text", "id": "title", "label": "Pillar title" },
+        { "type": "textarea", "id": "body", "label": "Pillar description" }
+      ]
+    },
+    {
       "type": "proof_photo",
       "name": "Bench proof photo",
       "settings": [
+        {
+          "type": "select",
+          "id": "case_group",
+          "label": "Case study row",
+          "default": "1",
+          "options": [
+            { "value": "1", "label": "Case 01" },
+            { "value": "2", "label": "Case 02" }
+          ]
+        },
         { "type": "text", "id": "image_asset", "label": "Asset filename" },
         { "type": "text", "id": "alt", "label": "Alt text" },
         { "type": "text", "id": "caption", "label": "1-line mono caption" }
+      ]
+    },
+    {
+      "type": "video_card",
+      "name": "Fitzrovia bench video",
+      "settings": [
+        { "type": "text", "id": "youtube_id", "label": "YouTube video ID" },
+        { "type": "text", "id": "tag", "label": "Tag label", "default": "Fitzrovia bench" },
+        { "type": "text", "id": "title", "label": "Video title" },
+        { "type": "text", "id": "aria_title", "label": "Accessible video title" },
+        { "type": "textarea", "id": "description", "label": "Short description" }
       ]
     },
     {
