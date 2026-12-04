@@ -1,0 +1,322 @@
+<section class="section" id="common-faults">
+  <div class="ic-container">
+    <div class="section-head section-head--compact">
+      <h2 class="section-title">{{ section.settings.heading | escape }}</h2>
+      <p class="section-lead">{{ section.settings.lead | escape }}</p>
+    </div>
+
+    <div class="faults-grid">
+      <a class="fault-tile" href="#quote-section" data-photo-slot="fault-cracked-lcd">
+        <div class="fault-visual">
+          {%- if section.settings.fault_1_image != blank -%}
+            <img
+              src="{{ section.settings.fault_1_image | image_url: width: 1280 }}"
+              width="{{ section.settings.fault_1_image.width }}"
+              height="{{ section.settings.fault_1_image.height }}"
+              loading="lazy"
+              alt="{{ section.settings.fault_1_alt | escape }}"
+            >
+          {%- else -%}
+            <img
+              src="{{ 'ico-11-fault-cracked-lcd.webp' | asset_url }}"
+              width="1280"
+              height="960"
+              loading="lazy"
+              alt="{{ section.settings.fault_1_alt | escape }}"
+            >
+          {%- endif -%}
+        </div>
+        <div class="fault-body">
+          <div class="fault-title-row">
+            <h3>{{ section.settings.fault_1_title | escape }}</h3>
+            <span class="chev-right" aria-hidden="true"></span>
+          </div>
+          <span class="fault-tag">{{ section.settings.fault_1_tag | escape }}</span>
+          <p>{{ section.settings.fault_1_body | escape }}</p>
+          <span class="fault-model-cap">{{ section.settings.fault_1_caption | escape }}</span>
+        </div>
+      </a>
+
+      <a class="fault-tile" href="#quote-section" data-photo-slot="fault-flexgate">
+        <div class="fault-visual">
+          {%- if section.settings.fault_2_image != blank -%}
+            <img
+              src="{{ section.settings.fault_2_image | image_url: width: 1280 }}"
+              width="{{ section.settings.fault_2_image.width }}"
+              height="{{ section.settings.fault_2_image.height }}"
+              loading="lazy"
+              alt="{{ section.settings.fault_2_alt | escape }}"
+            >
+          {%- else -%}
+            <img
+              src="{{ 'ico-11-fault-flexgate.webp' | asset_url }}"
+              width="1280"
+              height="960"
+              loading="lazy"
+              alt="{{ section.settings.fault_2_alt | escape }}"
+            >
+          {%- endif -%}
+        </div>
+        <div class="fault-body">
+          <div class="fault-title-row">
+            <h3>{{ section.settings.fault_2_title | escape }}</h3>
+            <span class="chev-right" aria-hidden="true"></span>
+          </div>
+          <span class="fault-tag">{{ section.settings.fault_2_tag | escape }}</span>
+          <p>{{ section.settings.fault_2_body | escape }}</p>
+          <span class="fault-model-cap">{{ section.settings.fault_2_caption | escape }}</span>
+        </div>
+      </a>
+
+      <a class="fault-tile" href="#quote-section" data-photo-slot="fault-dustgate">
+        <div class="fault-visual">
+          {%- if section.settings.fault_3_image != blank -%}
+            <img
+              src="{{ section.settings.fault_3_image | image_url: width: 1280 }}"
+              width="{{ section.settings.fault_3_image.width }}"
+              height="{{ section.settings.fault_3_image.height }}"
+              loading="lazy"
+              alt="{{ section.settings.fault_3_alt | escape }}"
+            >
+          {%- else -%}
+            <img
+              src="{{ 'ico-11-fault-dustgate.webp' | asset_url }}"
+              width="1280"
+              height="960"
+              loading="lazy"
+              alt="{{ section.settings.fault_3_alt | escape }}"
+            >
+          {%- endif -%}
+        </div>
+        <div class="fault-body">
+          <div class="fault-title-row">
+            <h3>{{ section.settings.fault_3_title | escape }}</h3>
+            <span class="chev-right" aria-hidden="true"></span>
+          </div>
+          <span class="fault-tag">{{ section.settings.fault_3_tag | escape }}</span>
+          <p>{{ section.settings.fault_3_body | escape }}</p>
+          <span class="fault-model-cap">{{ section.settings.fault_3_caption | escape }}</span>
+        </div>
+      </a>
+
+      <a class="fault-tile" href="#quote-section" data-photo-slot="fault-backlight">
+        <div class="fault-visual">
+          {%- if section.settings.fault_4_image != blank -%}
+            <img
+              src="{{ section.settings.fault_4_image | image_url: width: 720 }}"
+              width="{{ section.settings.fault_4_image.width }}"
+              height="{{ section.settings.fault_4_image.height }}"
+              loading="lazy"
+              alt="{{ section.settings.fault_4_alt | escape }}"
+            >
+          {%- else -%}
+            <img
+              src="{{ 'ico-11-fault-backlight.webp' | asset_url }}"
+              width="720"
+              height="540"
+              loading="lazy"
+              alt="{{ section.settings.fault_4_alt | escape }}"
+            >
+          {%- endif -%}
+        </div>
+        <div class="fault-body">
+          <div class="fault-title-row">
+            <h3>{{ section.settings.fault_4_title | escape }}</h3>
+            <span class="chev-right" aria-hidden="true"></span>
+          </div>
+          <span class="fault-tag">{{ section.settings.fault_4_tag | escape }}</span>
+          <p>{{ section.settings.fault_4_body | escape }}</p>
+          <span class="fault-model-cap">{{ section.settings.fault_4_caption | escape }}</span>
+        </div>
+      </a>
+
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "MSS Common faults",
+  "tag": "div",
+  "class": "mss-ad",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Cracked, flickering, lined or dark?"
+    },
+    {
+      "type": "textarea",
+      "id": "lead",
+      "label": "Lead copy",
+      "default": "Find your fault below, then choose your model in the quote for your exact price."
+    },
+    {
+      "type": "header",
+      "content": "Fault 1"
+    },
+    {
+      "type": "image_picker",
+      "id": "fault_1_image",
+      "label": "Fault 1 photo",
+      "info": "Leave blank to use the default bench photo."
+    },
+    {
+      "type": "text",
+      "id": "fault_1_alt",
+      "label": "Fault 1 alt text",
+      "default": "MacBook Pro 14-inch M2 A2779 on the iCorrect workshop bench with a cracked screen, black ink patches and vertical colour lines"
+    },
+    {
+      "type": "text",
+      "id": "fault_1_title",
+      "label": "Fault 1 title",
+      "default": "Cracked screen or lines"
+    },
+    {
+      "type": "text",
+      "id": "fault_1_tag",
+      "label": "Fault 1 tag",
+      "default": "Panel replacement"
+    },
+    {
+      "type": "textarea",
+      "id": "fault_1_body",
+      "label": "Fault 1 description",
+      "default": "Cracks, spreading black patches or coloured lines after a knock or a drop."
+    },
+    {
+      "type": "text",
+      "id": "fault_1_caption",
+      "label": "Fault 1 model caption",
+      "default": "MacBook Pro 14\" (M2, A2779)"
+    },
+    {
+      "type": "header",
+      "content": "Fault 2"
+    },
+    {
+      "type": "image_picker",
+      "id": "fault_2_image",
+      "label": "Fault 2 photo",
+      "info": "Leave blank to use the default bench photo."
+    },
+    {
+      "type": "text",
+      "id": "fault_2_alt",
+      "label": "Fault 2 alt text",
+      "default": "MacBook Pro 13-inch Touch Bar A1706 on the iCorrect workshop bench with stage-light glow along the bottom edge of the screen, known as Flexgate"
+    },
+    {
+      "type": "text",
+      "id": "fault_2_title",
+      "label": "Fault 2 title",
+      "default": "Flickering and Flexgate"
+    },
+    {
+      "type": "text",
+      "id": "fault_2_tag",
+      "label": "Fault 2 tag",
+      "default": "Cable or panel"
+    },
+    {
+      "type": "textarea",
+      "id": "fault_2_body",
+      "label": "Fault 2 description",
+      "default": "A stage-light glow along the bottom edge, or a screen that goes dark past a certain angle."
+    },
+    {
+      "type": "text",
+      "id": "fault_2_caption",
+      "label": "Fault 2 model caption",
+      "default": "MacBook Pro 13\" (Intel, A1706)"
+    },
+    {
+      "type": "header",
+      "content": "Fault 3"
+    },
+    {
+      "type": "image_picker",
+      "id": "fault_3_image",
+      "label": "Fault 3 photo",
+      "info": "Leave blank to use the default bench photo."
+    },
+    {
+      "type": "text",
+      "id": "fault_3_alt",
+      "label": "Fault 3 alt text",
+      "default": "MacBook Pro 16-inch A2141 on the iCorrect workshop bench with repeating vertical grey and colour bars on an uncracked screen, known as Dustgate"
+    },
+    {
+      "type": "text",
+      "id": "fault_3_title",
+      "label": "Fault 3 title",
+      "default": "Dustgate bars"
+    },
+    {
+      "type": "text",
+      "id": "fault_3_tag",
+      "label": "Fault 3 tag",
+      "default": "Cable or panel"
+    },
+    {
+      "type": "textarea",
+      "id": "fault_3_body",
+      "label": "Fault 3 description",
+      "default": "Vertical bars or colour distortion across a screen that is not cracked, caused by display cable wear."
+    },
+    {
+      "type": "text",
+      "id": "fault_3_caption",
+      "label": "Fault 3 model caption",
+      "default": "MacBook Pro 16\" (Intel, A2141)"
+    },
+    {
+      "type": "header",
+      "content": "Fault 4"
+    },
+    {
+      "type": "image_picker",
+      "id": "fault_4_image",
+      "label": "Fault 4 photo",
+      "info": "Leave blank to use the default bench photo."
+    },
+    {
+      "type": "text",
+      "id": "fault_4_alt",
+      "label": "Fault 4 alt text",
+      "default": "MacBook Pro 16-inch M1 A2485 on the iCorrect workshop bench with a dark screen and a faint image visible under a light"
+    },
+    {
+      "type": "text",
+      "id": "fault_4_title",
+      "label": "Fault 4 title",
+      "default": "Dark screen or no backlight"
+    },
+    {
+      "type": "text",
+      "id": "fault_4_tag",
+      "label": "Fault 4 tag",
+      "default": "Checked first"
+    },
+    {
+      "type": "textarea",
+      "id": "fault_4_body",
+      "label": "Fault 4 description",
+      "default": "Your MacBook chimes, or shows a faint image under a torch, but the screen stays dark."
+    },
+    {
+      "type": "text",
+      "id": "fault_4_caption",
+      "label": "Fault 4 model caption",
+      "default": "MacBook Pro 16\" (M1, A2485)"
+    }
+  ],
+  "presets": [
+    {
+      "name": "MSS Common faults"
+    }
+  ]
+}
+{% endschema %}
