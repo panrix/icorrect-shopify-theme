@@ -164,15 +164,6 @@ const toggles = `<style>
 .qwp summary{padding:8px 12px;cursor:pointer;color:#fff}.qwp div{padding:0 12px 10px;display:grid;gap:8px}
 .qwp label{display:grid;gap:3px}.qwp select{width:100%;min-height:34px;border-radius:6px;border:0;padding:0 6px;font:inherit}
 @media (max-width:719px){.qwp{right:8px;top:auto;bottom:76px;width:auto;max-width:232px;opacity:.94}}
-/* Preview-only layout B (?head=inline): title and price on one grey line. Never shipped to the theme. */
-@media (min-width:1024px){
-html.qwp-inline #qwResCard{grid-template-areas:"top price" "cross cross" "proc proc" "side turn" "note klarna" "cta cta" "more more"}
-html.qwp-inline #qwResCard:has(#qwSlotPanel[hidden]){grid-template-areas:"top price" "cross cross" "proc proc" "side side" "turn turn" "note klarna" "cta cta" "more more"}
-html.qwp-inline #qwResCard::before{content:"";grid-row:1;grid-column:1/-1;border-radius:14px;background:#f5f5f5}
-html.qwp-inline #qwResCard .qw-res-top{align-self:center;padding:24px 0 24px 24px!important}
-html.qwp-inline #qwResCard .qw-price-trust-price{align-self:center;margin:0!important;padding:20px 24px 20px 0;background:none}
-html.qwp-inline #qwResCard .qw-trust-cross,html.qwp-inline #qwResCard .qw-tat{margin-top:12px!important}
-}
 </style>
 <script>
 (function () {
@@ -180,7 +171,6 @@ html.qwp-inline #qwResCard .qw-trust-cross,html.qwp-inline #qwResCard .qw-tat{ma
   try { v = Object.assign(v, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
   var q = new URLSearchParams(location.search);
   ['funnel', 'express', 'clock'].forEach(function (k) { if (q.get(k)) v[k] = q.get(k); });
-  if (q.get('head') === 'inline') document.documentElement.classList.add('qwp-inline');
   var cap = { open: { next: 2, same: 2, diagnostic: 2 }, last: { next: 1, same: 1, diagnostic: 1 }, full: { next: 0, same: 0, diagnostic: 0 } };
   function apply() {
     window.QW_PREVIEW = { funnel: v.funnel, express: v.express === 'off' ? { enabled: false } : { enabled: true, variants: { next: 1, same: 2, diagnostic: 3 }, capacity: cap[v.express] } };

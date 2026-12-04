@@ -3149,6 +3149,17 @@ body:has(.qw-step.on #qwResCard) .qw-crumb-back{display:inline-flex;align-items:
   body:has(.qw-step.on #qwResCard) #qwResCard{column-gap:32px}
   #qwResCard .qw-window-strip--times{grid-template-columns:repeat(4,minmax(0,1fr))}
   body:has(.qw-step.on #qwResCard) .qw-sticky-cta{padding-left:max(24px,calc(50% - 532px));padding-right:max(24px,calc(50% - 532px))}
+  /* Layout B (Ricky, 4 Dec): title and price share one grey line. */
+  #qwResCard{grid-template-areas:"top price" "cross cross" "proc proc" "side turn" "note klarna" "cta cta" "more more"}
+  #qwResCard:has(#qwSlotPanel[hidden]){grid-template-areas:"top price" "cross cross" "proc proc" "side side" "turn turn" "note klarna" "cta cta" "more more"}
+  #qwResCard::before{content:"";grid-row:1;grid-column:1/-1;border-radius:14px;background:#f5f5f5}
+  #qwResCard .qw-res-top{align-self:center;padding:24px 0 24px 24px!important}
+  #qwResCard .qw-price-trust-price{align-self:center;margin:0!important;padding:20px 24px 20px 0;background:none}
+  #qwResCard :is(.qw-trust-cross,.qw-tat){margin-top:12px!important}
+  /* Price, then "Inc. VAT", then "All-in total", each on its own line. */
+  #qwResCard .qw-price-row{flex-direction:column;align-items:center;gap:2px}
+  #qwResCard .qw-price-vat{font:500 15px/1.2 var(--font-sans);color:#171717}
+  #qwResCard .qw-price-from{margin:2px 0 0}
 }
 /* The three steps are one flow: the line between them is blue. */
 #qwResCard .qw-journey-step:not(:last-child)::after{height:2px;background:var(--qw-accent,#0070f3)}
