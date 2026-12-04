@@ -1,7 +1,7 @@
 /**
  * Regression tests for Ricky's approved theme and quote wizard fixes:
  * 1. layout/theme.liquid smooth-scroll guard + details-disclosure.js / details-modal.js null guards
- * 2. Trust tile star removal + Fitzrovia Mon to Fri 9am to 6pm hours
+ * 2. Trust tile star removal + Fitzrovia Mon to Fri 9:30am to 5:30pm hours
  * 3. B3/B4 under-200 mail-in explanation note and disabled courier hint
  * 4. Dawn div:empty .qw-confirm-backdrop fix
  * 5. Mobile CTA ordering above #qwDeliveryReveal, cookie banner offset, and deterministic sticky CTA
@@ -145,7 +145,7 @@ describe('Item 1: theme.liquid smooth-scroll guard and details element null-guar
   });
 });
 
-describe('Item 2: remove star icons and set Fitzrovia hours to Mon to Fri 9am to 6pm', () => {
+describe('Item 2: remove star icons and set Fitzrovia hours to Mon to Fri 9:30am to 5:30pm', () => {
   it('GRO-8: keeps the gold stars (restored pre-23 Nov look), no aggregateRating, and the 4.8 from 750+ wording', () => {
     assert.equal(wizardJs.includes('qw-trust-stars'), true);
     assert.equal(wizardJs.includes('aggregateRating'), false);
@@ -170,8 +170,8 @@ describe('Item 2: remove star icons and set Fitzrovia hours to Mon to Fri 9am to
     assert.match(chunk, /renderKlarnaLine\(0\)/);
   });
 
-  it('uses Mon to Fri 9am to 6pm on Fitzrovia drop-off card and walk-in morning window on Fridays', () => {
-    assert.match(wizardJs, /12 Margaret Street, Fitzrovia W1W 8JQ\. Mon to Fri 9am to 6pm\./);
+  it('uses Mon to Fri 9:30am to 5:30pm on Fitzrovia drop-off card and walk-in morning window on Fridays', () => {
+    assert.match(wizardJs, /12 Margaret Street, Fitzrovia W1W 8JQ\. Mon to Fri 9:30am to 5:30pm\./);
     assert.equal(/Fri 10am to 6pm/.test(wizardJs), false);
 
     const sandbox = { window: {} };

@@ -292,12 +292,12 @@ describe('ICO-11 visual, copy, and SEO parity with 5033f06', () => {
     assert.ok(faults.includes('MacBook Pro 13\\" (Intel, A1706)') || faults.includes('MacBook Pro 13" (Intel, A1706)'));
   });
 
-  it('preserves Fitzrovia address, Mon-Fri 9am-6pm / Sat-Sun Closed hours, and optional image_picker workshop photo slots', () => {
+  it('preserves Fitzrovia address, Mon-Fri 9:30am-5:30pm / Sat-Sun Closed hours, and optional image_picker workshop photo slots', () => {
     const workshop = read('sections/ico-11-workshop-warranty.liquid');
     const schema = parseSchema(workshop, 'sections/ico-11-workshop-warranty.liquid');
     assert.ok(workshop.includes('12 Margaret Street, Audley House, London W1W 8JQ'));
     assert.ok(workshop.includes('Mon to Fri'));
-    assert.ok(workshop.includes('9am to 6pm'));
+    assert.ok(workshop.includes('9:30am to 5:30pm'));
     assert.ok(workshop.includes('Sat &amp; Sun'));
     assert.ok(workshop.includes('Closed'));
     const pickers = schema.settings.filter((s) => s.type === 'image_picker');

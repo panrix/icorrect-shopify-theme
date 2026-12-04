@@ -2145,7 +2145,7 @@
             '<span class="qw-delivery-radio" aria-hidden="true"><span></span></span>' +
             '<span class="qw-delivery-body">' +
               '<span class="qw-delivery-title qw-opt-name">Drop off in Fitzrovia</span>' +
-              '<span class="qw-delivery-sub qw-opt-meta">Bring it to 12 Margaret Street, Fitzrovia W1W 8JQ. Mon to Fri 9am to 6pm.</span>' +
+              '<span class="qw-delivery-sub qw-opt-meta">Bring it to 12 Margaret Street, Fitzrovia W1W 8JQ. Mon to Fri 9:30am to 5:30pm.</span>' +
             '</span>' +
             '<span class="qw-delivery-price qw-opt-price free">Free</span>' +
           '</div>' +
