@@ -3,6 +3,9 @@
  *
  * Windows: Today (B1/B2 before 14:00 Europe/London), Tomorrow, or later — no customer-facing 2pm copy.
  * Day-parts: AM (09:00–12:00) / PM (12:00–17:00).
+ * Today's Morning window closes at 12:00 London time (it has started and
+ * is ending); after that only Today Afternoon is offered until the 14:00
+ * same-day cutoff removes Today altogether.
  * B3/B4: earliest = tomorrow.
  * Cutoff always uses UK time — never the browser timezone.
  *
@@ -21,6 +24,12 @@
     { id: 'AM', label: 'Morning', detail: '9am – 12pm', startHour: 9, endHour: 12 },
     { id: 'PM', label: 'Afternoon', detail: '12pm – 5pm', startHour: 12, endHour: 17 },
   ];
+
+  /* London hour from which a day-part can no longer be booked for Today.
+     AM closes at noon (its end). PM never closes on its own: Today is
+     removed entirely at the 14:00 same-day cutoff (SAME_DAY_CUTOFF_HOUR). */
+  var SAME_DAY_CUTOFF_HOUR = 14;
+  var PART_CLOSES_AT = { AM: 12, PM: 17 };
 
   function pad2(n) {
     return n < 10 ? '0' + n : String(n);
@@ -100,7 +109,7 @@
     now = now || new Date();
     var today = startOfDay(londonToday(now));
     var hour = londonHour(now);
-    var before2pm = hour < 14;
+    var before2pm = hour < SAME_DAY_CUTOFF_HOUR;
     var inner = band === 'B1' || band === 'B2';
 
     if (inner && before2pm) {
@@ -181,6 +190,65 @@
   }
 
   /**
+   * Is a day-part still bookable for the given date?
+   * Only Today is ever restricted: a window whose close hour has passed
+   * (London time, DST-safe) is unavailable. Future dates are always open.
+   * @param {{ iso?: string, isToday?: boolean }|null} date slot date entry
+   * @param {string|{id:string}} part day-part id or object
+   * @param {Date} [now]
+   */
+  function isPartAvailable(date, part, now) {
+    var id = part && typeof part === 'object' ? part.id : part;
+    if (!date || !id) return false;
+    var todayISO = toISODate(startOfDay(londonToday(now || new Date())));
+    var isToday = date.iso ? date.iso === todayISO : !!date.isToday;
+    if (!isToday) return true;
+    var closes = PART_CLOSES_AT[id];
+    if (typeof closes !== 'number') return true;
+    return londonHour(now || new Date()) < closes;
+  }
+
+  /**
+   * Day-parts for a date, each flagged available / unavailable.
+   */
+  function dayPartsFor(date, now) {
+    return dayParts().map(function (p) {
+      p.available = isPartAvailable(date, p.id, now);
+      return p;
+    });
+  }
+
+  /**
+   * Default day-part id for a date: keep the preferred one when it is still
+   * bookable, otherwise the first bookable window (Today after 12:00 -> PM).
+   * @returns {string|null}
+   */
+  function defaultPartId(date, now, preferredId) {
+    var parts = dayPartsFor(date, now);
+    if (preferredId) {
+      for (var i = 0; i < parts.length; i++) {
+        if (parts[i].id === preferredId && parts[i].available) return preferredId;
+      }
+    }
+    for (var j = 0; j < parts.length; j++) {
+      if (parts[j].available) return parts[j].id;
+    }
+    return null;
+  }
+
+  /**
+   * Is a chosen courier slot still bookable right now? Checks the same-day
+   * cutoff for the band and the day-part close time.
+   */
+  function isSlotAvailable(band, date, part, now) {
+    if (!date || !part) return false;
+    now = now || new Date();
+    var gate = earliestCollectionDay(band, now);
+    if (date.iso && date.iso < toISODate(startOfDay(gate.earliest))) return false;
+    return isPartAvailable(date, part, now);
+  }
+
+  /**
    * Human cart property for Collection Window.
    * @param {{ iso: string, isToday?: boolean }} date
    * @param {{ id: string, label: string, detail: string }} part
@@ -207,6 +275,11 @@
     earliestCollectionDay: earliestCollectionDay,
     listCollectionDates: listCollectionDates,
     dayParts: dayParts,
+    dayPartsFor: dayPartsFor,
+    isPartAvailable: isPartAvailable,
+    defaultPartId: defaultPartId,
+    isSlotAvailable: isSlotAvailable,
+    SAME_DAY_CUTOFF_HOUR: SAME_DAY_CUTOFF_HOUR,
     formatCollectionWindow: formatCollectionWindow,
     slotCartProperties: slotCartProperties,
     toISODate: toISODate,

@@ -1358,8 +1358,12 @@
   var _courierQuote = null;
   var _postcodeResolved = false;
   var _quoteShownCaptured = false;
-  var _collectionSlot = { date: null, part: null };
+  var _collectionSlot = { date: null, part: null }; _slotAutoMoved = false;
   var _collectionSlotDates = [];
+  /* Set when a courier window the customer had chosen closed (Today Morning
+     after 12:00) and we moved them to the next open one. Book then stops once
+     so they see the change before paying. Cleared when they pick a slot. */
+  var _slotAutoMoved = false;
   var SLOT_STRIP_COUNT = 5;
   var SLOT_CALENDAR_COUNT = 28;
 
@@ -2251,9 +2255,41 @@
     return window.ICorrectWalkin ? window.ICorrectWalkin.dates(list, londonWall(), isoJourneyDate, { allowSameDay: CFG.sameDayDropOff !== false }) : list;
   }
 
+  /* Courier only: grey out a window that has already closed for Today
+     (Morning after 12:00 London time) and move the selection to the first
+     window still open, so we never pre-select a slot in the past. */
+  function applyCourierPartGate(panel) {
+    var slots = window.ICorrectCourierSlots;
+    if (!panel || !slots || typeof slots.isPartAvailable !== 'function') return;
+    if (selectedServiceKind() === 'workshop') return;
+    var date = _collectionSlot.date;
+    var now = new Date();
+    var btns = panel.querySelectorAll('.qw-window-btn');
+    btns.forEach(function (btn) {
+      var open = slots.isPartAvailable(date, btn.getAttribute('data-part'), now);
+      btn.classList.toggle('qw-window-off', !open);
+      if (open) btn.removeAttribute('aria-disabled'); else btn.setAttribute('aria-disabled', 'true');
+      btn.disabled = !open;
+    });
+    var curId = _collectionSlot.part && _collectionSlot.part.id;
+    var nextId = slots.defaultPartId(date, now, curId);
+    if (nextId === curId) return;
+    if (curId) _slotAutoMoved = true;
+    var parts = slots.dayParts();
+    _collectionSlot.part = parts.filter(function (p) { return p.id === nextId; })[0] || null;
+    btns.forEach(function (btn) {
+      var on = btn.getAttribute('data-part') === nextId;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    syncIcorrectQuote();
+    refreshServiceJourney();
+  }
+
   function applySlotMode() {
     var panel = document.getElementById('qwSlotPanel');
-    if (!panel || !window.ICorrectWalkin) return;
+    if (!panel) return;
+    if (!window.ICorrectWalkin) { applyCourierPartGate(panel); return; }
     var wall = londonWall();
     window.ICorrectWalkin.applyMode(panel, {
       workshop: selectedServiceKind() === 'workshop',
@@ -2267,12 +2303,14 @@
         refreshServiceJourney();
       }
     });
+    applyCourierPartGate(panel);
   }
 
   function selectCollectionDate(iso) {
     var found = findSlotDate(iso);
     if (!found) return;
     _collectionSlot.date = found;
+    _slotAutoMoved = false;
     paintDateStrip();
     applySlotMode();
     syncIcorrectQuote();
@@ -2341,6 +2379,11 @@
 
     var parts = window.ICorrectCourierSlots.dayParts();
     var keepPart = _collectionSlot.part && _collectionSlot.part.id;
+    if (selectedServiceKind() !== 'workshop' && typeof window.ICorrectCourierSlots.defaultPartId === 'function') {
+      var gatedPart = window.ICorrectCourierSlots.defaultPartId(_collectionSlot.date, new Date(), keepPart) || keepPart;
+      if (keepPart && gatedPart !== keepPart) _slotAutoMoved = true;
+      keepPart = gatedPart;
+    }
     var activePart = parts.filter(function(p) { return p.id === keepPart; })[0] || parts[0] || null;
     _collectionSlot.part = activePart;
     partsEl.innerHTML = parts.map(function(p) {
@@ -2359,6 +2402,7 @@
         btn.setAttribute('aria-selected', 'true');
         var id = btn.getAttribute('data-part');
         _collectionSlot.part = parts.filter(function(p) { return p.id === id; })[0] || null;
+        _slotAutoMoved = false;
         syncIcorrectQuote();
         refreshServiceJourney();
         trackSlotSelected();
@@ -2503,7 +2547,7 @@
       _quoteShownCaptured = false;
       syncIcorrectQuote();
       if (reveal) reveal.hidden = true;
-      if (slotPanel) { slotPanel.hidden = true; _collectionSlot = { date: null, part: null }; _collectionSlotDates = []; }
+      if (slotPanel) { slotPanel.hidden = true; _collectionSlot = { date: null, part: null }; _slotAutoMoved = false; _collectionSlotDates = []; }
       if (mailPanel) mailPanel.hidden = true;
       if (result) { result.hidden = true; result.innerHTML = ''; }
       if (pcCard) pcCard.classList.remove('qw-postcode-card-resolved');
@@ -2564,7 +2608,7 @@
     } else if (quote.forcedMailIn || quote.service === 'mail-in') {
       selectServiceCard('mailin');
       setMailInOptionVisible(true);
-      if (slotPanel) { slotPanel.hidden = true; _collectionSlot = { date: null, part: null }; _collectionSlotDates = []; }
+      if (slotPanel) { slotPanel.hidden = true; _collectionSlot = { date: null, part: null }; _slotAutoMoved = false; _collectionSlotDates = []; }
       if (mailPanel) mailPanel.hidden = false;
       if (result) {
         result.hidden = false;
@@ -2612,7 +2656,7 @@
           hideServiceJourney();
         }
       } else {
-        if (slotPanel) { slotPanel.hidden = true; _collectionSlot = { date: null, part: null }; }
+        if (slotPanel) { slotPanel.hidden = true; _collectionSlot = { date: null, part: null }; _slotAutoMoved = false; }
         if (mailPanel) mailPanel.hidden = false;
         refreshServiceJourney();
       }
@@ -2635,7 +2679,7 @@
         _dropPc = String(input.value || '').trim();
         var result = document.getElementById('qwCourierResult'); if (result) result.hidden = true;
         var mp = document.getElementById('qwMailinPanel'); if (mp) mp.hidden = true;
-        _collectionSlot = { date: null, part: null };
+        _collectionSlot = { date: null, part: null }; _slotAutoMoved = false;
         renderCollectionSlots(_courierQuote && _courierQuote.band);
         var sp = document.getElementById('qwSlotPanel'); if (sp && _collectionSlotDates.length) sp.hidden = false;
         updateCollectionNotice();
@@ -2646,7 +2690,7 @@
       } else {
         var back = link.getAttribute('data-pre') === 'mailin' ? 'mailin' : 'courier';
         dropoffReset();
-        _collectionSlot = { date: null, part: null };
+        _collectionSlot = { date: null, part: null }; _slotAutoMoved = false;
         var target = container.querySelector('.qw-opt-card[data-svc="' + back + '"]');
         container.querySelectorAll('.qw-opt-card[data-opt="svc"]').forEach(function(c) { c.classList.remove('sel', 'active'); });
         if (target && !target.hidden && !target.classList.contains('qw-opt-disabled')) target.classList.add('sel', 'active');
@@ -3842,6 +3886,20 @@
       }
       if (!_collectionSlot.date || !_collectionSlot.part) {
         if (errBox) errBox.textContent = 'Pick a collection date and window.';
+        return null;
+      }
+      if (window.ICorrectCourierSlots && typeof window.ICorrectCourierSlots.isSlotAvailable === 'function' &&
+          !window.ICorrectCourierSlots.isSlotAvailable(_courierQuote.band, _collectionSlot.date, _collectionSlot.part, new Date())) {
+        /* Page left open past a cutoff: refresh to the next open window and ask them to check it. */
+        renderCollectionSlots(_courierQuote.band);
+        _slotAutoMoved = false;
+        if (errBox) errBox.textContent = 'That collection window has now passed. We have moved you to the next one, please check it and book again.';
+        return null;
+      }
+      if (_slotAutoMoved) {
+        /* The window they had picked closed while the page was open and we moved it for them. */
+        _slotAutoMoved = false;
+        if (errBox) errBox.textContent = 'That collection window has now passed. We have moved you to the next one, please check it and book again.';
         return null;
       }
       var slotProps = window.ICorrectCourierSlots
@@ -5173,7 +5231,7 @@ var errHide = document.getElementById('qwEqErr'); if (errHide) { errHide.hidden 
     _courierQuote = null;
     _postcodeResolved = false;
     _quoteShownCaptured = false;
-    _collectionSlot = { date: null, part: null };
+    _collectionSlot = { date: null, part: null }; _slotAutoMoved = false;
     window.__icorrectQuote = {};
     _collectionProducts = [];
     _trackedSteps = {};
