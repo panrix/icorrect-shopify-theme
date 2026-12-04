@@ -130,7 +130,8 @@ engine.registerTag('paginate', {
 engine.registerFilter('asset_url', (v) => '/assets/' + v);
 engine.registerFilter('stylesheet_tag', (v) => `<link rel="stylesheet" href="${v}">`);
 engine.registerFilter('json', (v) => JSON.stringify(v === undefined ? null : v));
-engine.registerFilter('money_without_currency', (v) => v);
+/* Shopify returns "549.00" for 54900 pence. Only the wizard's product context (product pages) uses it. */
+engine.registerFilter('money_without_currency', (v) => (v === undefined || v === null || v === '' ? v : (Number(v) / 100).toFixed(2)));
 engine.registerFilter('money_without_trailing_zeros', (v) => {
   const n = Number(v || 0) / 100;
   return '£' + (Number.isInteger(n) ? String(n) : n.toFixed(2));
@@ -141,6 +142,7 @@ const stripSchema = (s) => s.replace(/\{%-?\s*schema\s*-?%\}[\s\S]*?\{%-?\s*ends
 const source = stripSchema(read('sections/quote-wizard.liquid'));
 const pillarSource = stripSchema(read('sections/macbook-pillar-page.liquid'));
 const repairCollectionSource = stripSchema(read('sections/ic-repair-collection.liquid'));
+const macbookProductSource = stripSchema(read('sections/ic-macbook-product.liquid'));
 
 const baseContext = {
   linklists: {
@@ -628,6 +630,128 @@ await renderRepairCollectionPage(
   'templates/collection.macbook-diagnostic.json'
 );
 
+/* MacBook product pages (ICO-218): templates/product.macbook-product-template.json rendered with real
+   catalogue fixtures. Titles and prices come from assets/repair-catalogue-map.json; tags come from the
+   Shopify export (the A2442 screen product really carries a stray "trackpad-repair" tag, which the
+   section must ignore). product.collections lists the service and family hubs first, so the model
+   collection picker is exercised. */
+const macbookModelByHandle = new Map();
+for (const m of Object.values(cat.models || {})) {
+  if (m.device !== 'macbook') continue;
+  for (const r of Object.values(m.repairs || {})) macbookModelByHandle.set(r.handle, m);
+}
+const exportTags = (handle) => {
+  const p = products.get(handle);
+  const t = p && p.tags;
+  if (Array.isArray(t)) return t;
+  return typeof t === 'string' && t ? t.split(',').map((s) => s.trim()).filter(Boolean) : [];
+};
+const productDrop = (r, extra = {}) => {
+  const pence = Math.round(Number(r.price) * 100);
+  return {
+    id: r.variantId,
+    title: r.title,
+    handle: r.handle,
+    url: '/products/' + r.handle,
+    price: pence,
+    price_min: pence,
+    available: true,
+    type: 'MacBook Repair',
+    vendor: 'iCorrect',
+    tags: exportTags(r.handle),
+    featured_image: null,
+    selected_or_first_available_variant: { id: r.variantId, sku: '' },
+    metafields: { custom: {} },
+    ...extra,
+  };
+};
+
+async function renderMacbookProductPage(outFile, handle, serviceHandle) {
+  const model = macbookModelByHandle.get(handle);
+  if (!model) throw new Error('no catalogue model for ' + handle);
+  const repair = Object.values(model.repairs).find((r) => r.handle === handle);
+  const modelHandle = model.slug.replace('-inch', '') + '-repair-prices';
+  const familyHandle = (model.name.match(/^MacBook (Pro|Air) (\d+)/) || [])
+    .slice(1)
+    .join('-')
+    .toLowerCase();
+  const modelCollection = {
+    handle: modelHandle,
+    title: model.name + ' Repair Prices',
+    url: '/collections/' + modelHandle,
+    products: Object.values(model.repairs).map((r) => productDrop(r)),
+  };
+  modelCollection.products_count = modelCollection.products.length;
+  const product = productDrop(repair, {
+    collections: [
+      { handle: serviceHandle, title: serviceHandle, url: '/collections/' + serviceHandle, products_count: 29 },
+      { handle: 'macbook-repair-prices', title: 'MacBook Repair Prices', url: '/collections/macbook-repair-prices', products_count: 197 },
+      ...(familyHandle ? [{ handle: `macbook-${familyHandle}-repair-prices`, title: 'Family', url: `/collections/macbook-${familyHandle}-repair-prices`, products_count: 40 }] : []),
+      modelCollection,
+    ],
+  });
+
+  const tpl = JSON.parse(read('templates/product.macbook-product-template.json'));
+  const ctxBase = {
+    ...baseContext,
+    template: { name: 'product' },
+    request: { page_type: 'product' },
+    product,
+    shop: { url: 'https://www.icorrect.co.uk' },
+    cart: { currency: { iso_code: 'GBP' } },
+    routes: { root_url: '/', collections_url: '/collections' },
+  };
+  const parts = [];
+  for (const id of tpl.order || []) {
+    const sec = tpl.sections[id];
+    if (!sec || sec.disabled) continue;
+    if (sec.type === 'ic-macbook-product') {
+      const html = await engine.parseAndRender(macbookProductSource, {
+        ...ctxBase,
+        section: { id, settings: sec.settings || {}, blocks: [] },
+      });
+      parts.push(`<div class="shopify-section icpdp-product-section" id="shopify-section-${id}">${html}</div>`);
+    } else if (sec.type === 'quote-wizard') {
+      const wizardHtml = await engine.parseAndRender(source, {
+        ...ctxBase,
+        section: { id, settings: { ...baseContext.section.settings, ...(sec.settings || {}) }, blocks: [] },
+      });
+      parts.push(`<div class="shopify-section quote-wizard-section" id="shopify-section-${id}">${wizardHtml}</div>`);
+    } else {
+      throw new Error('unexpected section type on product template: ' + sec.type);
+    }
+  }
+
+  write(outFile, `<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>${repair.title} | iCorrect</title>
+<link rel="stylesheet" href="/assets/ic-brand.css">
+${pageCss}
+<style>
+body{margin:0;background:#ffffff;color:#111827;font-family:"Geist",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+main.icpdp-preview-main{max-width:none;margin:0;padding:0}
+</style>
+${cartShim}
+</head><body>${banner('MacBook product page (ICO-218)')}<main class="icpdp-preview-main">${parts.join('\n')}</main></body></html>`);
+}
+
+await renderMacbookProductPage(
+  'macbook-product-screen/index.html',
+  'macbook-pro-14-m1-2021-a2442-screen-repair',
+  'macbook-screen-repair-prices'
+);
+await renderMacbookProductPage(
+  'macbook-product-battery/index.html',
+  'macbook-air-13-m1-2020-a2337-battery-repair',
+  'macbook-battery-repair-prices'
+);
+await renderMacbookProductPage(
+  'macbook-product-diagnostic/index.html',
+  'macbook-pro-16-m1-2021-a2485-diagnostic',
+  'macbook-diagnostic-prices'
+);
+
 /* Index */
 write('index.html', `<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
@@ -637,6 +761,9 @@ write('index.html', `<!doctype html><html lang="en-GB"><head><meta charset="utf-
 <body>${banner('Start')}<div class="pv-wrap"><h1>iCorrect Preview</h1>
 <p>Branch <b>${branch}</b>${sha ? ' at ' + sha : ''}.</p>
 <div class="pv-links">
+  <a href="/macbook-product-screen/">MacBook product page: Pro 14&quot; A2442 screen repair (ICO-218)</a>
+  <a href="/macbook-product-battery/">MacBook product page: Air 13&quot; M1 A2337 battery (ICO-218)</a>
+  <a href="/macbook-product-diagnostic/">MacBook product page: Pro 16&quot; A2485 diagnostic (ICO-218)</a>
   <a href="/macbook-battery/">MacBook Battery Repair Prices (ICO-217a)</a>
   <a href="/macbook-keyboard/">MacBook Keyboard Repair Prices (ICO-217a)</a>
   <a href="/macbook-diagnostic/">MacBook Diagnostic Prices (ICO-217a)</a>
