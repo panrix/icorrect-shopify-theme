@@ -2538,7 +2538,7 @@
   <section class="icp-section icp-section-soft icp-section-compact" id="why-specialist">
     <div class="icp-container">
       <div class="icp-section-head">
-        <h2 class="icp-section-title">{{ section.settings.authority_heading | default: 'Why you only get one proper diagnostic' }}</h2>
+        <h2 class="icp-section-title">{{ section.settings.authority_heading | default: 'Why iCorrect is the right team for you' }}</h2>
         {%- if section.settings.authority_lead != blank -%}
           <p class="icp-section-lead">{{ section.settings.authority_lead }}</p>
         {%- endif -%}
@@ -2585,32 +2585,36 @@
           <div class="icp-price-chip">
             <span class="icp-price-chip-model">Collection and return</span>
             <span class="icp-price-chip-val">Included</span>
-            <span class="icp-price-chip-sub">Insured UK courier, even if you decline</span>
+            <span class="icp-price-chip-sub">Free UK courier collection and insured return</span>
           </div>
         </li>
       </ul>
     </div>
   </section>
 
-  {%- if in_preview_wrapper != true and section.settings.wizard_intro != blank -%}
-  <!-- Shopify OS 2.0 seamless top strip for Band 4 (#f4f4f5) -->
-  <div class="icp-wizard-intro-strip" id="quote-section">
-    <div class="icp-container">
-      <p class="icp-wizard-intro-line">{{ section.settings.wizard_intro }}</p>
+  {%- if in_preview_wrapper != true -%}
+    {%- if section.settings.wizard_intro != blank -%}
+    <!-- Shopify OS 2.0 seamless top strip for Band 6 (#f4f4f5) -->
+    <div class="icp-wizard-intro-strip" id="quote-section">
+      <div class="icp-container">
+        <p class="icp-wizard-intro-line">{{ section.settings.wizard_intro }}</p>
+      </div>
     </div>
-  </div>
+    {%- else -%}
+    <div id="quote-section" aria-hidden="true"></div>
+    {%- endif -%}
   {%- endif -%}
 
   {%- endif -%}
 
   {%- if render_part == 'all' or render_part == 'bottom' -%}
 
-  {%- if in_preview_wrapper != true -%}
+  {%- if in_preview_wrapper != true and section.settings.wizard_scroll_cue != blank -%}
   <!-- Shopify OS 2.0 seamless bottom scroll-cue strip for Band 6 (#f4f4f5) -->
   <div class="icp-wizard-outro-strip">
     <div class="icp-container">
       <p class="icp-wizard-scroll-cue">
-        <span>{{ section.settings.wizard_scroll_cue | default: 'Want to watch real Fitzrovia bench repairs, see our 4-step process, or compare with Apple?' }}</span>
+        <span>{{ section.settings.wizard_scroll_cue }}</span>
         <a href="#workshop-videos">Scroll down</a>
       </p>
     </div>
@@ -3295,7 +3299,7 @@
     { "type": "text", "id": "stamp4_figure", "label": "Stamp 4 figure", "default": "2-year warranty" },
     { "type": "text", "id": "stamp4_label", "label": "Stamp 4 label", "default": "on the circuits we repair" },
     { "type": "text", "id": "trustindex_widget_id", "label": "Trustindex widget ID", "default": "47cc7ef8590e8871fa062160cf7" },
-    { "type": "text", "id": "authority_heading", "label": "Authority 4-pillar heading", "default": "Why you only get one proper diagnostic" },
+    { "type": "text", "id": "authority_heading", "label": "Authority 4-pillar heading", "default": "Why iCorrect is the right team for you" },
     { "type": "textarea", "id": "authority_lead", "label": "Authority 4-pillar lead" },
     { "type": "text", "id": "bench_heading", "label": "Bench photo strip heading", "default": "From our Fitzrovia bench" },
     { "type": "textarea", "id": "bench_lead", "label": "Bench photo strip lead" },
@@ -3315,7 +3319,7 @@
     { "type": "text", "id": "symptoms_heading", "label": "Symptom tiles heading" },
     { "type": "textarea", "id": "symptoms_lead", "label": "Symptom tiles lead" },
     { "type": "text", "id": "wizard_intro", "label": "Wizard intro line" },
-    { "type": "text", "id": "wizard_scroll_cue", "label": "Wizard bottom scroll cue", "default": "Want to watch real Fitzrovia bench repairs, see our 4-step process, or compare with Apple?" },
+    { "type": "text", "id": "wizard_scroll_cue", "label": "Wizard bottom scroll cue", "default": "" },
     { "type": "text", "id": "faq_heading", "label": "FAQ heading", "default": "Questions before you book" },
     { "type": "text", "id": "prices_heading", "label": "Pricing band heading" },
     { "type": "textarea", "id": "prices_lead", "label": "Pricing band lead" },
