@@ -416,38 +416,53 @@
     min-height: 48px;
   }
 
-  /* Hero diagram stage (328px crisp desktop, un-squashed mobile) */
+  /* Hero real Fitzrovia bench photo card (16:10 edge-to-edge with crisp floating badges) */
   .ic13-diagram-stage {
+    margin: 0;
     background: var(--ic13-bg-2);
     border: 1px solid var(--ic13-line);
     border-radius: var(--ic13-r-lg);
-    padding: var(--ic13-space-4) var(--ic13-space-5);
+    overflow: hidden;
     width: 100%;
   }
-  .ic13-diagram-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--ic13-space-3);
-    margin-bottom: var(--ic13-space-3);
-    flex-wrap: wrap;
+  .ic13-diagram-frame {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    width: 100%;
+    overflow: hidden;
+    background: #111827;
   }
-  .ic13-diagram-title {
-    margin: 0;
-    font-size: var(--ic13-text-sm);
-    font-weight: 600;
-    color: var(--ic13-fg-1);
+  .ic13-diagram-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+  }
+  .ic13-hero-badges {
+    position: absolute;
+    top: var(--ic13-space-3);
+    left: var(--ic13-space-3);
+    right: var(--ic13-space-3);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ic13-space-2);
+    pointer-events: none;
   }
   .ic13-diagram-pill {
     display: inline-flex;
     align-items: center;
-    gap: var(--ic13-space-2);
-    padding: var(--ic13-space-1) var(--ic13-space-3);
+    gap: 6px;
+    padding: 5px 10px;
     border-radius: var(--ic13-r-pill);
-    background: var(--ic13-accent-soft);
+    background: rgba(17, 24, 39, 0.82);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
     font-size: var(--ic13-text-xs);
-    font-weight: 600;
-    color: var(--ic13-accent);
+    font-weight: 500;
+    line-height: 1.2;
+    color: #ffffff;
   }
   .ic13-diagram-pill-dot,
   .ic13-diagram-pill-dot:empty {
@@ -455,20 +470,7 @@
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: var(--ic13-accent);
-  }
-  .ic13-diagram-frame {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 0;
-  }
-  .ic13-diagram-frame img {
-    width: auto;
-    max-width: 100%;
-    height: 328px;
-    object-fit: contain;
-    margin: 0 auto;
+    background: #60a5fa;
   }
   .ic13-diagram-caption {
     margin: var(--ic13-space-3) 0 0;
@@ -1647,10 +1649,8 @@
     .ic13-hero-grid > .ic13-stamp-strip { order: 2; margin-top: var(--ic13-space-6); }
     .ic13-hero-grid > .ic13-diagram-stage { order: 3; margin-top: var(--ic13-space-5); }
 
-    .ic13-diagram-frame img {
-      width: 100%;
-      height: auto;
-      max-height: 320px;
+    .ic13-diagram-frame {
+      aspect-ratio: 16 / 10;
     }
 
     .ic13-specialty-row {
@@ -1889,25 +1889,25 @@
           </div>
         </div>
 
-        <div class="ic13-diagram-stage">
-          <div class="ic13-diagram-header">
-            <p class="ic13-diagram-title">{{ section.settings.diagram_title | default: 'Three ways to get your MacBook to us' }}</p>
-            <span class="ic13-diagram-pill">
-              <span class="ic13-diagram-pill-dot" aria-hidden="true"></span>
-              {{ section.settings.diagram_pill | default: 'Fitzrovia, W1W' }}
-            </span>
-          </div>
+        <figure class="ic13-diagram-stage">
           <div class="ic13-diagram-frame">
             <img
-              src="{{ section.settings.hero_diagram_asset | default: 'ico-13-london-service-options.svg' | asset_url }}"
-              alt="{{ section.settings.hero_diagram_alt | default: 'Isometric diagram of the ways to get your MacBook to iCorrect: London courier collection, free tracked UK mail-in, and booked drop-off at our Fitzrovia W1W workshop.' | escape }}"
-              width="480"
-              height="335"
+              src="{{ section.settings.hero_diagram_asset | default: 'macbook-board-hero.webp' | asset_url }}"
+              alt="{{ section.settings.hero_diagram_alt | default: 'iCorrect Fitzrovia microelectronics technician probing a MacBook logic board on our central London bench' | escape }}"
+              width="1200"
+              height="750"
               fetchpriority="high"
               decoding="async"
             >
+            <div class="ic13-hero-badges" aria-hidden="true">
+              <span class="ic13-diagram-pill">
+                <span class="ic13-diagram-pill-dot"></span>
+                {{ section.settings.diagram_pill | default: 'Fitzrovia, W1W' }}
+              </span>
+              <span class="ic13-diagram-pill">{{ section.settings.diagram_title | default: 'Microelectronics specialists' }}</span>
+            </div>
           </div>
-          <p class="ic13-diagram-caption">
+          <figcaption class="ic13-diagram-caption" style="padding: var(--ic13-space-3) var(--ic13-space-4); margin: 0; border-top: 1px solid var(--ic13-line);">
             <span class="ic13-caption-swatch" aria-hidden="true"></span>
             <span>{%- liquid
                 assign nw_text = section.settings.hero_diagram_caption | default: 'London courier in selected Zones 1 to 3 postcodes (£200+ orders and all £49 diagnostics), free tracked UK mail-in, or booked drop-off at 12 Margaret Street, Fitzrovia.' | escape
@@ -1915,8 +1915,8 @@
                   assign nw_text = nw_text | replace: nw_from[i], nw_to[i]
                 endfor
               -%}{{ nw_text }}</span>
-          </p>
-        </div>
+          </figcaption>
+        </figure>
 
         <ul class="ic13-stamp-strip" aria-label="Key service facts">
           <li class="ic13-stamp-cell">
@@ -2893,9 +2893,9 @@
     { "type": "textarea", "id": "hero_lead", "label": "Hero lead" },
     { "type": "text", "id": "cta_primary_label", "label": "Primary CTA label", "default": "Book your repair" },
     { "type": "text", "id": "cta_secondary_label", "label": "Secondary CTA label", "default": "See prices by service" },
-    { "type": "text", "id": "diagram_title", "label": "Diagram header title", "default": "Three ways to get your MacBook to us" },
-    { "type": "text", "id": "diagram_pill", "label": "Diagram header pill", "default": "Fitzrovia, W1W" },
-    { "type": "text", "id": "hero_diagram_asset", "label": "Hero diagram asset filename", "default": "ico-13-london-service-options.svg" },
+    { "type": "text", "id": "diagram_title", "label": "Hero badge 2 label", "default": "Microelectronics specialists" },
+    { "type": "text", "id": "diagram_pill", "label": "Hero badge 1 label", "default": "Fitzrovia, W1W" },
+    { "type": "text", "id": "hero_diagram_asset", "label": "Hero photo asset filename", "default": "macbook-board-hero.webp" },
     { "type": "text", "id": "hero_diagram_alt", "label": "Hero diagram alt text" },
     { "type": "text", "id": "hero_diagram_caption", "label": "Hero diagram caption" },
     { "type": "text", "id": "stamp2_figure", "label": "Stamp 2 figure", "default": "Fitzrovia bench" },
