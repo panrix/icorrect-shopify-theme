@@ -1223,8 +1223,18 @@ a.qw-d-val:hover { text-decoration: underline; text-underline-offset: 2px; }
   font: 500 14px var(--font-sans);
   cursor: pointer;
 }
-@media (min-width: 1024px) {
-  .qw-sticky-cta { display: none !important; }
+.qw-sticky-note,.qw-sticky-long{display:none}
+.qw-h-x{display:none}
+@media (min-width: 720px) {
+  .qw-sticky-cta { padding: 12px max(24px, calc(50% - 358px)); gap: 24px; }
+  .qw-sticky-copy { display: flex; align-items: center; gap: 16px; min-width: 0; }
+  .qw-sticky-price { font-size: 24px; }
+  .qw-sticky-note { display: block; font: 400 13px/1.35 var(--font-sans); color: #666; text-wrap: balance; }
+  .qw-sticky-long { display: inline; font: inherit; }
+  .qw-sticky-book { flex: none; padding: 13px 24px; font-size: 15px; }
+}
+@media (min-width: 720px) and (max-width: 959px) {
+  .qw-sticky-cta { padding-right: 88px; }
 }
 
 /* Breadcrumb */
@@ -1812,12 +1822,6 @@ a.qw-d-val:hover { text-decoration: underline; text-underline-offset: 2px; }
 }
 .qw-closure-note[hidden] { display: none !important; }
 .qw-cal-sheet .qw-closure-note { margin: 0 0 12px; }
-.qw-holiday-line {
-  margin: 24px 0 0;
-  font: 400 12px/16px var(--font-sans);
-  color: #666;
-}
-.qw-holiday-line[hidden] { display: none !important; }
 .qw-date-row {
   display: flex;
   align-items: stretch;
@@ -2043,7 +2047,7 @@ a.qw-d-val:hover { text-decoration: underline; text-underline-offset: 2px; }
 /* ── Series → model (workshop-os walk-in style) ───────────── */
 .qw-series-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 .qw-series-card {
@@ -2158,11 +2162,6 @@ a.qw-d-val:hover { text-decoration: underline; text-underline-offset: 2px; }
   font: 600 15px/1.35 var(--font-sans);
   letter-spacing: -0.2px;
   color: #171717;
-}
-.qw-m-item--change-model .qw-mn {
-  font-style: italic;
-  font-weight: 500;
-  color: #525252;
 }
 
 /* Issue list ↔ resolution panel: full-screen swap */
@@ -2595,6 +2594,7 @@ button.qw-dot.qw-prog-s .qw-prog-lbl {
   }
 }
 @media (max-width: 374px) {
+  #qwResCard .qw-btn-book{font-size:15px;padding-left:8px;padding-right:8px;white-space:nowrap}
   /* Keeps the refund line on one row on 360px phones. */
   .qw-nofix-sub { font-size: 11px; }
 }
@@ -2603,7 +2603,7 @@ button.qw-dot.qw-prog-s .qw-prog-lbl {
 .qw-postcode-wait { display: block; margin-top: 6px; font: 400 12px var(--font-sans); color: #808080; }
 
 /* Courier collection address note. Between the all-in price and Proceed.
-   Axiforma is the storefront face (theme custom font: Axiforma-R / Axiforma-M).
+   Geist, like the rest of the wizard.
    Sizes are px with !important because base.css sets body p to 16px / 17px
    and line-height 1.65 with !important, which otherwise stretches this note. */
 .qw-collect-notice {
@@ -2618,7 +2618,7 @@ button.qw-dot.qw-prog-s .qw-prog-lbl {
   border: 1px solid #F5C46B;
   border-radius: 10px;
   color: #4d4d4d;
-  font-family: "Axiforma-R", "Axiforma-M", Axiforma, var(--font-sans);
+  font-family: var(--font-sans);
   font-size: 14px !important;
   font-weight: 400;
   font-synthesis: weight;
@@ -2638,7 +2638,7 @@ button.qw-dot.qw-prog-s .qw-prog-lbl {
 .qw-collect-notice .qw-collect-copy,
 .qw-collect-notice .qw-collect-strong,
 .qw-collect-notice .qw-collect-rest {
-  font-family: "Axiforma-R", "Axiforma-M", Axiforma, var(--font-sans) !important;
+  font-family: var(--font-sans) !important;
   font-size: 14px !important;
   line-height: 19px !important;
   letter-spacing: -0.01em !important;
@@ -2814,26 +2814,359 @@ button.qw-dot.qw-prog-s .qw-prog-lbl {
 .qw-klarna-line.is-waiting{position:absolute;left:0;right:0;visibility:hidden;pointer-events:none}
 .qw-klarna-line klarna-placement{display:block;width:100%;min-width:0;max-width:100%}
 
-/* Mail-in explainer (out-of-courier-area postcodes): same confirm block as the original (light blue), positive tone. */
-.qw-mailin-explainer{padding:12px 14px}
-.qw-mailin-explainer .qw-courier-confirm-title{font-size:15px}
-.qw-mailin-steps{list-style:none;margin:10px 0 0;padding:0}
-.qw-mailin-steps li{display:flex;gap:10px;padding:8px 0;font-size:13px;line-height:1.4;color:var(--qw-text-2)}
-.qw-mailin-steps li + li{box-shadow:inset 0 1px 0 rgba(26,107,52,0.18)}
-.qw-mailin-steps strong{display:block;font-weight:600;color:var(--qw-text)}
-.qw-mailin-steps .qw-mono{flex:0 0 18px;padding-top:2px;font-size:11px;color:var(--qw-green)}
-
-/* Prefer to drop off? small secondary link that expands the Fitzrovia option inline. */
-.qw-dropoff{margin:10px 0 4px}
-.qw-dropoff[hidden]{display:none}
-.qw-dropoff-link{display:inline-flex;align-items:center;min-height:44px;padding:0 2px;background:none;border:0;font:500 14px/1.3 var(--font-sans,"Geist",Arial,Helvetica,sans-serif);color:var(--qw-text-2);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.qw-dropoff-link:hover{color:var(--qw-text)}
-.qw-dropoff-link:focus-visible{outline:2px solid var(--qw-accent,#0070f3);outline-offset:2px;border-radius:4px}
-.qw-dropoff-card{margin-top:4px;cursor:default}
-.qw-dropoff-card[hidden]{display:none}
 @media (min-width:720px){
   /* The OSM badge insets its logo 15px, so 3px sides put the Klarna logo on the 18px tile content line. */
   .qw-klarna-line{flex:1 1 100%;width:100%;padding:8px 3px 10px}
 }
 
 /* theme-sync retrigger 2026-11-29 */
+
+/* ===== ICO-214: simpler model, fault and price steps ===== */
+.qw-m-list--mac{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.qw-m-list--mac .qw-m-item{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;min-height:64px;padding:11px 16px}
+.qw-m-list--mac .qw-m-item.sel{padding:10px 15px}
+.qw-m-list--mac .qw-mn{flex:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.qw-mn-hint{font:400 13px/1.3 var(--font-sans);letter-spacing:0;color:#666}
+.qw-mn-num{font:500 12px/1.3 var(--font-mono);color:#666}
+@media (max-width:420px){.qw-m-list--mac{gap:8px}.qw-m-list--mac .qw-m-item{padding:10px 12px}.qw-m-list--mac .qw-mn{font-size:14px}.qw-mn-hint{font-size:12px}}
+.qw-help-hit{width:100%;border:0;text-align:left}
+.qw-help-none{margin:0;padding:10px;font:400 13px/1.4 var(--font-sans);color:#666}
+
+.qw-f-grid--mac .qw-f-card{min-height:96px}
+.qw-bench-line{grid-column:1/-1;margin:4px 0 0;font:400 13px/1.4 var(--font-sans);color:#666;text-align:center}
+@media (max-width:480px){.qw-f-card--last:nth-child(3n+2){grid-column:span 2}.qw-f-grid--mac{grid-template-columns:repeat(3,1fr);gap:8px}.qw-f-grid--mac .qw-f-card{min-height:88px;padding:10px 6px}.qw-f-grid--mac .qw-f-lbl{font-size:12.5px}}
+
+.qw-dcheck{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.qw-dcheck-card{display:flex;flex-direction:column;gap:10px;padding:10px 10px 14px;border:0;border-radius:12px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.1);cursor:pointer;text-align:left}
+.qw-dcheck-card:hover,.qw-dcheck-card:focus-visible{box-shadow:0 0 0 2px #171717}
+.qw-dcheck-card img,.qw-dcheck-ico{width:100%;height:150px;object-fit:cover;border-radius:8px;background:#f5f5f5}
+.qw-dcheck-ico{display:flex;align-items:center;justify-content:center}
+.qw-dcheck-ico svg{width:40px;height:40px;color:#666}
+.qw-dcheck-t{font:600 14px/1.35 var(--font-sans);color:#171717}
+@media (max-width:480px){.qw-dcheck{grid-template-columns:1fr}.qw-dcheck-card{flex-direction:row;align-items:center;padding:10px}.qw-dcheck-card img,.qw-dcheck-ico{width:112px;height:76px;flex:none}.qw-dcheck-ico svg{width:28px;height:28px}}
+
+/* Quote card: price, proof, service, turnaround, estimate, checkout */
+#qwResCard{position:relative;display:flex;flex-direction:column}
+#qwResCard .qw-res-top{padding:20px 24px 0}
+#qwResCard .qw-res-badge{margin-bottom:8px}
+#qwResCard .qw-res-p{margin-bottom:8px;max-width:none}
+#qwResCard .qw-price-trust{display:contents}
+.qw-panel{display:flex;flex-direction:column;gap:14px;min-width:0;margin:16px 24px 0;padding:14px;border-radius:12px;box-shadow:inset 0 0 0 1px #e6e6e6}
+.qw-panel .qw-section-label{margin:0 0 8px;padding-top:0}
+.qw-panel .qw-service-mapper{margin:0;padding:0}
+.qw-panel .qw-slot-panel .qw-section-label{margin-top:4px}
+.qw-feeoff{margin-top:8px;text-align:center}
+.qw-feeoff-title{font:600 13px/1.25 var(--font-sans);color:#171717}
+.qw-feeoff-sub{font:400 12px/1.3 var(--font-sans);color:#666}
+.qw-proc-sub{margin:4px 0 0;font:400 14px/1.45 var(--font-sans);color:#4d4d4d;text-wrap:pretty}
+.qw-proc-steps{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.qw-proc-steps li{display:flex;gap:10px;min-width:0}
+.qw-proc-n{flex:none;display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#171717;color:#fff;font:600 12px/1 var(--font-sans)}
+.qw-proc-t{font:600 14px/1.3 var(--font-sans);color:#171717;padding-top:2px}
+.qw-proc-d{margin-top:2px;font:400 13px/1.4 var(--font-sans);color:#666;text-wrap:pretty}
+.qw-proc .qw-estimate-row span:last-child{flex:none;white-space:nowrap}
+.qw-proc-data{display:flex;align-items:center;gap:8px;margin:0;padding:10px 12px;border-radius:8px;background:#f5f5f5;font:600 14px/1.4 var(--font-sans);color:#171717}
+.qw-proc-data svg{flex:none}
+.qw-proc-foot{margin:0;font:500 13px/1.4 var(--font-sans);color:#171717}
+.qw-series-gap{grid-column:1/-1;height:8px}
+#qw-hT{justify-content:center;width:100%;min-height:48px;margin-top:12px;padding:10px 14px;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14);font:600 14px/1.3 var(--font-sans);color:#171717}
+#qw-hT:hover{box-shadow:inset 0 0 0 1px #171717;text-decoration:none}
+#qw-hT:focus-visible{outline:2px solid var(--qw-accent,#0070f3);outline-offset:2px}
+.qw-price-row{display:flex;align-items:baseline;justify-content:center;gap:8px}
+.qw-price-word{font:700 20px/1 var(--font-sans);letter-spacing:-.3px;color:#171717}
+.qw-price-vat{font-size:15px}
+#qwResCard .qw-price-from{margin:6px 0 0}
+:is(#qwResCard,#qwWall) .qw-nofix-title{font-weight:700}
+.qw-tat-copy{flex:1;min-width:0}
+.qw-tat-lbl{font:400 12px/1.3 var(--font-sans);color:#666}
+.qw-tat-val{font:600 15px/1.3 var(--font-sans);color:#171717}
+.qw-window-strip--times{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
+.qw-window-strip--times .qw-window-btn{min-height:44px!important;padding:10px 6px!important;align-items:center!important;justify-content:center;text-align:center!important}
+.qw-panel-h{font:600 16px/1.3 var(--font-sans);letter-spacing:-.2px;color:#171717}
+.qw-side .qw-panel-h{margin-bottom:8px}
+.qw-rec{position:absolute;top:-9px;right:10px;padding:3px 8px;border-radius:999px;background:var(--qw-accent,#0070f3);color:#fff;font:600 11px/1.1 var(--font-sans)}
+#qwDeliveryGrid{padding-top:6px;overflow:visible}
+.qw-panel>.qw-res-service,.qw-panel>.qw-res-extras,.qw-panel>.qw-res-options{padding:0!important;margin:0}
+.qw-turn>.qw-res-extras:empty,.qw-turn>.qw-res-extras:has(>#qwSpeedHost:empty){display:none}
+.qw-turn .qw-opt-label{display:none}
+.qw-side .qw-opt-label{margin-top:0}
+:is(#qwResCard,#qwWall) .qw-price-trust-price{display:block;width:auto;margin:8px 24px 0;padding:14px;border:0;border-radius:12px;background:#f5f5f5}
+:is(#qwResCard,#qwWall) .qw-trust-cross{margin:12px 24px 0;border-radius:12px;box-shadow:inset 0 0 0 1px #e6e6e6}
+:is(#qwResCard,#qwWall) .qw-trust-cell{padding:10px 12px}
+:is(#qwResCard,#qwWall) .qw-trust-cross>.qw-trust-cell{box-shadow:none}
+:is(#qwResCard,#qwWall) .qw-trust-cross>.qw-trust-cell:nth-child(odd){box-shadow:inset -1px 0 0 #e6e6e6}
+:is(#qwResCard,#qwWall) .qw-trust-cross>.qw-trust-cell:nth-child(n+3){box-shadow:inset 0 1px 0 #e6e6e6}
+:is(#qwResCard,#qwWall) .qw-trust-cross>.qw-trust-cell:nth-child(n+3):nth-child(odd){box-shadow:inset 0 1px 0 #e6e6e6,inset -1px 0 0 #e6e6e6}
+:is(#qwResCard,#qwWall) .qw-trust-score{font-size:22px;letter-spacing:-.8px}
+.qw-price-note{margin-top:4px;font:400 12px/1.35 var(--font-sans);color:#666;text-wrap:balance}
+#qwResCard .qw-klarna-line{width:auto;margin:0 24px;box-shadow:none}
+#qwResCard .qw-opt-section{margin-bottom:0}
+#qwResCard .qw-journey-host{margin:0}
+#qwResCard .qw-journey{margin:0;padding:14px 12px 12px}
+#qwResCard .qw-journey-step{gap:6px}
+#qwResCard .qw-journey-eta{margin-top:10px;padding:10px}
+.qw-journey-est{margin:8px 0 0;font:400 12px/1.4 var(--font-sans);color:#666;text-align:center}
+#qwResCard .qw-res-cta{padding:14px 24px 18px;gap:8px}
+#qwResCard .qw-price-total-wrap{display:none!important}
+#qwResCard .qw-courier-err:empty{display:none}
+.qw-res-links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 18px}
+.qw-res-link{display:inline-flex;align-items:center;min-height:40px;padding:0;border:0;background:none;font:500 13px/1.3 var(--font-sans);color:#4d4d4d;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.qw-res-link:hover{color:#171717}
+.qw-estimate-lbl{font:500 11px var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:#666;padding-bottom:4px}
+
+.qw-speed .qw-opt-row{flex-direction:column;gap:8px}
+.qw-speed-card{display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:center;min-height:52px;padding:10px 14px}
+.qw-speed-card .qw-opt-name,.qw-speed-card .qw-opt-meta{grid-column:1;min-width:0}
+.qw-speed-card .qw-opt-meta{text-wrap:pretty}
+.qw-speed-card .qw-opt-price{grid-column:2;grid-row:1/span 2;margin:0;text-align:right;white-space:nowrap}
+.qw-speed-card.qw-opt-disabled{opacity:1;background:#fafafa}
+.qw-speed-card.qw-opt-disabled .qw-opt-name,.qw-speed-card.qw-opt-disabled .qw-opt-price{color:#808080}
+.qw-speed-card.qw-opt-disabled:hover{box-shadow:inset 0 0 0 1px rgba(0,0,0,.1);transform:none}
+.qw-guarantee{margin:8px 0 0;padding:8px 12px;border-radius:8px;background:#eef6f0;color:#1f5c34;font:500 13px/1.35 var(--font-sans);text-align:center;text-wrap:pretty}
+.qw-speed-note{margin:0 0 10px;padding:10px 12px;border-radius:8px;background:#f5f5f5;font:500 13px/1.4 var(--font-sans);color:#171717}
+
+.qw-loc{display:flex;flex-direction:column;gap:8px;min-width:0}
+.qw-loc .qw-f-lbl{margin:0;font:600 15px/1.35 var(--font-sans);letter-spacing:-.2px;text-transform:none;color:#171717}
+.qw-loc .qw-f-err:empty,.qw-wall .qw-f-err:empty{display:none}
+.qw-loc-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qw-loc-btn{min-height:48px;padding:0 12px;border:0;border-radius:10px;background:#fff;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14);font:600 15px/1.2 var(--font-sans);color:#171717;cursor:pointer}
+.qw-loc-btn:hover{box-shadow:inset 0 0 0 1px #171717}
+.qw-loc-btn[aria-pressed="true"]{background:#171717;color:#fff}
+.qw-loc-btn:focus-visible{outline:2px solid var(--qw-accent,#0070f3);outline-offset:2px}
+.qw-loc-area{display:flex;flex-direction:column;gap:6px}
+.qw-loc-how{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.qw-loc-how[hidden],.qw-loc-visit[hidden],.qw-loc-post[hidden],.qw-loc-travel[hidden],.qw-loc-area[hidden],.qw-loc-sum[hidden],.qw-loc-card[hidden]{display:none}
+.qw-loc-area .qw-f-inp{font-size:16px;text-transform:uppercase}
+.qw-loc-area .qw-f-inp::placeholder{text-transform:none}
+.qw-loc-how .qw-loc-row{padding-top:6px}
+.qw-loc-how .qw-loc-btn{position:relative;text-wrap:balance}
+.qw-loc-area label,.qw-loc-visit{font:400 14px/1.4 var(--font-sans);color:#4d4d4d;text-wrap:pretty}
+.qw-loc-area label strong{font-weight:700;color:#171717}
+.qw-loc-travel{display:flex;align-items:flex-start;gap:10px;margin-top:12px;font:500 14px/1.4 var(--font-sans);color:#171717;cursor:pointer}
+.qw-loc-travel input{flex:none;width:18px;height:18px;margin:1px 0 0;accent-color:#171717}
+.qw-loc-post{margin-top:4px;padding:16px;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1);color:#171717}
+.qw-loc-post-h{display:flex;align-items:center;gap:8px;font:600 15px/1.3 var(--font-sans)}
+.qw-loc-post-h span{padding:3px 8px;border-radius:999px;background:var(--qw-accent,#0070f3);color:#fff;font:600 11px/1.1 var(--font-sans)}
+.qw-loc-post ol{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.qw-loc-post li{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;text-align:center}
+.qw-loc-post li+li::before{content:"";position:absolute;top:36px;right:calc(50% + 44px);left:calc(-50% + 40px);border-top:1.5px dashed #c4c4c4}
+.qw-loc-post svg{width:72px;height:72px;margin-bottom:8px}
+.qw-post-a{fill:var(--qw-accent,#0070f3);stroke:none}
+.qw-post-w{stroke:#fff}
+.qw-loc-post b{font:600 14px/1.25 var(--font-sans);text-wrap:balance}
+.qw-loc-post li span{margin-top:2px;font:400 13px/1.3 var(--font-sans);color:#666;text-wrap:balance}
+.qw-wall-fine{margin:-6px 0 0 30px;font:400 12px/1.4 var(--font-sans);color:#666}
+@media (max-width:479px){.qw-loc-how .qw-loc-btn{font-size:14px;padding:8px}.qw-loc-post{padding:14px 10px}.qw-loc-post svg{width:56px;height:56px}.qw-loc-post li+li::before{top:28px;right:calc(50% + 32px);left:calc(-50% + 28px)}.qw-loc-post li span{font-size:12px}}
+.qw-loc-card{padding:0}
+.qw-loc-sum{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:-4px 0 6px;font:400 13px/1.4 var(--font-sans);color:#4d4d4d}
+.qw-loc-sum .qw-res-link{flex:none}
+
+.qw-wall{padding:20px 24px 24px;display:flex;flex-direction:column;gap:14px}
+.qw-wall .qw-price-trust{display:flex;flex-direction:column;gap:12px;overflow:visible;box-shadow:none}
+#qwWall .qw-price-trust-price,#qwWall .qw-trust-cross{margin:0}
+.qw-wall .qw-f-inp{font-size:16px}
+.qw-wall .qw-f-grp{margin:0}
+.qw-wall-fields{display:grid;gap:12px}
+@media (min-width:720px){.qw-wall-fields{grid-template-columns:repeat(3,minmax(0,1fr))}.qw-f-card--last:nth-child(4n+3){grid-column:span 2}}
+.qw-res-more{margin:12px 24px 0}
+#qwResCard .qw-estimate{margin:0}
+.qw-wall-consent{display:flex;gap:10px;align-items:center;min-height:44px;font:400 13px/1.45 var(--font-sans);color:#4d4d4d;cursor:pointer}
+.qw-wall-consent input{flex:none;width:20px;height:20px;margin:0;accent-color:#171717}
+
+#qwResCard .qw-slot-panel{margin-top:10px}
+#qwResCard .qw-delivery-grid{margin-bottom:0}
+#qwResCard .qw-delivery-card{min-height:0;padding:12px!important;gap:8px}
+#qwResCard .qw-delivery-grid:not(.qw-delivery-grid-solo){display:grid;grid-template-columns:1fr 1fr!important;gap:8px!important}
+#qwResCard .qw-delivery-grid:not(.qw-delivery-grid-solo) .qw-delivery-card{flex-wrap:wrap}
+#qwResCard .qw-delivery-grid:not(.qw-delivery-grid-solo) .qw-delivery-sub{display:none}
+#qwResCard .qw-delivery-grid:not(.qw-delivery-grid-solo) .qw-delivery-body{flex:1 1 0;min-width:0}
+#qwResCard .qw-delivery-grid:not(.qw-delivery-grid-solo) .qw-delivery-price{flex:1 1 100%;margin:0 0 0 28px;text-align:left}
+#qwResCard .qw-delivery-title{font-size:14px}
+#qwResCard .qw-klarna-line:not([hidden]):not(.is-waiting){margin-top:8px}
+
+@media (min-width:720px){
+  /* Price bar, four badges, the two choices, then what applies to the order, then checkout. */
+  #qwResCard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"top top" "price price" "cross cross" "proc proc" "side turn" "note klarna" "cta cta" "more more";column-gap:16px;padding:0 24px 20px}
+  #qwResCard .qw-res-top{grid-area:top;padding:20px 0 0}
+  #qwResCard .qw-price-trust-price{grid-area:price;margin:8px 0 0;padding:16px 0}
+  /* Two equal halves, each centred, in line with the two panels underneath. */
+  #qwResCard .qw-price-big-wrap:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;align-items:center;width:100%;max-width:none;margin:0}
+  #qwResCard .qw-price-big-wrap:not(:has(.qw-nofix,.qw-feeoff)){grid-template-columns:minmax(0,1fr)}
+  #qwResCard :is(.qw-nofix,.qw-feeoff){grid-column:2;grid-row:1/span 3;margin:0}
+  #qwResCard :is(.qw-nofix-title,.qw-feeoff-title){font-size:18px}
+  #qwResCard :is(.qw-nofix-sub,.qw-feeoff-sub){margin-top:4px;font-size:13px}
+  #qwResCard .qw-trust-cross{grid-area:cross;margin:8px 0 0;grid-template-columns:repeat(4,minmax(0,1fr))}
+  #qwResCard .qw-trust-cross>.qw-trust-cell{grid-column:auto;box-shadow:inset -1px 0 0 #e6e6e6!important}
+  #qwResCard :is(.qw-trust-cell,.qw-tat){flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;padding:14px 10px;text-align:center}
+  #qwResCard .qw-trust-reviews-meta{align-items:center}
+  #qwResCard .qw-trust-cross>.qw-tat{padding:14px 16px}
+  #qwResCard .qw-tat-copy{align-items:center;flex:none}
+  #qwResCard .qw-tat-val{line-height:1.25}
+  #qwResCard :is(.qw-trust-sub,.qw-tat-lbl){font-size:12px}
+  /* The faster options are the next thing down, so the jump link is not needed here. */
+  #qwResCard>.qw-collect-notice{grid-area:note;margin:16px 0 0;align-items:center}
+  #qwResCard .qw-klarna-line{grid-area:klarna;margin:16px 0 0!important;align-self:stretch}
+  #qwResCard:not(:has(#qwSlotPanel[hidden])) .qw-delivery-card{padding:14px 8px!important;gap:6px}
+  #qwResCard .qw-delivery-title{letter-spacing:-.25px}
+  #qwResCard .qw-date-dow{letter-spacing:0}
+  #qwResCard:not(:has(#qwSlotPanel[hidden])) .qw-delivery-price{margin-left:24px!important}
+  #qwResCard .qw-slot-panel{margin-top:20px}
+  #qwResCard .qw-date-btn{padding-top:18px!important;padding-bottom:18px!important}
+  #qwResCard .qw-side .qw-slot-panel .qw-section-label{margin-bottom:12px}
+  #qwResCard .qw-window-strip{margin-top:16px}
+  #qwResCard:has(>.qw-collect-notice[hidden]) .qw-klarna-line,#qwResCard:has(.qw-klarna-line[hidden])>.qw-collect-notice{grid-column:1/-1}
+  #qwResCard .qw-proc{grid-area:proc;margin:16px 0 0}
+  .qw-proc-steps{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+  .qw-proc-steps li{flex-direction:column;gap:6px}
+  /* Timeline without its own boxes: one hairline, then the date on one line. */
+  #qwResCard :is(.qw-turn,.qw-side) .qw-journey{margin-top:2px;padding:16px 0 0;border-radius:0;background:none;box-shadow:inset 0 1px 0 #e6e6e6}
+  #qwResCard .qw-side{grid-area:side;margin:16px 0 0}
+  #qwResCard .qw-turn{grid-area:turn;margin:16px 0 0}
+  #qwResCard .qw-res-cta{grid-area:cta;padding:14px 0 0;align-self:start}
+  #qwResCard .qw-res-more{grid-area:more;margin:12px 0 0}
+  #qwWall .qw-price-trust{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);column-gap:16px}
+  #qwWall .qw-trust-cross{order:-1}
+  :is(#qwResCard,#qwWall) .qw-trust-cross{grid-auto-rows:1fr}
+  #qwWall .qw-price-trust-price .qw-price-big{font-size:48px}
+  :is(#qwResCard,#qwWall) .qw-price-trust-price{display:flex;flex-direction:column;justify-content:center}
+  :is(#qwResCard,#qwWall) .qw-trust-title{font-size:14px}
+  #qwResCard .qw-trust-score{font-size:28px;line-height:32px}
+  #qwResCard .qw-res-cta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
+  #qwResCard .qw-btn-q{grid-column:1;grid-row:2}
+  #qwResCard .qw-btn-book{grid-column:2;grid-row:2}
+  #qwResCard .qw-res-cta>:is(.qw-courier-err,.qw-res-links){grid-column:1/-1}
+  #qwResCard .qw-res-links{grid-row:3}
+  #qwResCard .qw-contact-acc,#qwResCard .qw-c-acc{grid-column:1/-1}
+  #qwResCard .qw-price-trust-price .qw-price-big{font-size:48px}
+  #qwResCard .qw-btn-book{padding:16px 12px}
+  #qwResCard .qw-res-links{flex-direction:column;align-items:center}
+  .qw-res-link{min-height:32px}
+}
+@media (min-width:720px) and (max-width:1023px){
+  /* No dates to pick (mail-in, or not answered yet): both panels go full width. */
+  #qwResCard:has(#qwSlotPanel[hidden]){grid-template-areas:"top top" "price price" "cross cross" "proc proc" "side side" "turn turn" "note klarna" "cta cta" "more more"}
+  #qwResCard:has(#qwSlotPanel[hidden]) .qw-turn:has(.qw-opt-card){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+  #qwResCard:has(#qwSlotPanel[hidden]) .qw-turn>:is(.qw-panel-h,.qw-speed-note){grid-column:1/-1}
+}
+@media (min-width:720px) and (max-width:899px){#qwResCard .qw-date-dow{font-size:10px!important;letter-spacing:-.3px}}
+@media (max-width:719px){
+  #qwResCard .qw-res-top{padding-left:16px;padding-right:16px}
+  #qwResCard .qw-price-trust-price,#qwResCard .qw-trust-cross,#qwResCard .qw-klarna-line,.qw-panel{margin-left:16px;margin-right:16px}
+  .qw-panel{padding:12px}
+  #qwResCard>.qw-collect-notice{width:auto;margin:16px 16px 0}
+  #qwResCard :is(.qw-turn,.qw-side) .qw-journey{padding:12px 4px 4px}
+  #qwResCard :is(.qw-turn,.qw-side) .qw-journey[data-kind="mailin"] .qw-journey-meta{font-size:10px;letter-spacing:-.3px}
+  #qwResCard .qw-res-cta{padding-left:16px;padding-right:16px}
+  .qw-wall{padding-left:16px;padding-right:16px}
+  #qwResCard .qw-res-badge{margin-bottom:6px}
+  :is(#qwResCard,#qwWall) .qw-trust-ico{display:none}
+  :is(#qwResCard,#qwWall) .qw-trust-score{font-size:20px}
+  :is(#qwResCard,#qwWall) .qw-trust-reviews{gap:8px}
+  #qwResCard .qw-journey-est{font-size:11px}
+  .qw-res-link{min-height:44px}
+  .qw-res-more{margin:12px 16px 0}
+  .qw-series-card{flex-wrap:wrap;gap:2px 8px;padding:14px}
+  .qw-series-card .qw-series-name{flex:1 1 100%}
+  .qw-series-card .qw-series-count{flex:1}
+}
+
+/* The quote is the last step: no page heading, step count or "Your repair quote". Back joins the breadcrumb row. */
+.qw-crumb-back{display:none}
+.qw-section:has(.qw-step.on #qwResCard) :is(.qw-head,.qw-prog,#qw-s4t,#qw-back4){display:none!important}
+.qw-section:has(.qw-step.on #qwResCard) .qw-crumb-back{display:inline-flex;align-items:center;gap:6px;margin-right:12px;padding:4px 4px 4px 0;border:0;background:none;font:500 13px/1.2 var(--font-sans);color:#171717;cursor:pointer}
+.qw-crumb-back svg{width:14px;height:14px}
+@media (min-width:1024px){
+  /* Compact controls: same order and content, shorter buttons. Desktop only; tablet keeps the roomier layout. */
+  #qwResCard #qwService{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px}
+  #qwResCard #qwService>*{grid-column:1/-1}
+  #qwResCard #qwService>.qw-panel-h{grid-column:1;margin-bottom:12px}
+  #qwResCard #qwService>.qw-loc-sum:not([hidden]){grid-column:2;grid-row:1;margin:0}
+  #qwResCard:not(:has(#qwSlotPanel[hidden])) .qw-delivery-card{min-height:52px;padding:9px 10px!important;gap:2px 8px}
+  #qwResCard .qw-slot-panel{margin-top:14px}
+  #qwResCard .qw-side .qw-slot-panel .qw-section-label{margin-bottom:8px}
+  #qwResCard .qw-date-btn{min-height:46px!important;padding:6px 2px!important;display:block!important;text-align:center}
+  #qwResCard .qw-date-dow{display:block;font-size:10.5px!important;letter-spacing:.04em;text-transform:uppercase}
+  #qwResCard :is(.qw-date-day,.qw-date-mon){display:inline;font:600 14px/1.3 var(--font-sans)!important;letter-spacing:0}
+  #qwResCard .qw-date-btn:not(.active) .qw-date-mon{color:#171717}
+  #qwResCard .qw-date-mon::before{content:"\00a0"}
+  #qwResCard .qw-date-more{min-height:46px!important;height:46px!important}
+  #qwResCard .qw-window-strip{margin-top:8px}
+  #qwResCard .qw-window-strip:not(.qw-window-strip--times) .qw-window-btn{min-height:44px!important;padding:0 12px!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center;gap:6px}
+  #qwResCard .qw-window-strip:not(.qw-window-strip--times) .qw-window-label{font:600 14px/1.2 var(--font-sans)}
+  #qwResCard .qw-window-strip:not(.qw-window-strip--times) .qw-window-detail{margin:0;font:400 14px/1.2 var(--font-sans)}
+  #qwResCard .qw-speed .qw-opt-row{gap:6px}
+  #qwResCard .qw-speed-card{min-height:44px;padding:8px 14px}
+  #qwResCard .qw-speed-card .qw-opt-price{display:flex;flex-direction:row-reverse;align-items:baseline;gap:10px}
+  /* Timeline in one grey box: the three linked steps, then the date, then the guarantee. */
+  #qwResCard :is(.qw-turn,.qw-side) .qw-journey{margin-top:12px;padding:14px 14px 12px;border-radius:10px;background:#f6f6f6;box-shadow:none}
+  #qwResCard :is(.qw-turn,.qw-side) .qw-journey-eta{flex-wrap:nowrap;justify-content:center;gap:10px}
+  #qwResCard :is(.qw-turn,.qw-side) .qw-journey-title{font-size:13px}
+  #qwResCard .qw-turn .qw-guarantee{margin-top:10px;background:#e6f2e9}
+  /* Trust strip: one slim grey bar, icon beside the words. */
+  #qwResCard .qw-trust-cross{margin:12px 0 0;padding:12px 8px;border-radius:14px;background:#f7f7f7;box-shadow:inset 0 0 0 1px #ececec;grid-auto-rows:auto}
+  #qwResCard :is(.qw-trust-cross>.qw-trust-cell,.qw-tat){position:relative;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:12px!important;padding:4px 12px!important;text-align:left!important;box-shadow:none!important;background:none}
+  #qwResCard :is(.qw-trust-cross>.qw-trust-cell+.qw-trust-cell,.qw-tat)::before{content:"";position:absolute;left:0;top:18%;bottom:18%;border-left:1px solid #e0e0e0}
+  #qwResCard .qw-trust-ico{display:inline-flex!important;flex:0 0 36px;width:36px;height:36px;border-radius:10px;background:#fff;box-shadow:inset 0 0 0 1px #e6e6e6}
+  #qwResCard :is(.qw-trust-copy,.qw-tat-copy){display:flex;flex-direction:column;align-items:flex-start!important;gap:1px}
+  #qwResCard :is(.qw-trust-title,.qw-tat-val){font:500 14px/1.3 var(--font-sans)!important;color:#171717}
+  #qwResCard :is(.qw-trust-sub,.qw-tat-lbl){font:400 13px/1.3 var(--font-sans)!important;color:#666}
+  #qwResCard .qw-trust-reviews{gap:10px!important}
+  #qwResCard .qw-trust-score{font-size:30px!important;line-height:1!important;letter-spacing:-1px}
+  #qwResCard .qw-trust-reviews-meta{display:flex;flex-direction:column;align-items:flex-start!important;gap:2px}
+  #qwResCard .qw-res-h{font-size:28px;line-height:1.2;letter-spacing:-.6px}
+}
+/* One frame, not a box inside a box, and the quote gets the width of a desktop screen. */
+@media (min-width:720px){
+  #qwResCard{padding:0 0 4px;border-radius:0;background:none;box-shadow:none;overflow:visible}
+}
+@media (min-width:1024px){
+  .qw-section:has(.qw-step.on #qwResCard) .qw-wrap--solo{max-width:1120px}
+  #qwResCard{column-gap:32px}
+  /* Walk-in times on one row, so the steps fit under them like they do for courier. */
+  #qwResCard .qw-window-strip--times{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+  #qwResCard .qw-window-strip--times .qw-window-btn{min-width:0;padding-left:0;padding-right:0}
+  body:has(.qw-step.on #qwResCard) .qw-sticky-cta{padding-left:max(24px,calc(50% - 532px));padding-right:max(24px,calc(50% - 532px))}
+  /* Layout B (Ricky, 4 Dec): title and price share one grey line. */
+  #qwResCard{grid-template-areas:"top price" "cross cross" "proc proc" "side turn" "note klarna" "cta cta" "more more"}
+  #qwResCard::before{content:"";grid-row:1;grid-column:1/-1;border-radius:14px;background:#f5f5f5}
+  #qwResCard .qw-res-top{align-self:center;padding:24px 0 24px 24px}
+  #qwResCard .qw-price-trust-price{align-self:center;margin:0;padding:20px 24px 20px 0;background:none}
+  /* Price, then "Inc. VAT", then "All-in total", each on its own line. */
+  #qwResCard .qw-price-row{flex-direction:column;align-items:center;gap:2px}
+  #qwResCard .qw-price-vat{font:500 15px/1.2 var(--font-sans);color:#171717}
+  #qwResCard .qw-price-from{margin:2px 0 0}
+}
+/* The three steps are one flow: the line between them is blue. */
+#qwResCard .qw-journey-step:not(:last-child)::after{height:2px;background:var(--qw-accent,#0070f3)}
+@media (min-width:720px) and (max-width:1023px){#qwResCard .qw-res-h{font-size:24px;letter-spacing:-.5px}}
+@media (max-width:719px){#qwResCard .qw-res-h{font-size:20px;letter-spacing:-.4px}}
+/* Steps under "Getting it to us"; the return date box under the speed choice (Ricky, 5 Dec). */
+#qwResCard .qw-steps-host{margin-top:12px}
+#qwResCard .qw-steps-host .qw-journey{margin-top:0}
+#qwResCard .qw-journey--eta .qw-journey-eta{margin-top:0;padding:0;background:none;box-shadow:none}
+#qwResCard .qw-journey-eta-label{width:auto;font:400 13px/1.3 var(--font-sans);letter-spacing:0;text-transform:none}
+#qwResCard .qw-journey-eta-date{font-size:16px}
+#qwResCard .qw-btn-q{padding:12px}
+/* "N left today" is a badge on the card's top edge, like Recommended. */
+#qwResCard .qw-speed-tag{margin:0;background:#e5600b}
+#qwResCard .qw-speed .qw-opt-row{row-gap:14px}
+/* Turnaround is the fourth trust cell: no box of its own. Phone: value first, like the other cells, and the link goes (express is right below). */
+#qwResCard .qw-tat-copy{display:flex;flex-direction:column}
+#qwResCard .qw-tat-val{order:-1;font-size:14px}
+@media (max-width:719px){
+  #qwResCard>.qw-klarna-line{margin-top:16px}
+}
+/* Quote page: Back only, no breadcrumbs, less space above the card. */
+.qw-section:has(.qw-step.on #qwResCard){padding-top:24px}
+.qw-section:has(.qw-step.on #qwResCard) .qw-wizard{padding-top:16px}
+.qw-section:has(.qw-step.on #qwResCard) :is(.qw-crumb-btn,.qw-crumb-sep){display:none}
+.qw-section:has(.qw-step.on #qwResCard) .qw-crumb{margin-bottom:8px}
+.qw-section:has(.qw-step.on #qwResCard) #qw-rP{margin-top:0}
+@media (max-width:719px){
+  .qw-section:has(.qw-step.on #qwResCard){padding-top:12px}
+  .qw-section:has(.qw-step.on #qwResCard) .qw-wizard{padding-top:12px}
+  /* Return date on one line with no box, as on desktop; the guarantee sits under it. */
+  #qwResCard .qw-turn .qw-journey--eta{margin-top:14px;padding:0;background:none;box-shadow:none}
+  /* Klarna as wide as the boxes above it. */
+  #qwResCard>.qw-klarna-line{padding-left:0;padding-right:0}
+}

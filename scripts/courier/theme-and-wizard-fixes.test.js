@@ -146,12 +146,12 @@ describe('Item 1: theme.liquid smooth-scroll guard and details element null-guar
 });
 
 describe('Item 2: remove star icons and set Fitzrovia hours to Mon to Fri 9am to 6pm', () => {
-  it('GRO-8: keeps the gold stars (restored pre-23 Nov look), no aggregateRating, and the 4.8 from 750+ wording', () => {
+  it('ICO-214: gold Google stars, no aggregateRating, and the exact 4.8 from 750+ wording', () => {
     assert.equal(wizardJs.includes('qw-trust-stars'), true);
+    assert.equal(wizardCss.includes('qw-trust-stars'), true);
     assert.equal(wizardJs.includes('aggregateRating'), false);
     assert.match(wizardJs, /aria-label="4\.8 from 750\+ Google reviews"/);
-    assert.match(wizardJs, /qw-trust-sub">750\+ Google reviews</);
-    assert.equal(wizardJs.includes('qw-trust-sub">from 750+ Google reviews'), false);
+    assert.match(wizardJs, /qw-trust-sub"> from 750\+ Google reviews</);
   });
 
   it('GRO-8: Klarna line is the On-Site Messaging credit-promotion-badge', () => {
@@ -170,15 +170,9 @@ describe('Item 2: remove star icons and set Fitzrovia hours to Mon to Fri 9am to
     assert.match(chunk, /renderKlarnaLine\(0\)/);
   });
 
-  it('uses Mon to Fri 9am to 6pm on Fitzrovia drop-off card and walk-in morning window on Fridays', () => {
-    assert.match(wizardJs, /12 Margaret Street, Fitzrovia W1W 8JQ\. Mon to Fri 9am to 6pm\./);
-    assert.equal(/Fri 10am to 6pm/.test(wizardJs), false);
-
-    const sandbox = { window: {} };
-    vm.runInNewContext(wizardWalkinJs, sandbox);
-    const friday = new Date(2026, 10, 27);
-    assert.equal(friday.getDay(), 5);
-    assert.equal(sandbox.window.ICorrectWalkin.windowLabel('AM', friday), '9am \u2013 12pm');
+  it('walk-in note gives the address and the email, not bold, with no opening hours', () => {
+    assert.match(wizardJs, /<span class="qw-collect-rest">Bring it to 12 Margaret Street, Fitzrovia W1W 8JQ\.<\/span> <span class="qw-collect-rest">We’ll email to confirm your appointment\./);
+    assert.equal(/Mon to Fri 9am to 6pm|Fri 10am to 6pm/.test(wizardJs), false);
   });
 });
 
@@ -234,7 +228,8 @@ describe.skip('Item 4: B3/B4 under-200 mail-in explanation and courier pill hint
     assert.equal(b3b4MailInThresholdCopy(true, { band: 'B3', forcedMailIn: false, courierAvailable: true, service: 'courier', charged: 0 }), '');
     const outside = { band: null, forcedMailIn: true, courierAvailable: false, service: 'mail-in', charged: 0 };
     assert.equal(b3b4MailInThresholdCopy(true, outside), '');
-    assert.equal(formatServiceCardHint(outside, 'courier'), 'Not in area');
+    assert.equal(formatServiceCardHint(outside, 'courier'), '-');
+    assert.equal(wizardJs.includes('Not in area'), false);
     assert.equal(b3b4MailInThresholdCopy(false, { band: 'B3', forcedMailIn: true, courierAvailable: false }), '');
   });
 });

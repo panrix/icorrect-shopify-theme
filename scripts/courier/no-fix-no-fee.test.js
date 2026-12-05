@@ -28,6 +28,7 @@ function loadBuilder() {
     partsClaimLabel: () => 'Genuine parts',
     turnaroundClaimLabel: () => 'Same day',
     needsAppleFaceIdModule: () => false,
+    QW_STARS: '',
     esc: (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   };
   vm.createContext(ctx);
@@ -38,16 +39,16 @@ function loadBuilder() {
 describe('No fix, no fee reassurance', () => {
   const build = loadBuilder();
 
-  it('repair quote: both lines sit inside qwPriceBigWrap, after the price and before Klarna', () => {
+  it('repair quote: both lines sit inside qwPriceBigWrap, after the price and before the trust row', () => {
     const html = build('iPhone', 'iPhone 15', { gate: true, priceHtml: '£199' });
     const wrapStart = html.indexOf('id="qwPriceBigWrap" hidden');
     const price = html.indexOf('id="qwPriceBig"');
     const title = html.indexOf(TITLE);
     const sub = html.indexOf(SUB);
-    const priceTrustClose = html.indexOf('<div class="qw-klarna-line"');
+    const priceTrustClose = html.indexOf('<ul class="qw-trust-cross"');
     assert.ok(wrapStart >= 0, 'gated wrap missing');
     assert.ok(price > wrapStart && title > price && sub > title, 'order must be price, title, sub');
-    assert.ok(sub < priceTrustClose, 'lines must sit above the Klarna row');
+    assert.ok(sub < priceTrustClose, 'lines must sit above the trust row');
     // Still inside the gated wrap: the wrap closes after the reassurance block.
     const between = html.slice(wrapStart, priceTrustClose);
     assert.ok(between.includes(TITLE) && between.includes(SUB));

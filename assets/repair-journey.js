@@ -9,7 +9,12 @@
  * iPhone front camera on a Face ID model: 5-7 working days (Michael 2026-10-30).
  * The Face ID module is ordered from Apple for each device. Dates use the
  * upper bound (7) so the promise holds. Labels show the range.
- * Diagnostic: collect/receive → diagnose + email quote in 1 working day.
+ * Diagnostic: collect/receive → diagnose + email quote in 2 working days
+ * (Ricky 2026-12-02, ICO-214). Express diagnostic: with us by 12:00 → quote
+ * the same day by 6pm, otherwise the next working day.
+ * Liquid and logic board diagnostics: 2 to 3 working days (ruling D6, confirmed
+ * 2026-12-03, opts.board). Dates use 3 so the promise holds.
+ * Express repair (MacBook): opts.speed 'next' = 1 working day, 'same' = same day.
  * Device stays with us. No return until the customer approves a repair.
  *
  * Mail-in: pack ships same UK working day until 15:00 Europe/London.
@@ -27,6 +32,18 @@
 
   var PACK_CUTOFF_HOUR = 15;
   var LONDON_TZ = 'Europe/London';
+  var DIAGNOSTIC_DAYS = 2;
+  var BOARD_DIAGNOSTIC_DAYS = 3;
+
+  /* Days used for dates, and the wording, for a standard diagnostic. */
+  function diagnosticDays(opts) {
+    return opts && opts.board ? BOARD_DIAGNOSTIC_DAYS : DIAGNOSTIC_DAYS;
+  }
+  function diagnosticDaysLabel(opts) {
+    return (opts && opts.board ? DIAGNOSTIC_DAYS + ' to ' + BOARD_DIAGNOSTIC_DAYS : DIAGNOSTIC_DAYS) + ' working days';
+  }
+  var EXPRESS_CUTOFF_HOUR = 12;
+  var EXPRESS_PRICES = { next: 79, same: 149, diagnostic: 49 };
 
   function loadClosedDates() {
     if (typeof module === 'object' && module.exports && typeof require === 'function') {
@@ -102,7 +119,9 @@
   /* { min, max } working days on the bench. Mixed bookings take the longest. */
   function repairBenchRange(device, opts) {
     opts = opts || {};
-    if (opts.diagnostic) return { min: 1, max: 1 };
+    if (opts.diagnostic) return { min: DIAGNOSTIC_DAYS, max: diagnosticDays(opts) };
+    if (opts.speed === 'same') return { min: 0, max: 0 };
+    if (opts.speed === 'next') return { min: 1, max: 1 };
     if (needsAppleFaceIdModule(device, opts)) {
       return { min: APPLE_FACE_ID_DAYS.min, max: APPLE_FACE_ID_DAYS.max };
     }
@@ -154,7 +173,8 @@
 
   function turnaroundClaimLabel(device, opts) {
     opts = opts || {};
-    if (opts.diagnostic) return 'Quote in 1 working day';
+    if (opts.diagnostic) return opts.speed === 'express' ? 'Express quote' : 'Quote in ' + diagnosticDaysLabel(opts);
+    if (opts.speed === 'same') return 'Same day';
     var range = repairBenchRange(device, opts);
     if (range.min !== range.max) return range.min + '-' + range.max + ' working days';
     if (range.max === 1) return '1 working day';
@@ -200,20 +220,30 @@
     };
   }
 
-  function courierDiagnosticJourney(collectDate) {
+  /* opts: { speed: 'express', part: 'AM'|'PM', now, board } */
+  function diagnosticQuoteDate(withUs, opts) {
+    opts = opts || {};
+    if (opts.speed !== 'express') return addWorkingDays(withUs, diagnosticDays(opts));
+    var wall = londonWall(opts.now);
+    var isToday = startOfDay(withUs).getTime() === startOfDay(wall.date).getTime();
+    var late = opts.part === 'PM' || (isToday && wall.hour >= EXPRESS_CUTOFF_HOUR);
+    return late ? addWorkingDays(withUs, 1) : startOfDay(withUs);
+  }
+
+  function courierDiagnosticJourney(collectDate, opts) {
     if (!collectDate) {
       return {
         kind: 'diagnostic',
         steps: [
           { title: 'We collect', meta: 'Pick a collection window' },
-          { title: 'We diagnose & email your quote', meta: '1 working day after collection' },
+          { title: 'We diagnose & email your quote', meta: diagnosticDaysLabel(opts) + ' after collection' },
           { title: 'You decide next', meta: 'You approve before any work starts' }
         ],
         returnDate: null,
         quoteDate: null
       };
     }
-    var quoteDate = addWorkingDays(collectDate, 1);
+    var quoteDate = diagnosticQuoteDate(collectDate, opts);
     return {
       kind: 'diagnostic',
       steps: [
@@ -247,10 +277,11 @@
     };
   }
 
-  function mailinDiagnosticJourney(now) {
+  function mailinDiagnosticJourney(now, opts) {
     var ship = packShipDate(now);
     var weReceive = addWorkingDays(ship, 1);
-    var quoteDate = addWorkingDays(weReceive, 1);
+    var express = !!(opts && opts.speed === 'express');
+    var quoteDate = addWorkingDays(weReceive, express ? 1 : diagnosticDays(opts));
     return {
       kind: 'diagnostic',
       steps: [
@@ -264,7 +295,52 @@
     };
   }
 
+  /* Standard / Express choices for the price card. Pure: no DOM, no clock of its own.
+     o: { diagnostic, board, device, now, collect (earliest collection Date, default today),
+          capacity: { next, same, diagnostic } slots left today }.
+     A slot count that is missing or 0 reads as full, so Express never oversells.
+     Each option: { id, price, date, time, left, from (first bookable day), disabled, reason }. */
+  function speedOptions(o) {
+    o = o || {};
+    var wall = londonWall(o.now);
+    var today = startOfDay(wall.date);
+    var collect = o.collect ? startOfDay(o.collect) : today;
+    var cap = o.capacity || {};
+    var left = function (k) { var n = Number(cap[k]); return n > 0 ? n : 0; };
+    var todayOpen = isWorkingDay(today) && collect.getTime() === today.getTime();
+    var beforeCutoff = todayOpen && wall.hour < EXPRESS_CUTOFF_HOUR;
+    var tomorrow = addWorkingDays(today, 1);
+    var later = function (d) { return d.getTime() > collect.getTime() ? d : collect; };
+    if (o.diagnostic) {
+      var full = left('diagnostic') === 0;
+      var exFrom = full ? later(tomorrow) : collect;
+      var exDate = full ? exFrom : (beforeCutoff ? today : later(tomorrow));
+      return [
+        { id: 'standard', price: 0, date: addWorkingDays(collect, diagnosticDays(o)), from: collect, disabled: false },
+        { id: 'express', price: EXPRESS_PRICES.diagnostic, date: exDate, today: exDate.getTime() === today.getTime(),
+          left: left('diagnostic'), full: full, from: exFrom, disabled: false }
+      ];
+    }
+    var bench = repairBenchDays(o.device, o);
+    var out = [{ id: 'standard', price: 0, days: bench, date: addWorkingDays(collect, bench), from: collect, disabled: false }];
+    if (o.device !== 'macbook') return out;
+    var nextFull = left('next') === 0;
+    var nextFrom = nextFull ? later(tomorrow) : collect;
+    out.push({ id: 'next', price: EXPRESS_PRICES.next, date: addWorkingDays(nextFrom, 1), left: left('next'), full: nextFull, from: nextFrom, disabled: false });
+    var sameFull = left('same') === 0;
+    out.push({ id: 'same', price: EXPRESS_PRICES.same, date: today, left: left('same'), full: sameFull, from: today,
+      disabled: !beforeCutoff || sameFull, reason: !beforeCutoff ? 'cutoff' : (sameFull ? 'full' : ''), opens: tomorrow });
+    return out;
+  }
+
   return {
+    DIAGNOSTIC_DAYS: DIAGNOSTIC_DAYS,
+    diagnosticDays: diagnosticDays,
+    diagnosticDaysLabel: diagnosticDaysLabel,
+    EXPRESS_CUTOFF_HOUR: EXPRESS_CUTOFF_HOUR,
+    EXPRESS_PRICES: EXPRESS_PRICES,
+    speedOptions: speedOptions,
+    diagnosticQuoteDate: diagnosticQuoteDate,
     PACK_CUTOFF_HOUR: PACK_CUTOFF_HOUR,
     APPLE_FACE_ID_NOTE: APPLE_FACE_ID_NOTE,
     repairBenchDays: repairBenchDays,

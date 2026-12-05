@@ -177,6 +177,60 @@ const cartShim = `<script>
 })();
 </script>`;
 
+/* Preview only: sets window.QW_PREVIEW before the wizard starts. The live theme never sets it. */
+const toggles = `<style>
+.qwp{position:fixed;right:12px;top:44px;z-index:60;width:232px;border-radius:10px;background:#171717;color:#d4d4d4;font:500 12px/1.4 var(--font-sans,"Geist",Arial,sans-serif)}
+.qwp summary{padding:8px 12px;cursor:pointer;color:#fff}.qwp div{padding:0 12px 10px;display:grid;gap:8px}
+.qwp label{display:grid;gap:3px}.qwp select{width:100%;min-height:34px;border-radius:6px;border:0;padding:0 6px;font:inherit}
+@media (max-width:719px){.qwp{right:8px;top:auto;bottom:76px;width:auto;max-width:232px;opacity:.94}}
+</style>
+<script>
+(function () {
+  var KEY = 'qwPreview2', v = { funnel: 'option_c', express: 'off', clock: 'real' };
+  try { v = Object.assign(v, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+  var q = new URLSearchParams(location.search);
+  ['funnel', 'express', 'clock'].forEach(function (k) { if (q.get(k)) v[k] = q.get(k); });
+  var cap = { open: { next: 2, same: 2, diagnostic: 2 }, last: { next: 1, same: 1, diagnostic: 1 }, full: { next: 0, same: 0, diagnostic: 0 } };
+  function apply() {
+    window.QW_PREVIEW = { funnel: v.funnel, express: v.express === 'off' ? { enabled: false } : { enabled: true, variants: { next: 1, same: 2, diagnostic: 3 }, capacity: cap[v.express] } };
+  }
+  apply();
+  /* London clock: shifts "now" to the next working day at the chosen time. */
+  if (v.clock !== 'real') {
+    var R = Date, now = R.now(), target = new R(now);
+    var lon = function (t) { var p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', weekday: 'short', hourCycle: 'h23' }).formatToParts(t).forEach(function (x) { p[x.type] = x.value; }); return p; };
+    while (/Sat|Sun/.test(lon(target).weekday)) target = new R(target.getTime() + 864e5);
+    var hm = v.clock.split(':'), p = lon(target);
+    var shift = target.getTime() - now + ((hm[0] - p.hour) * 60 + (hm[1] - p.minute)) * 6e4;
+    var F = function () { var a = [].slice.call(arguments); if (!(this instanceof F)) return new R(R.now() + shift).toString(); return a.length ? new (Function.prototype.bind.apply(R, [null].concat(a)))() : new R(R.now() + shift); };
+    F.prototype = R.prototype; F.UTC = R.UTC; F.parse = R.parse; F.now = function () { return R.now() + shift; };
+    window.Date = F;
+  }
+  /* Stand-in for the Klarna On-Site Messaging badge. The live store loads the real one. */
+  if (window.customElements && !customElements.get('klarna-placement')) customElements.define('klarna-placement', class extends HTMLElement {
+    connectedCallback() {
+      var third = (Number(this.getAttribute('data-purchase-amount')) / 300).toFixed(2);
+      this.innerHTML = '<div style="display:flex;gap:14px;align-items:center;padding:12px 14px;border:1px solid #e6e6e6;font:400 14px/1.45 Arial,sans-serif;color:#0b051d"><span style="flex:none;padding:6px 8px;border-radius:6px;background:#f1aecd;font-weight:700">Klarna</span><div>3 payments of <b>£' + third + '</b> at 0% interest with Klarna. T&amp;Cs apply. <u>Check purchase power</u></div></div>';
+    }
+  });
+  document.addEventListener('DOMContentLoaded', function () {
+    var el = document.createElement('details'); el.className = 'qwp section-header-qwp';
+    function sel(k, label, opts) { return '<label>' + label + '<select data-k="' + k + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (v[k] === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>'; }
+    el.innerHTML = '<summary>Preview options</summary><div>' +
+      sel('funnel', 'Quote test', [['option_c', 'Option C: details first'], ['control', 'Control: price first']]) +
+      sel('express', 'Express slots today', [['open', '2 left'], ['last', '1 left'], ['full', 'Full'], ['off', 'Off (as live today)']]) +
+      sel('clock', 'London time', [['real', 'Real time'], ['10:30', '10:30 (before 12:00 PM)'], ['13:15', '13:15 (after 12:00 PM)']]) + '</div>';
+    document.body.appendChild(el);
+    el.addEventListener('change', function (e) {
+      var k = e.target.getAttribute('data-k'); if (!k) return;
+      v[k] = e.target.value; localStorage.setItem(KEY, JSON.stringify(v));
+      if (k === 'clock') { location.href = location.pathname; return; }
+      apply(); window.dispatchEvent(new Event('qw-preview-change'));
+    });
+  });
+})();
+</script>`;
+
 const banner = (title) => `<div class="pv-bar section-header"><a href="/">Quote wizard preview</a><span>${title}</span><span class="pv-ref">${branch}${sha ? ' · ' + sha : ''}</span></div>`;
 const pageCss = `<style>
 @font-face{font-family:"Geist";src:url("/assets/Geist-Variable.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
@@ -277,7 +331,7 @@ async function renderPillarPage(outFile, title, pageHandle, templateFile) {
   write(outFile, `<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>${title} | iCorrect</title>${faqSchema}${pillarShellCss}${cartShim}</head>
+<title>${title} | iCorrect</title>${faqSchema}${pillarShellCss}${cartShim}${toggles}</head>
 <body>${pillarHeader(ctaLabel)}<main id="main" tabindex="-1">${parts.join('\n')}</main></body></html>`);
 }
 
@@ -286,7 +340,7 @@ async function renderPage(file, title, ctx) {
   write(file, `<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>${title} · quote wizard preview</title>${pageCss}${cartShim}</head>
+<title>${title} · quote wizard preview</title>${pageCss}${cartShim}${toggles}</head>
 <body>${banner(title)}<main>${html}</main></body></html>`);
 }
 
@@ -327,7 +381,7 @@ const checkout = `<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
 var log=[];try{log=JSON.parse(sessionStorage.getItem('qwPreviewCart')||'[]')}catch(e){}
 var last=log[log.length-1],el=document.getElementById('pv-cart');
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-if(!last){el.innerHTML='<div class="pv-card">No cart yet. Run a quote and press Proceed to checkout.</div>'}
+if(!last){el.innerHTML='<div class="pv-card">No cart yet. Run a quote and press Continue to checkout.</div>'}
 else{var items=(last.body&&last.body.items)||[];el.innerHTML=items.map(function(it,i){var p=it.properties||{};
 var rows='<div class="pv-row"><b>Item</b><span>'+esc(it.id)+' × '+esc(it.quantity||1)+'</span></div>'+Object.keys(p).map(function(k){return '<div class="pv-row"><b>'+esc(k)+'</b><span>'+esc(p[k])+'</span></div>'}).join('');
 return '<div class="pv-card">'+rows+'</div>'}).join('')}
@@ -397,6 +451,7 @@ body{margin:0;background:#ffffff;color:#111827;font-family:"Geist",-apple-system
 main.ico11-preview-main{max-width:none;margin:0;padding:0}
 </style>
 ${cartShim}
+${toggles}
 </head><body>${banner('MacBook Screen Repair - Full Page (Quote Wizard at Section 4)')}<main class="ico11-preview-main">${parts.join('\n')}</main></body></html>`);
 }
 

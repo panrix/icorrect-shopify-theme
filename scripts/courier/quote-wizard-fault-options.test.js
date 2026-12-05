@@ -93,7 +93,9 @@ describe('camera category display name', () => {
   it('renames the iPhone and iPad cards only, and keeps the internal key', () => {
     const labels = wizard.match(/\{ v: 'Camera', icon: 'camera', label: 'Front or Rear Camera' \}/g) || [];
     assert.equal(labels.length, 2);
-    assert.equal((wizard.match(/label: 'Camera'/g) || []).length, 0);
+    /* MacBook one-tap tile only (ICO-214). */
+    assert.equal((wizard.match(/label: 'Camera'/g) || []).length, 1);
+    assert.match(wizard, /id: 'front-camera', icon: 'camera', label: 'Camera'/);
     assert.match(wizard, /if \(titleEl\) titleEl\.textContent = faultDisplayLabel\(dev, fault\);/);
     assert.match(wizard, /fault_area: S\.fault/);
   });

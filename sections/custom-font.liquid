@@ -1,4 +1,5 @@
 {% if section.settings.enable %}
+  {%- comment -%}Rules skip the quote wizard (.qw-section): it carries its own Geist type (design system).{%- endcomment -%}
   <style data-custom-fonts>
     {% assign items = section.blocks | reverse  %} 
       {% for block in items %}
@@ -42,47 +43,47 @@
               {% endif %}
           }
           {% if apply_h1 %}
-            h1{
+            h1:not(.qw-section *){
               font-family: '{{name}}' !important;
             }
           {% endif %}
           {% if apply_h2 %}
-            h2{
+            h2:not(.qw-section *){
               font-family: '{{name}}' !important;
             }
           {% endif %}
           {% if apply_h3 %}
-            h3{
+            h3:not(.qw-section *){
               font-family: '{{name}}' !important;
             }
           {% endif %}
           {% if apply_h4 %}
-            h4{
+            h4:not(.qw-section *){
               font-family: '{{name}}' !important; 
             }
           {% endif %}
           {% if apply_h5 %}
-            h5{
+            h5:not(.qw-section *){
               font-family: '{{name}}' !important;
             }
           {% endif %}
           {% if apply_h6 %}
-            h6{
+            h6:not(.qw-section *){
               font-family: '{{name}}' !important;
             }
           {% endif %}
           {% if apply_p %}
-            p{
+            p:not(.qw-section *){
               font-family: '{{name}}' !important;
             }
           {% endif %}
           {% if apply_span %}
-            span{
+            span:not(.qw-section *){
               font-family: '{{name}}' !important;
             }
           {% endif %}
           {% if apply_custom != "" and apply_custom != blank %}
-            {{ apply_custom }}{
+            :is({{ apply_custom }}):not(.qw-section *){
               font-family: '{{name}}' !important;
             }
           {% endif %}

@@ -5,15 +5,18 @@
   'use strict';
 
   var LAST_HOUR = 15; /* same-day drop-off offered Mon to Fri until 3pm London time */
-  var PARTS = { morning: '9am – 12pm', afternoon: '12pm – 6pm' };
+  var FIRST_SLOT = 9, LAST_SLOT = 17; /* hourly appointments, 9am to 5pm */
 
-  function isAfternoon(partId) {
-    return /after|pm/i.test(String(partId || ''));
-  }
-
-  /* Drop-off window shown on the button and stored on the order. */
-  function windowLabel(partId) {
-    return isAfternoon(partId) ? PARTS.afternoon : PARTS.morning;
+  /* Appointment times still open. after: London hour now when the day is today, 0 otherwise.
+     label is stored on the order ("10am"); half is the morning/afternoon the clocks work from. */
+  function times(after, morningOnly) {
+    var out = [];
+    for (var h = FIRST_SLOT; h <= LAST_SLOT; h++) {
+      if (h <= after || (morningOnly && h >= 12)) continue;
+      var label = (h > 12 ? h - 12 : h) + (h < 12 ? 'am' : 'pm');
+      out.push({ id: label, label: label, detail: '', windowLabel: label, half: h < 12 ? 'AM' : 'PM' });
+    }
+    return out;
   }
 
   function isClosedDay(iso) {
@@ -41,50 +44,14 @@
     }].concat(list);
   }
 
-  /* opts: { workshop, selected (slot date or null), todayIso, hour, onAutoPM } */
-  function applyMode(panel, opts) {
-    var label = panel.querySelector('.qw-section-label');
-    if (label) label.textContent = opts.workshop ? 'Pick a drop-off time' : 'Pick a collection window';
-    var btns = panel.querySelectorAll('.qw-window-btn');
-    btns.forEach(function (btn) {
-      btn.classList.remove('qw-window-off');
-      btn.removeAttribute('aria-disabled');
-      btn.disabled = false;
-    });
-    if (!opts.workshop) return;
-    var sel = opts.selected;
-    var afterMidday = !!(sel && sel.iso === opts.todayIso && opts.hour >= 12);
-    var switchToPm = false;
-    btns.forEach(function (btn) {
-      var id = btn.getAttribute('data-part') || '';
-      var detail = btn.querySelector('.qw-window-detail');
-      if (detail) detail.textContent = windowLabel(id, sel && sel.date);
-      if (afterMidday && !isAfternoon(id)) {
-        btn.classList.add('qw-window-off');
-        btn.setAttribute('aria-disabled', 'true');
-        btn.disabled = true;
-        if (btn.classList.contains('active')) {
-          switchToPm = true;
-        }
-      }
-    });
-    if (switchToPm) {
-      btns.forEach(function (btn) {
-        var pm = isAfternoon(btn.getAttribute('data-part') || '');
-        btn.classList.toggle('active', pm);
-        btn.setAttribute('aria-selected', pm ? 'true' : 'false');
-      });
-      if (typeof opts.onAutoPM === 'function') opts.onAutoPM();
-    }
-  }
-
-  /* h: { drop (Date|null), bench, turnaround, note, diagnostic, fmt, addWorkingDays } */
+  /* h: { drop (Date|null), time, bench, turnaround, note, diagnostic, diagnosticDays, fmt, addWorkingDays } */
   function journey(h) {
+    var dropMeta = h.drop ? h.fmt(h.drop) + (h.time ? ', ' + h.time : '') : 'Pick an appointment time';
     if (h.diagnostic) {
-      var quoteDate = h.drop ? h.addWorkingDays(h.drop, 1) : null;
+      var quoteDate = h.drop ? (h.quoteDate || h.addWorkingDays(h.drop, 2)) : null;
       var diagSteps = [
-        { title: 'You drop it off', meta: h.drop ? h.fmt(h.drop) : 'Pick a drop-off time' },
-        { title: 'We diagnose & email your quote', meta: quoteDate ? h.fmt(quoteDate) : '1 working day after drop-off' },
+        { title: 'You drop it off', meta: dropMeta },
+        { title: 'We diagnose & email your quote', meta: quoteDate ? h.fmt(quoteDate) : (h.diagnosticDays || '2 working days') + ' after drop-off' },
         { title: 'You decide next', meta: 'You approve before any work starts' }
       ];
       return {
@@ -96,7 +63,7 @@
       };
     }
     var steps = [
-      { title: 'You drop it off', meta: h.drop ? h.fmt(h.drop) : 'Pick a drop-off time' },
+      { title: 'You drop it off', meta: dropMeta },
       { title: 'We repair', meta: h.turnaround },
       { title: 'Ready to collect', meta: 'After repair' }
     ];
@@ -105,5 +72,5 @@
     return { kind: 'repair', etaLabel: 'Ready to collect by', note: ready ? h.note : undefined, steps: steps, returnDate: ready, quoteDate: null };
   }
 
-  window.ICorrectWalkin = { dates: dates, applyMode: applyMode, windowLabel: windowLabel, journey: journey };
+  window.ICorrectWalkin = { dates: dates, times: times, journey: journey };
 })();
