@@ -140,6 +140,7 @@ engine.registerFilter('image_url', (v) => (v ? String(v) : ''));
 const stripSchema = (s) => s.replace(/\{%-?\s*schema\s*-?%\}[\s\S]*?\{%-?\s*endschema\s*-?%\}/, '');
 const source = stripSchema(read('sections/quote-wizard.liquid'));
 const pillarSource = stripSchema(read('sections/macbook-pillar-page.liquid'));
+const londonSource = stripSchema(read('sections/ico-13-macbook-repair-london.liquid'));
 const repairCollectionSource = stripSchema(read('sections/ic-repair-collection.liquid'));
 
 const baseContext = {
@@ -299,6 +300,78 @@ await renderPage('macbook-screen/index.html', 'MacBook screen repair page', {
   },
 });
 await renderPage('quote/index.html', 'All devices', { template: { name: 'page' }, request: { page_type: 'page' } });
+async function renderLondonPage(outFile, title, pageHandle, templateFile) {
+  const tpl = JSON.parse(read(templateFile));
+  const parts = [];
+  const topSettings = (tpl.sections.london_top && tpl.sections.london_top.settings) || {};
+  const bottomSettings = (tpl.sections.london_bottom && tpl.sections.london_bottom.settings) || {};
+  const ctaLabel = topSettings.cta_primary_label || bottomSettings.cta_primary_label || 'Book your repair';
+
+  for (const key of tpl.order || []) {
+    const sec = tpl.sections[key];
+    if (!sec || sec.disabled) continue;
+    const blocks = (sec.block_order || []).map((id) => ({
+      id,
+      type: sec.blocks[id].type,
+      settings: sec.blocks[id].settings || {},
+      shopify_attributes: '',
+    }));
+    if (sec.type === 'ico-13-macbook-repair-london') {
+      parts.push(await engine.parseAndRender(londonSource, {
+        in_preview_wrapper: true,
+        section: { id: key, settings: sec.settings || {}, blocks },
+      }));
+    } else if (sec.type === 'quote-wizard') {
+      const wizardHtml = await engine.parseAndRender(source, {
+        ...baseContext,
+        template: { name: 'page' },
+        request: { page_type: 'page' },
+        page: { handle: pageHandle, title: 'MacBook Repair London' },
+        section: { id: key, settings: { ...baseContext.section.settings, ...(sec.settings || {}) } },
+      });
+      /* Bare #quote-section anchor + untouched wizard on #f4f4f5, no helper copy (matches live). */
+      parts.push(`<section class="ic13-wizard-band" id="quote-section">${wizardHtml}</section>`);
+    }
+  }
+
+  const faqSchema = await engine.parseAndRender(read('snippets/icorrect-faq-page-schema.liquid'), {
+    request: { page_type: 'page' },
+    template: { name: 'page' },
+    page: { handle: pageHandle, title: 'MacBook Repair London' },
+  });
+  const seoSchema = await engine.parseAndRender(read('snippets/icorrect-seo-schema.liquid'), {
+    request: { page_type: 'page', origin: 'https://icorrect.co.uk', path: `/pages/${pageHandle}` },
+    template: { name: 'page' },
+    page: { handle: pageHandle, title: 'MacBook Repair London' },
+  });
+
+  const londonHeader = `<a class="icp-skip-link" href="#main">Skip to content</a>
+<header class="icp-site-header">
+  <div class="ic13-container icp-header-inner">
+    <a class="icp-brand" href="/">iCorrect</a>
+    <ul class="icp-nav-links" aria-label="On this page">
+      <li><a href="#services">Prices</a></li>
+      <li><a href="#process-strip">How it works</a></li>
+      <li><a href="#what-we-repair">What we repair</a></li>
+      <li><a href="#compare">Compare</a></li>
+      <li><a href="#models">Models</a></li>
+      <li><a href="#faqs">FAQs</a></li>
+    </ul>
+    <div class="icp-header-right">
+      <span class="icp-status-pill">Fitzrovia, London</span>
+      <a class="icp-header-mobile-tel" href="tel:+442070998517">020 7099 8517</a>
+      <a class="ic13-btn-dark" id="header-cta" href="#quote-section">${ctaLabel}</a>
+    </div>
+  </div>
+</header>`;
+
+  write(outFile, `<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>${title} | iCorrect</title>${faqSchema}${seoSchema}${pillarShellCss}${cartShim}</head>
+<body>${londonHeader}<main id="main" tabindex="-1">${parts.join('\n')}</main></body></html>`);
+}
+
 await renderPillarPage(
   'macbook-liquid-damage/index.html',
   'MacBook Liquid Damage Repair London | Board-Level Recovery',
@@ -310,6 +383,12 @@ await renderPillarPage(
   'MacBook Logic Board Repair London | Dead & No Power Fixes',
   'macbook-logic-board-repair',
   'templates/page.macbook-logic-board-repair.json'
+);
+await renderLondonPage(
+  'macbook-repair-london/index.html',
+  'MacBook Repair London | Screen, Liquid Damage & Logic Board',
+  'macbook-repair-london',
+  'templates/page.macbook-repair-london.json'
 );
 
 /* Checkout stand-in: shows the cart the wizard built. */
@@ -637,6 +716,7 @@ write('index.html', `<!doctype html><html lang="en-GB"><head><meta charset="utf-
 <body>${banner('Start')}<div class="pv-wrap"><h1>iCorrect Preview</h1>
 <p>Branch <b>${branch}</b>${sha ? ' at ' + sha : ''}.</p>
 <div class="pv-links">
+  <a href="/macbook-repair-london/">MacBook Repair London (ICO-13 Liquid Port)</a>
   <a href="/macbook-battery/">MacBook Battery Repair Prices (ICO-217a)</a>
   <a href="/macbook-keyboard/">MacBook Keyboard Repair Prices (ICO-217a)</a>
   <a href="/macbook-diagnostic/">MacBook Diagnostic Prices (ICO-217a)</a>
