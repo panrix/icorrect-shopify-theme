@@ -55,7 +55,11 @@
   --ico11-r-md: 8px;
   --ico11-r-lg: 12px;
   --ico11-r-pill: 999px;
-  --ico11-max-w: 1120px;
+  --ico11-max-w: 1392px;
+  /* Rhythm (design contract W10): section padding and the gap under a section heading follow the heading size.
+     Desktop heading 40px: 64 + 64 = 128px between sections (3.2x), 20px under it. Phone values are in the 600px block. */
+  --ico11-band-pad: var(--ico11-space-16);
+  --ico11-head-gap: var(--ico11-space-5);
 
   font-family: var(--ico11-font-sans);
   color: var(--ico11-fg-1);
@@ -134,6 +138,22 @@
   max-width: var(--ico11-max-w);
   margin: 0 auto;
   padding: 0 var(--ico11-space-6);
+}
+
+/* Wide screens: the gutter grows from 24px at 1200 to 40px at 1360, so content never narrows as the window
+   widens and runs 1312px wide inside the 1392px column. */
+@media (min-width: 1200px) {
+  .ico11-shopify .ic-container {
+    padding: 0 min(var(--ico11-space-10), calc(var(--ico11-space-6) + (100vw - 1200px) * 0.1));
+  }
+  /* Small print keeps its line length in the wider column: the cue matches .timeline-head under it,
+     the footnote takes the same cap as .faq-answer. */
+  .ico11-shopify .wizard-continue-cue {
+    max-width: 760px;
+  }
+  .ico11-shopify .compare-footnote {
+    max-width: 72ch;
+  }
 }
 
 /* Override ic-brand.css !important sans rule for monospace labels inside .ico11-shopify */
@@ -1021,7 +1041,7 @@
 
 .ico11-shopify .timeline-head {
   max-width: 760px;
-  margin-bottom: var(--ico11-space-8);
+  margin-bottom: var(--ico11-head-gap);
 }
 
 .ico11-shopify .timeline-head h2 {
@@ -1609,7 +1629,7 @@
 
 /* 7. COMPACT FIND YOUR MODEL */
 .ico11-shopify .identify {
-  padding: var(--ico11-space-10) 0;
+  padding: var(--ico11-band-pad) 0;
   border-bottom: 1px solid var(--ico11-line);
   background: var(--ico11-bg-2);
 }
@@ -1685,7 +1705,7 @@
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.035em;
-  margin: var(--ico11-space-1) 0 var(--ico11-space-3);
+  margin: var(--ico11-space-1) 0 var(--ico11-head-gap);
   color: var(--ico11-fg-1);
 }
 
@@ -2400,6 +2420,9 @@
   .ico11-shopify {
     --ico11-text-md: 17px;
     --ico11-text-xl: 30px;
+    /* Phone heading 30px: 48 + 48 = 96px between sections (3.2x), 16px under it. */
+    --ico11-band-pad: var(--ico11-space-12);
+    --ico11-head-gap: var(--ico11-space-4);
   }
   .ico11-shopify .ic-container {
     padding: 0 var(--ico11-space-4);
@@ -2595,7 +2618,7 @@
   }
   .ico11-shopify .warranty-plate,
   .ico11-shopify .workshop-card {
-    padding: var(--ico11-space-4);
+    padding: var(--ico11-space-5);
   }
   .ico11-shopify .workshop-card h3 {
     font-size: var(--ico11-text-lg);
@@ -2620,14 +2643,11 @@
     display: none;
   }
 
-  .ico11-shopify .identify {
-    padding: var(--ico11-space-8) 0;
-  }
   .ico11-shopify .identify-grid {
     gap: var(--ico11-space-6);
   }
   .ico11-shopify .identify-visual {
-    padding: var(--ico11-space-4);
+    padding: var(--ico11-space-5);
   }
   .ico11-shopify .identify-text h2 {
     font-size: var(--ico11-text-xl);
@@ -2662,62 +2682,42 @@
   }
 }
 
-/* Rhythm: section spacing follows the section heading size (design contract W10).
-   Clear gap between sections is 3.2x the section heading: 128px for the 40px desktop heading
-   (64 top, 64 bottom) and 96px for the 30px phone heading (48 top, 48 bottom).
-   Only the bands below the quote wizard change. Hero, trust bar, reviews, starting prices and the
-   wizard keep their spacing, so the wizard starts exactly where it did. */
+/* Rhythm for the bands below the quote wizard (tokens --ico11-band-pad and --ico11-head-gap, design contract W10).
+   Set by section ID so the bands above the wizard, which share .section and .section-compact, keep their spacing.
+   .identify and .timeline-head take the same tokens in their own rules. */
 .ico11-shopify #compare,
 .ico11-shopify #workshop,
 .ico11-shopify #common-faults,
-.ico11-shopify #identify,
 .ico11-shopify #faqs,
 .ico11-shopify #prices-by-model {
-  padding: var(--ico11-space-16) 0;
+  padding: var(--ico11-band-pad) 0;
 }
-/* The band straight after the wizard has a 28px heading and the wizard's own space above it,
-   so its top padding stays as it was. */
+/* The band straight after the wizard. On desktop its top padding is left alone: it has a 28px heading and the
+   wizard's own space above it. */
 .ico11-shopify #process-strip {
-  padding-bottom: var(--ico11-space-16);
+  padding-bottom: var(--ico11-band-pad);
 }
-/* Half the heading size under a section heading: 20px under 40px. */
-.ico11-shopify #process-strip .section-title,
 .ico11-shopify #compare .section-title,
 .ico11-shopify #workshop .section-title,
 .ico11-shopify #common-faults .section-title,
-.ico11-shopify #identify .identify-text h2,
 .ico11-shopify #faqs .section-title,
 .ico11-shopify #prices-by-model .section-title {
-  margin-bottom: var(--ico11-space-5);
+  margin-bottom: var(--ico11-head-gap);
 }
 
 @media (max-width: 600px) {
-  .ico11-shopify #compare,
-  .ico11-shopify #workshop,
-  .ico11-shopify #common-faults,
-  .ico11-shopify #identify,
-  .ico11-shopify #faqs,
-  .ico11-shopify #prices-by-model {
-    padding: var(--ico11-space-12) 0;
-  }
+  /* On phones the heading is 30px like the others, so this band gets a full gap above it. */
   .ico11-shopify #process-strip {
-    padding: var(--ico11-space-16) 0 var(--ico11-space-12);
+    padding-top: var(--ico11-space-16);
   }
-  .ico11-shopify #process-strip .section-title,
-  .ico11-shopify #compare .section-title,
-  .ico11-shopify #workshop .section-title,
-  .ico11-shopify #common-faults .section-title,
-  .ico11-shopify #identify .identify-text h2,
-  .ico11-shopify #faqs .section-title,
-  .ico11-shopify #prices-by-model .section-title {
-    margin-bottom: var(--ico11-space-4);
-  }
-  /* Cards on phones: 20px inside, up from 16px. Dense rows inside them: 16px, up from 12px. */
-  .ico11-shopify .timeline-rail-wrap,
-  .ico11-shopify .warranty-plate,
-  .ico11-shopify .workshop-card,
-  .ico11-shopify .identify-visual {
+  /* Dense rows whose base rules sit in the 768px block. The workshop step has a tinted ground and an accent
+     node beside its left edge, so it keeps 20px on the left. The closing band keeps its own padding. */
+  .ico11-shopify .timeline-rail-wrap {
     padding: var(--ico11-space-5);
+  }
+  /* The notice under the wizard is a boxed row: 16px inside on phones, the floor for a dense row. */
+  .ico11-shopify .wizard-continue-cue {
+    padding: var(--ico11-space-4);
   }
   .ico11-shopify .timeline-step.is-workshop {
     padding: var(--ico11-space-4) var(--ico11-space-4) var(--ico11-space-4) var(--ico11-space-5);
