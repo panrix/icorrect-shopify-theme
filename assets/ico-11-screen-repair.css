@@ -136,11 +136,12 @@
   padding: 0 var(--ico11-space-6);
 }
 
-/* Wide screens: the page column is 1392px with a 40px gutter, so content runs 1312px wide.
+/* Wide screens: the page column is 1392px with a gutter that reaches 40px, so content runs 1312px wide.
    Before this it stopped at 1072px, which left a third of a 16-inch laptop screen empty. */
 @media (min-width: 1200px) {
   .ico11-shopify .ic-container {
-    padding: 0 var(--ico11-space-10);
+    /* 24px at 1200, growing to 40px by 1360, so content never narrows as the window widens */
+    padding: 0 clamp(var(--ico11-space-6), calc(24px + (100vw - 1200px) * 0.1), var(--ico11-space-10));
   }
   /* Two lines of small print ran the full column. Capped so they do not get longer as the column widens:
      the cue matches the heading block under it, the footnote takes the prose cap used elsewhere in this file. */
@@ -2696,8 +2697,9 @@
 .ico11-shopify #process-strip {
   padding-bottom: var(--ico11-space-16);
 }
-/* Half the heading size under a section heading: 20px under 40px. */
-.ico11-shopify #process-strip .section-title,
+/* Half the heading size under a section heading: 20px under 40px.
+   The process band's heading sits in .timeline-head, which carries the gap. */
+.ico11-shopify #process-strip .timeline-head,
 .ico11-shopify #compare .section-title,
 .ico11-shopify #workshop .section-title,
 .ico11-shopify #common-faults .section-title,
@@ -2719,7 +2721,7 @@
   .ico11-shopify #process-strip {
     padding: var(--ico11-space-16) 0 var(--ico11-space-12);
   }
-  .ico11-shopify #process-strip .section-title,
+  .ico11-shopify #process-strip .timeline-head,
   .ico11-shopify #compare .section-title,
   .ico11-shopify #workshop .section-title,
   .ico11-shopify #common-faults .section-title,
@@ -2728,7 +2730,9 @@
   .ico11-shopify #prices-by-model .section-title {
     margin-bottom: var(--ico11-space-4);
   }
-  /* Cards on phones: 20px inside, up from 16px. Dense rows inside them: 16px, up from 12px. */
+  /* Cards on phones: 20px inside, up from 16px. Dense rows: 16px top and bottom, up from 12px.
+     The workshop step keeps 20px on the left, beside its accent edge. The closing band keeps its own
+     padding; only the three stamps inside it change, and only on phones. */
   .ico11-shopify .timeline-rail-wrap,
   .ico11-shopify .warranty-plate,
   .ico11-shopify .workshop-card,
