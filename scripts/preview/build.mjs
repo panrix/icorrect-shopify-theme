@@ -659,7 +659,10 @@ async function renderMacbookHubPage(outFile, title, pageHandle, templateFile) {
         request: { page_type: 'page' },
         section: { id, settings: { ...baseContext.section.settings, ...(sec.settings || {}) }, blocks },
       });
-      parts.push(`<div class="shopify-section">${wizardHtml}</div>`);
+      /* Match the live Shopify wrapper (schema tag "section", class "quote-wizard-section")
+         so the preview reproduces the #fafafa band: the hub rule .shopify-section:has(.qw-section)
+         tints the shell and .quote-wizard-section .qw-section clears the wizard's own tint. */
+      parts.push(`<section class="shopify-section quote-wizard-section">${wizardHtml}</section>`);
     }
   }
 

@@ -5,19 +5,20 @@
   is skipped.
 
   Split section (render_part: 'top' | 'bottom' | 'all'). The untouched quote-wizard section sits
-  between the two parts in the template. Strict alternating surfaces, zero adjacent same-surface bands:
+  between the two parts in the template, directly below Why iCorrect. Strict alternating surfaces,
+  zero adjacent same-surface bands:
     TOP     1 Hero + real Fitzrovia photo with floating badges + 4 proof stamps (#ffffff)
             2 Google reviews (#fafafa, #google-reviews)
             3 Why iCorrect is the right team for you: editorial authority band (#ffffff, #why-icorrect)
-            4 Real completed repairs: 3-tab, 4-frame photo breakdown (#fafafa, #real-repairs)
-            5 All MacBook repair services, every card a real link (#ffffff, #services)
-            6 MacBook family quick selector (#fafafa, #models)
-            7 #quote-section anchor, untouched quote-wizard section follows (#f4f4f5)
-    BOTTOM  8 Watch inside our Fitzrovia workshop: 3 bench videos (#ffffff, #workshop-videos)
-            9 Process rail + isometric courier route (#fafafa, #process-strip)
-           10 Fitzrovia workshop (isometric bench) and 2-year warranty (#ffffff, #workshop)
-           11 FAQs + 1:1 synced FAQPage JSON-LD (#fafafa, #faqs)
-           12 Related specialist pages (#ffffff) + dark closing CTA (#111827)
+            4 #quote-section anchor, untouched quote-wizard section follows (#fafafa)
+    BOTTOM  5 Real completed repairs: 3-tab, 4-frame photo breakdown (#ffffff, #real-repairs)
+            6 All MacBook repair services, every card a real link (#fafafa, #services)
+            7 MacBook family quick selector (#ffffff, #models)
+            8 Watch inside our Fitzrovia workshop: 3 bench videos (#fafafa, #workshop-videos)
+            9 Process rail + isometric courier route (#ffffff, #process-strip)
+           10 Fitzrovia workshop (isometric bench) and 2-year warranty (#fafafa, #workshop)
+           11 FAQs + 1:1 synced FAQPage JSON-LD (#ffffff, #faqs)
+           12 Related specialist pages (#fafafa) + dark closing CTA (#111827)
             + Mobile docked CTA bar (hidden over hero CTA, #quote-section, #get-free-quote and closing CTA)
 
   FAQPage JSON-LD: emitted here from the FAQ blocks, so the visible answers and the schema can
@@ -260,11 +261,18 @@
   </section>
   {%- endif -%}
 
-  <!-- BAND 4: REAL COMPLETED REPAIRS FROM OUR FITZROVIA BENCH (#fafafa). 3 tabs x 4 real frames. -->
+  <!-- BAND 4: QUOTE WIZARD ANCHOR (#fafafa). The untouched quote-wizard section renders next. -->
+  <div class="ichub-wizard-anchor" id="quote-section" aria-hidden="true"></div>
+
+  {%- endif -%}
+
+  {%- if render_part == 'all' or render_part == 'bottom' -%}
+
+  <!-- BAND 5: REAL COMPLETED REPAIRS FROM OUR FITZROVIA BENCH (#ffffff). 3 tabs x 4 real frames. -->
   {%- assign case_tabs = section.blocks | where: 'type', 'case_tab' -%}
   {%- assign case_frames = section.blocks | where: 'type', 'case_frame' -%}
   {%- if case_tabs.size > 0 and case_frames.size > 0 -%}
-  <section class="ichub-section ichub-section-soft" id="real-repairs" data-ichub-surface="#fafafa">
+  <section class="ichub-section" id="real-repairs" data-ichub-surface="#ffffff">
     <div class="ichub-container">
       <div class="ichub-section-head">
         <h2 class="ichub-section-title">{{ section.settings.cases_heading | default: 'Real completed repairs from our Fitzrovia bench' | escape }}</h2>
@@ -382,10 +390,10 @@
   </section>
   {%- endif -%}
 
-  <!-- BAND 5: ALL MACBOOK REPAIR SERVICES (#ffffff). Every card is a real link: zero dead clicks. -->
+  <!-- BAND 6: ALL MACBOOK REPAIR SERVICES (#fafafa). Every card is a real link: zero dead clicks. -->
   {%- assign service_blocks = section.blocks | where: 'type', 'service_card' -%}
   {%- if service_blocks.size > 0 -%}
-  <section class="ichub-section ichub-section-compact" id="services" data-ichub-surface="#ffffff">
+  <section class="ichub-section ichub-section-soft ichub-section-compact" id="services" data-ichub-surface="#fafafa">
     <div class="ichub-container">
       <div class="ichub-section-head">
         <h2 class="ichub-section-title">{{ section.settings.services_heading | default: 'All MacBook repair services' | escape }}</h2>
@@ -422,10 +430,10 @@
   </section>
   {%- endif -%}
 
-  <!-- BAND 6: MACBOOK FAMILY QUICK SELECTOR (#fafafa). Every card is a real link. -->
+  <!-- BAND 7: MACBOOK FAMILY QUICK SELECTOR (#ffffff). Every card is a real link. -->
   {%- assign model_blocks = section.blocks | where: 'type', 'model_card' -%}
   {%- if model_blocks.size > 0 -%}
-  <section class="ichub-section ichub-section-soft ichub-section-compact" id="models" data-ichub-surface="#fafafa">
+  <section class="ichub-section ichub-section-compact" id="models" data-ichub-surface="#ffffff">
     <div class="ichub-container">
       <div class="ichub-models-head">
         <div class="ichub-section-head">
@@ -463,17 +471,10 @@
   </section>
   {%- endif -%}
 
-  <!-- BAND 7: QUOTE WIZARD ANCHOR (#f4f4f5). The untouched quote-wizard section renders next. -->
-  <div class="ichub-wizard-anchor" id="quote-section" aria-hidden="true"></div>
-
-  {%- endif -%}
-
-  {%- if render_part == 'all' or render_part == 'bottom' -%}
-
-  <!-- BAND 8: WATCH INSIDE OUR FITZROVIA WORKSHOP (#ffffff). Click-to-play bench videos. -->
+  <!-- BAND 8: WATCH INSIDE OUR FITZROVIA WORKSHOP (#fafafa). Click-to-play bench videos. -->
   {%- assign video_blocks = section.blocks | where: 'type', 'video_card' -%}
   {%- if video_blocks.size > 0 -%}
-  <section class="ichub-section ichub-section-compact" id="workshop-videos" data-ichub-surface="#ffffff">
+  <section class="ichub-section ichub-section-soft ichub-section-compact" id="workshop-videos" data-ichub-surface="#fafafa">
     <div class="ichub-container">
       <div class="ichub-section-head">
         <h2 class="ichub-section-title">{{ section.settings.videos_heading | default: 'Watch inside our Fitzrovia workshop' | escape }}</h2>
@@ -521,12 +522,12 @@
   </section>
   {%- endif -%}
 
-  <!-- BAND 9: PROCESS RAIL + ISOMETRIC COURIER ROUTE (#fafafa) -->
+  <!-- BAND 9: PROCESS RAIL + ISOMETRIC COURIER ROUTE (#ffffff) -->
   {%- assign rail_blocks = section.blocks | where: 'type', 'rail_step' -%}
   {%- if rail_blocks.size > 0 -%}
   {%- assign has_bracket_2 = false -%}
   {%- if section.settings.bracket_2_value != blank -%}{%- assign has_bracket_2 = true -%}{%- endif -%}
-  <section class="ichub-section ichub-section-soft ichub-section-compact" id="process-strip" data-ichub-surface="#fafafa">
+  <section class="ichub-section ichub-section-compact" id="process-strip" data-ichub-surface="#ffffff">
     <div class="ichub-container">
       <div class="ichub-process-intro">
         <div class="ichub-timeline-head">
@@ -603,9 +604,9 @@
   </section>
   {%- endif -%}
 
-  <!-- BAND 10: FITZROVIA WORKSHOP (ISOMETRIC BENCH) AND 2-YEAR WARRANTY (#ffffff) -->
+  <!-- BAND 10: FITZROVIA WORKSHOP (ISOMETRIC BENCH) AND 2-YEAR WARRANTY (#fafafa) -->
   {%- assign warranty_blocks = section.blocks | where: 'type', 'warranty_item' -%}
-  <section class="ichub-section ichub-section-compact" id="workshop" data-ichub-surface="#ffffff">
+  <section class="ichub-section ichub-section-soft ichub-section-compact" id="workshop" data-ichub-surface="#fafafa">
     <div class="ichub-container">
       <div class="ichub-workshop-intro">
         <figure class="ichub-iso-figure ichub-workshop-figure">
@@ -678,10 +679,10 @@
     </div>
   </section>
 
-  <!-- BAND 11: FAQS + 1:1 SYNCED FAQPage JSON-LD (#fafafa) -->
+  <!-- BAND 11: FAQS + 1:1 SYNCED FAQPage JSON-LD (#ffffff) -->
   {%- assign faq_blocks = section.blocks | where: 'type', 'faq' -%}
   {%- if faq_blocks.size > 0 -%}
-  <section class="ichub-section ichub-section-soft" id="faqs" data-ichub-surface="#fafafa">
+  <section class="ichub-section" id="faqs" data-ichub-surface="#ffffff">
     <div class="ichub-container">
       <div class="ichub-section-head">
         <h2 class="ichub-section-title">{{ section.settings.faq_heading | default: 'MacBook repair questions' | escape }}</h2>
@@ -742,10 +743,10 @@
   {%- endif -%}
   {%- endif -%}
 
-  <!-- BAND 12: RELATED SPECIALIST PAGES (#ffffff) -->
+  <!-- BAND 12: RELATED SPECIALIST PAGES (#fafafa) -->
   {%- assign related_blocks = section.blocks | where: 'type', 'related_link' -%}
   {%- if related_blocks.size > 0 -%}
-  <section class="ichub-section ichub-section-compact" id="related-pages" data-ichub-surface="#ffffff">
+  <section class="ichub-section ichub-section-soft ichub-section-compact" id="related-pages" data-ichub-surface="#fafafa">
     <div class="ichub-container">
       <nav aria-labelledby="ichub-related-title-{{ section.id }}">
         <div class="ichub-related-head">
