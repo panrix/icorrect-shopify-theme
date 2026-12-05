@@ -1582,10 +1582,12 @@
   font-size: var(--ico11-text-xs);
   font-weight: 500;
   padding: 2px var(--ico11-space-2);
-  border-radius: var(--ico11-r-pill);
+  /* 12px reads as a pill on one line and stays tidy if the tag wraps to two. */
+  border-radius: 12px;
   background: var(--ico11-accent-soft);
   color: var(--ico11-accent);
-  white-space: nowrap;
+  /* Wraps instead of clipping when the tile is narrower than the tag (320px phones). */
+  max-width: 100%;
 }
 
 .ico11-shopify .fault-body p {
@@ -2641,5 +2643,19 @@
   }
   .ico11-shopify .model-dir-footer .btn-dark {
     width: 100%;
+  }
+}
+
+/* Phones narrower than 360px: the longest compare column name is one unbreakable word. */
+@media (max-width: 359px) {
+  .ico11-shopify .cmp-th-name {
+    font-size: 13px;
+  }
+}
+
+/* Phones narrower than 390px: keep the fault tag on one line where the tile allows it. */
+@media (max-width: 389px) {
+  .ico11-shopify .fault-tag {
+    font-size: 13px;
   }
 }
