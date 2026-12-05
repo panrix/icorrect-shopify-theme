@@ -8,7 +8,7 @@
             3 Repair services & starting prices (#ffffff, compact)
             4 Bare #quote-section anchor, untouched quote-wizard section follows (#f4f4f5)
     BOTTOM  5 Process rail with Express pill and 2-working-day bracket (#ffffff, compact)
-            6 Specialist repairs with 3 isometric diagrams (#fafafa)
+            6 Specialist repairs with 3 real Fitzrovia bench photos (#fafafa)
             7 How we compare (#ffffff)
             8 Fitzrovia workshop & 2-year warranty (#fafafa, compact)
             9 Model finder & coverage table (#ffffff)
@@ -928,7 +928,7 @@
     color: var(--ic13-fg-2);
   }
 
-  /* 6. SPECIALIST REPAIRS WITH 3 ISOMETRIC DIAGRAMS (#fafafa) */
+  /* 6. SPECIALIST REPAIRS WITH 3 REAL FITZROVIA BENCH PHOTOS (#fafafa) */
   .ic13-specialty-list {
     display: grid;
     gap: var(--ic13-space-8);
@@ -945,34 +945,51 @@
     box-shadow: var(--ic13-shadow-card);
   }
   .ic13-specialty-row:nth-child(even) .ic13-specialty-media { order: 2; }
-  .ic13-specialty-media {
-    align-self: stretch;
+  .ic13-specialty-media.ic13-specialty-photo {
+    align-self: center;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
     gap: var(--ic13-space-3);
     min-width: 0;
-    background: var(--ic13-bg-2);
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+  }
+  .ic13-page .ic13-specialty-photo img {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    object-position: center;
+    margin: 0;
     border: 1px solid var(--ic13-line);
     border-radius: var(--ic13-r-md);
-    padding: var(--ic13-space-4);
+    background: var(--ic13-bg-2);
   }
-  .ic13-specialty-media img {
-    width: 100%;
-    max-width: 480px;
-    height: auto;
-    object-fit: contain;
-    margin: 0 auto;
+  .ic13-page .ic13-photo-caption {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--ic13-space-2);
+    margin: 0;
+    font-family: var(--ic13-font-mono) !important;
+    font-size: var(--ic13-text-xs);
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: 0;
+    color: var(--ic13-fg-3);
   }
-  .ic13-specialty-media img.is-tall {
-    width: 100%;
-    max-width: 280px;
-    height: auto;
-  }
-  .ic13-specialty-media .ic13-diagram-caption {
-    width: 100%;
-    margin-top: 0;
+  .ic13-photo-dot,
+  .ic13-photo-dot:empty {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-top: 5px;
+    border-radius: 50%;
+    background: var(--ic13-accent);
+    flex-shrink: 0;
   }
   .ic13-specialty-copy { min-width: 0; }
   .ic13-page .ic13-specialty-copy h3 {
@@ -2078,7 +2095,7 @@
   </section>
   {%- endif -%}
 
-  <!-- BAND 6: SPECIALIST REPAIRS WITH 3 ISOMETRIC DIAGRAMS (#fafafa) -->
+  <!-- BAND 6: SPECIALIST REPAIRS WITH 3 REAL FITZROVIA BENCH PHOTOS (#fafafa) -->
   <section class="ic13-section ic13-section-soft" id="what-we-repair">
     <div class="ic13-container">
       <div class="ic13-section-head">
@@ -2093,15 +2110,20 @@
 
       <div class="ic13-specialty-list">
         <article class="ic13-specialty-row" id="logic-board">
-          <div class="ic13-specialty-media">
+          <figure class="ic13-specialty-media ic13-specialty-photo">
             <img
-              src="{{ 'ico-13-logic-board-diagram.svg' | asset_url }}"
-              width="650"
-              height="275"
+              src="{{ 'macbook-liquid-hero.webp' | asset_url }}"
+              width="1120"
+              height="700"
+              loading="lazy"
               decoding="async"
-              alt="Isometric diagram of a MacBook logic board highlighting USB-C controllers, shorted power rails, backlight, and PMIC circuits while the original board and soldered SSD stay intact"
+              alt="iCorrect technician in ESD gloves opening a liquid-damaged MacBook Pro on our Fitzrovia microelectronics bench"
             >
-          </div>
+            <figcaption class="ic13-photo-caption">
+              <span class="ic13-photo-dot" aria-hidden="true"></span>
+              <span>Liquid-damaged MacBook Pro, our bench</span>
+            </figcaption>
+          </figure>
           <div class="ic13-specialty-copy">
             <h3>Logic board and liquid damage repair</h3>
             <p>Spilled drink, or your MacBook will not turn on or charge? Apple usually quotes a full board replacement. We repair your original logic board at component level under a stereo microscope.</p>
@@ -2120,15 +2142,20 @@
         </article>
 
         <article class="ic13-specialty-row" id="data-recovery">
-          <div class="ic13-specialty-media">
+          <figure class="ic13-specialty-media ic13-specialty-photo">
             <img
-              src="{{ 'ico-13-data-recovery-microscope.svg' | asset_url }}"
-              width="480"
-              height="332"
+              src="{{ 'macbook-diagnostic-hero.webp' | asset_url }}"
+              width="1200"
+              height="750"
+              loading="lazy"
               decoding="async"
-              alt="Isometric diagram of a MacBook logic board under a stereo microscope showing circuit-path repair while Apple Silicon and the soldered SSD remain on the original board"
+              alt="iCorrect technician probing a MacBook logic board under a trinocular microscope beside a Fluke 115 True RMS multimeter"
             >
-          </div>
+            <figcaption class="ic13-photo-caption">
+              <span class="ic13-photo-dot" aria-hidden="true"></span>
+              <span>Microscope board probe, Fluke 115</span>
+            </figcaption>
+          </figure>
           <div class="ic13-specialty-copy">
             <h3>MacBook data recovery</h3>
             <p>A full board swap replaces your soldered SSD and loses your files. Because we repair your original board around the SSD, your data is prioritised whenever the storage itself is undamaged.</p>
@@ -2141,20 +2168,20 @@
         </article>
 
         <article class="ic13-specialty-row" id="screen-repair">
-          <div class="ic13-specialty-media">
+          <figure class="ic13-specialty-media ic13-specialty-photo">
             <img
-              class="is-tall"
-              src="{{ 'ico-13-display-assembly.svg' | asset_url }}"
-              width="590"
-              height="760"
+              src="{{ 'macbook-v3-screen-3.webp' | asset_url }}"
+              width="1200"
+              height="750"
+              loading="lazy"
               decoding="async"
-              alt="Exploded isometric diagram of a MacBook display assembly showing the Original Apple polarizer and LCD panel highlighted in blue above the backlight, flex cable, lid shell, and hinges"
+              alt="Gloved iCorrect technician fitting an Original Apple MacBook display panel inside the green-lit dust-free clean bench at our Fitzrovia workshop"
             >
-            <p class="ic13-diagram-caption">
-              <span class="ic13-caption-swatch" aria-hidden="true"></span>
-              <span>Blue parts are what we replace. Your original lid shell, camera, and hinges stay in use.</span>
-            </p>
-          </div>
+            <figcaption class="ic13-photo-caption">
+              <span class="ic13-photo-dot" aria-hidden="true"></span>
+              <span>Original Apple panel, dust-free bench</span>
+            </figcaption>
+          </figure>
           <div class="ic13-specialty-copy">
             <h3>Original Apple screen repairs</h3>
             <p>Cracked glass, black display, vertical lines, or Flexgate backlight failure? We fit Original Apple display panels and calibrate them <span class="ic13-nowrap">in-house</span>.</p>
