@@ -47,14 +47,6 @@
     return parseInt(parts[2], 10) + ' ' + MONTHS[parseInt(parts[1], 10) - 1];
   }
 
-  function addOneDay(iso) {
-    var parts = String(iso || '').split('-');
-    if (parts.length !== 3) return '';
-    var d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-    if (isNaN(d.getTime())) return '';
-    d.setDate(d.getDate() + 1);
-    return toISODate(d);
-  }
 
   /* Sentence for the first closure that overlaps [fromIso, toIso], or ''. */
   function noteForSpan(fromIso, toIso) {
@@ -75,25 +67,11 @@
     return '';
   }
 
-  /* Footer line while a closure has not ended. Empty from the day after `end`. */
-  function holidayLine(now) {
-    var today = toISODate(now || new Date());
-    if (!today) return '';
-    for (var i = 0; i < CLOSED_RANGES.length; i++) {
-      var range = CLOSED_RANGES[i];
-      if (!range.start || !range.end || range.end < today) continue;
-      var reopen = addOneDay(range.end);
-      if (!reopen) continue;
-      return "We're closed for the holidays from " + formatDayMonth(range.start) + ' to ' + formatDayMonth(range.end) + '. Bookings open again on ' + formatDayMonth(reopen) + '.';
-    }
-    return '';
-  }
 
   return {
     CLOSED_RANGES: CLOSED_RANGES,
     toISODate: toISODate,
     isClosedDate: isClosedDate,
-    noteForSpan: noteForSpan,
-    holidayLine: holidayLine
+    noteForSpan: noteForSpan
   };
 });

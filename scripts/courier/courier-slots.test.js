@@ -119,13 +119,6 @@ describe('workshop closure boundaries', () => {
     assert.equal(Closed.noteForSpan('2026-12-29', '2027-02-01'), CLOSURE_NOTE);
   });
 
-  it('holiday line stays through 3 January and hides on 4 January', () => {
-    const line = "We're closed for the holidays from 25 December to 3 January. Bookings open again on 4 January.";
-    assert.equal(Closed.holidayLine(new Date(2026, 11, 1)), line);
-    assert.equal(Closed.holidayLine(new Date(2026, 11, 25)), line);
-    assert.equal(Closed.holidayLine(new Date(2027, 0, 3)), line);
-    assert.equal(Closed.holidayLine(new Date(2027, 0, 4)), '');
-  });
 });
 
 describe('walk-in Today during the closure', () => {
@@ -174,11 +167,10 @@ describe('closure note is wired into the date picker', () => {
     assert.match(liquid, /closed-dates\.js/);
   });
 
-  it('keeps a holiday line at the bottom of every step until the closure ends', () => {
-    assert.match(wizard, /function paintHolidayLine/);
-    assert.match(wizard, /holidayLine/);
-    assert.ok(liquid.indexOf('id="qwHolidayLine"') > liquid.indexOf('id="qw-s4"'));
-    assert.match(css, /\.qw-holiday-line/);
+  it('shows no holiday footer line (removed 5 Dec 2026)', () => {
+    assert.equal(wizard.includes('paintHolidayLine'), false);
+    assert.equal(liquid.includes('qwHolidayLine'), false);
+    assert.equal(css.includes('qw-holiday-line'), false);
   });
 });
 
