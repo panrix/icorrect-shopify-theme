@@ -1,0 +1,384 @@
+{%- comment -%}
+  ic-model-price-table: Model Prices block. HARD LAW: long model price lists always sit UNDER the FAQs.
+  Styles: assets/ic-components.css (09). Two signed-off live variants:
+
+  variant: 'collection' (default)
+    Filterable per-model price list: A-number / model filter, MacBook family group cards
+    (Air 13" and 15", Pro 13" and 14", Pro 15" and 16", Other) with a "from" price, and a clickable
+    /products/... row per model. Family groups collapse on mobile with "Show all N models".
+    Verbatim source: sections/ic-repair-collection.liquid BAND 9 (#prices-by-model) + assets/ic-repair-kit.css.
+      {% paginate collection.products by 100 %}
+        {% render 'ic-model-price-table', variant: 'collection', products: collection.products,
+           heading: 'MacBook battery replacement prices by model', lead: '...' %}
+      {% endpaginate %}
+
+  variant: 'london-buttons'
+    Per-model 3-button matrix (Screen / Battery / Board) linking straight to /products/...,
+    grouped by MacBook family. Verbatim source: ico-13-macbook-repair-london.liquid
+    "9. MODEL FINDER & COVERAGE TABLE" (.ic13-models-table, .ic13-price-btn).
+      {% render 'ic-model-price-table', variant: 'london-buttons' %}
+    rows (optional) replaces the live matrix: rows joined by ~, each
+    family^model^A-number^collection_url^price_1^url_1^price_2^url_2^price_3^url_3.
+    col_1_label / col_2_label / col_3_label default Screen / Battery / Board.
+
+  surface: 'white' (default) or 'soft'. slot_id sets the anchor (default 'prices-by-model').
+{%- endcomment -%}
+{%- liquid
+  assign pt_variant = variant | default: 'collection'
+  assign pt_slot = slot_id | default: 'prices-by-model'
+  assign pt_surface = surface | default: 'white'
+-%}
+<div class="icc icc-model-price-table" data-icc-prices>
+  <section class="icc-section icc-prices-band{% if pt_surface == 'soft' %} icc-section-soft{% else %} icc-section-white{% endif %}" id="{{ pt_slot | escape }}">
+    <div class="icc-container">
+    {%- if pt_variant == 'london-buttons' -%}
+      {%- liquid
+        assign lb_heading = heading | default: 'MacBook models we repair in London'
+        assign lb_lead = lead | default: 'MacBook Air and MacBook Pro from M1 to M4 and Intel. Screen and battery prices below are live. Logic board repairs start from £249 on every model after a £49 diagnostic with a written fixed quote in 2 working days.'
+        assign lb_c1 = col_1_label | default: 'Screen'
+        assign lb_c2 = col_2_label | default: 'Battery'
+        assign lb_c3 = col_3_label | default: 'Board'
+        assign lb_a1 = col_1_aria | default: 'screen repair'
+        assign lb_a2 = col_2_aria | default: 'battery replacement'
+        assign lb_a3 = col_3_aria | default: 'logic board diagnostic'
+        assign lb_rows = rows | default: 'MacBook Air 13-inch^M1 (2020)^A2337^/collections/macbook-air-13-m1-a2337-2020-repair-prices^£339^/products/macbook-air-13-m1-2020-a2337-screen-repair^£229^/products/macbook-air-13-m1-2020-a2337-battery-repair^from £249^/products/macbook-air-13-m1-2020-a2337-diagnostic~MacBook Air 13-inch^M2 (2022)^A2681^/collections/macbook-air-13-m2-a2681-2022-repair-prices^£399^/products/macbook-air-13-m2-2022-a2681-screen-repair^£279^/products/macbook-air-13-m2-2022-a2681-battery-repair^from £249^/products/macbook-air-13-m2-2022-a2681-diagnostic~MacBook Air 13-inch^M3 (2024)^A3113^/collections/macbook-air-13-m3-a3113-2024-repair-prices^£429^/products/macbook-air-13-m3-2024-a3113-screen-repair^£279^/products/macbook-air-13-m3-2024-a3113-battery-repair^from £249^/products/macbook-air-13-m3-2024-a3113-diagnostic~MacBook Air 13-inch^M4 (2025)^A3240^/collections/macbook-air-13-m4-a3240-2025-repair-prices^£479^/products/macbook-air-13-m4-2025-a3240-screen-repair^£299^/products/macbook-air-13-m4-2025-a3240-battery-repair^from £249^/products/macbook-air-13-m4-2025-a3240-diagnostic~MacBook Air 13-inch^Intel, 2012 to 2017^A1466^^£299^/products/macbook-air-13-2012-a1466-screen-repair^£159^/products/macbook-air-13-2012-a1466-battery-repair^from £249^/products/macbook-air-13-2012-a1466-diagnostic~MacBook Air 13-inch^Intel, 2018 to 2019^A1932^/collections/macbook-air-13-a1932-2018-2019-repair-prices^£299^/products/macbook-air-13-2018-a1932-screen-repair^£249^/products/macbook-air-13-2018-a1932-battery-repair^from £249^/products/macbook-air-13-2018-a1932-diagnostic~MacBook Air 13-inch^Intel, 2020^A2179^/collections/macbook-air-13-a2179-2020-repair-prices^£299^/products/macbook-air-13-2020-a2179-screen-repair^£229^/products/macbook-air-13-2020-a2179-battery-repair^from £249^/products/macbook-air-13-2020-a2179-diagnostic~MacBook Air 15-inch^M2 (2023)^A2941^/collections/macbook-air-15-m2-a2941-2023-repair-prices^£449^/products/macbook-air-15-m2-a2941-2023-screen-repair^£279^/products/macbook-air-15-m2-a2941-2023-battery-repair^from £249^/products/macbook-air-15-m2-a2941-2023-diagnostic~MacBook Air 15-inch^M3 (2024)^A3114^/collections/macbook-air-15-m3-a3114-2024-repair-prices^£469^/products/macbook-air-15-m3-a3114-2024-screen-repair^£279^/products/macbook-air-15-m3-a3114-2024-battery-repair^from £249^/products/macbook-air-15-m3-a3114-2024-diagnostic~MacBook Air 15-inch^M4 (2025)^A3241^/collections/macbook-air-15-m4-a3241-2025-repair-prices^£519^/products/macbook-air-15-m4-2025-a3241-screen-repair^£299^/products/macbook-air-15-m4-2025-a3241-battery-repair^from £249^/products/macbook-air-15-m4-2025-a3241-diagnostic~MacBook Pro 13-inch^M1 (2020)^A2338^/collections/macbook-pro-13-m1-a2338-2020-repair-prices^£399^/products/macbook-pro-13-m1-2020-a2338-screen-repair^£249^/products/macbook-pro-13-m1-2020-a2338-battery-repair^from £249^/products/macbook-pro-13-m1-2020-a2338-diagnostic~MacBook Pro 13-inch^M2 (2022)^A2338^/collections/macbook-pro-13-m2-a2338-2022-repair-prices^£429^/products/macbook-pro-13-m2-2022-a2338-screen-repair^£249^/products/macbook-pro-13-m2-2022-a2338-battery-repair^from £249^/products/macbook-pro-13-m2-2022-a2338-diagnostic~MacBook Pro 13-inch^Intel, 2018 to 2019^A1989^/collections/macbook-pro-13-touch-bar-a1989-2018-2019-repair-prices^£299^/products/macbook-pro-13-2018-a1989-screen-repair^£249^/products/macbook-pro-13-2018-a1989-battery-repair^from £249^/products/macbook-pro-13-2018-a1989-diagnostic~MacBook Pro 13-inch^Intel, 2019^A2159^/collections/macbook-pro-13-2tb-3-a2159-2019-repair-prices^£329^/products/macbook-pro-13-2019-a2159-screen-repair^£249^/products/macbook-pro-13-2019-a2159-battery-repair^from £249^/products/macbook-pro-13-2019-a2159-diagnostic~MacBook Pro 13-inch^Intel, 2020 (4 ports)^A2251^/collections/macbook-pro-13-4tb-3-a2251-2020-repair-prices^£329^/products/macbook-pro-13-2020-a2251-screen-repair^£249^/products/macbook-pro-13-2020-a2251-battery-repair^from £249^/products/macbook-pro-13-2020-a2251-diagnostic~MacBook Pro 13-inch^Intel, 2020 (2 ports)^A2289^/collections/macbook-pro-13-2tb-3-a2289-2020-repair-prices^£329^/products/macbook-pro-13-2020-a2289-screen-repair^£249^/products/macbook-pro-13-2020-a2289-battery-repair^from £249^/products/macbook-pro-13-2020-a2289-diagnostic~MacBook Pro 13-inch^Intel, 2016 to 2018^A1706^/collections/macbook-pro-13-touch-bar-a1706-2016-2018-repair-prices^£399^/products/macbook-pro-13-2016-a1706-screen-repair^£299^/products/macbook-pro-13-2016-a1706-battery-repair^from £249^/products/macbook-pro-13-2016-a1706-diagnostic~MacBook Pro 13-inch^Intel, 2016 to 2017^A1708^/collections/macbook-pro-13-a1708-2016-2017-repair-prices^£399^/products/macbook-pro-13-2016-a1708-screen-repair^£299^/products/macbook-pro-13-2016-a1708-battery-repair^from £249^/products/macbook-pro-13-2016-a1708-diagnostic~MacBook Pro 14-inch^M1 Pro/Max (2021)^A2442^/collections/macbook-pro-14-m1-pro-max-a2442-2021-repair-prices^£549^/products/macbook-pro-14-m1-2021-a2442-screen-repair^£279^/products/macbook-pro-14-m1-2021-a2442-battery-repair^from £249^/products/macbook-pro-14-m1-2021-a2442-diagnostic~MacBook Pro 14-inch^M2 Pro/Max (2023)^A2779^/collections/macbook-pro-14-m2-pro-max-a2779-2023-repair-prices^£599^/products/macbook-pro-14-m2-2023-a2779-screen-repair^£279^/products/macbook-pro-14-m2-2023-a2779-battery-repair^from £249^/products/macbook-pro-14-m2-2023-a2779-diagnostic~MacBook Pro 14-inch^M3 Pro/Max (2023)^A2918 / A2992^/collections/macbook-pro-14-m3-m3-pro-max-a2918-a2992-2023-repair-prices^£599^/products/macbook-pro-14-m3-2023-a2918-a2992-screen-repair^£279^/products/macbook-pro-14-m3-2023-a2918-a2992-battery-repair^from £249^/products/macbook-pro-14-m3-2023-a2918-a2992-diagnostic~MacBook Pro 14-inch^M4 Pro/Max (2024)^A3112 / A3185 / A3401^^£649^/products/macbook-pro-14-m4-2024-a3112-a3185-a3401-screen-repair^£299^/products/macbook-pro-14-m4-2024-a3112-a3185-a3401-battery-repair^from £249^/products/macbook-pro-14-m4-2024-a3112-a3185-a3401-diagnostic~MacBook Pro 15-inch^Intel, 2018 to 2019^A1990^/collections/macbook-pro-15-a1990-2018-2019-repair-prices^£649^/products/macbook-pro-15-2018-a1990-screen-repair^£299^/products/macbook-pro-15-2018-a1990-battery-repair^from £249^/products/macbook-pro-15-2018-a1990-diagnostic~MacBook Pro 15-inch^Intel Retina, 2016 to 2017^A1707^/collections/macbook-pro-15-retina-a1707-2016-2017-repair-prices^£649^/products/macbook-pro-15-2016-a1707-screen-repair^£299^/products/macbook-pro-15-2016-a1707-battery-repair^from £249^/products/macbook-pro-15-2016-a1707-diagnostic~MacBook Pro 16-inch^Intel, 2019^A2141^/collections/macbook-pro-16-a2141-2019-repair-prices^£649^/products/macbook-pro-16-2019-a2141-screen-repair^£299^/products/macbook-pro-16-2019-a2141-battery-repair^from £249^/products/macbook-pro-16-2019-a2141-diagnostic~MacBook Pro 16-inch^M1 Pro/Max (2021)^A2485^/collections/macbook-pro-16-m1-pro-max-a2485-2021-repair-prices^£599^/products/macbook-pro-16-m1-2021-a2485-screen-repair^£279^/products/macbook-pro-16-m1-2021-a2485-battery-repair^from £249^/products/macbook-pro-16-m1-2021-a2485-diagnostic~MacBook Pro 16-inch^M2 Pro/Max (2023)^A2780^/collections/macbook-pro-16-m2-pro-max-a2780-2023-repair-prices^£639^/products/macbook-pro-16-m2-pro-max-a2780-2023-screen-repair^£279^/products/macbook-pro-16-m2-2023-a2780-battery-repair^from £249^/products/macbook-pro-16-m2-pro-max-a2780-2023-diagnostic~MacBook Pro 16-inch^M3 Pro/Max (2023)^A2991^/collections/macbook-pro-16-m3-pro-max-a2991-2023-repair-prices^£699^/products/macbook-pro-16-m3-2023-a2991-screen-repair^£279^/products/macbook-pro-16-m3-2023-a2991-battery-repair^from £249^/products/macbook-pro-16-m3-2023-a2991-diagnostic~MacBook Pro 16-inch^M4 Pro/Max (2024)^A3186 / A3403^/collections/macbook-pro-16-m4-max-a3186-2024-repair-prices^£799^/products/macbook-pro-16-m4-2024-a3186-a3403-screen-repair^£299^/products/macbook-pro-16-m4-2024-a3186-a3403-battery-repair^from £249^/products/macbook-pro-16-m4-2024-a3186-a3403-diagnostic' | split: '~'
+        assign lb_prev = ''
+      -%}
+      <div class="icc-section-head">
+        <h2 class="icc-section-title">{{ lb_heading | escape }}</h2>
+        {%- if lb_lead != blank -%}<p class="icc-section-lead">{{ lb_lead | escape }}</p>{%- endif -%}
+      </div>
+      <div class="icc-models-grid">
+        {%- for row in lb_rows -%}
+          {%- assign f = row | split: '^' -%}
+          {%- assign lb_group = f[0] | strip -%}
+          {%- if lb_group != lb_prev -%}
+            {%- unless forloop.first -%}
+              </tbody>
+            </table>
+          </div>
+            {%- endunless -%}
+          <div class="icc-models-group">
+            <h3>{{ lb_group | escape }}</h3>
+            <table class="icc-models-table">
+              <caption class="icc-visually-hidden">{{ lb_group | escape }} models, A-numbers and starting prices</caption>
+              <thead>
+                <tr><th scope="col">Model<span class="icc-th-sub"> / A-number</span></th><th scope="col" class="icc-col-code">A-number</th><th scope="col" class="icc-num">{{ lb_c1 | escape }}</th><th scope="col" class="icc-num">{{ lb_c2 | escape }}</th><th scope="col" class="icc-num">{{ lb_c3 | escape }}</th></tr>
+              </thead>
+              <tbody>
+            {%- assign lb_prev = lb_group -%}
+          {%- endif -%}
+                <tr>
+                  <th scope="row">{%- if f[3] != blank -%}<a class="icc-model-name-link" href="{{ f[3] | escape }}">{{ f[1] | escape }}</a>{%- else -%}{{ f[1] | escape }}{%- endif -%}</th><td>{{ f[2] | escape }}</td>
+                  {%- for k in (1..3) -%}
+                    {%- liquid
+                      assign pi = k | times: 2 | plus: 2
+                      assign ui = pi | plus: 1
+                      assign lb_price = f[pi] | strip
+                      case k
+                        when 1
+                          assign lb_aria = lb_a1
+                        when 2
+                          assign lb_aria = lb_a2
+                        else
+                          assign lb_aria = lb_a3
+                      endcase
+                      assign lb_from = false
+                      if lb_price contains 'from '
+                        assign lb_from = true
+                      endif
+                      assign lb_amount = lb_price | remove: 'from ' | strip
+                    -%}
+                    <td class="icc-num">{%- if lb_price != blank and f[ui] != blank -%}<a class="icc-price-btn" href="{{ f[ui] | strip | escape }}" aria-label="{{ lb_group | escape }} {{ f[1] | escape }} {{ lb_aria | escape }} ({{ lb_price | escape }})">{%- if lb_from -%}<span class="icc-from">from </span>{%- endif -%}{{ lb_amount | escape }}</a>{%- else -%}{{ lb_price | escape }}{%- endif -%}</td>
+                  {%- endfor -%}
+                </tr>
+          {%- if forloop.last -%}
+              </tbody>
+            </table>
+          </div>
+          {%- endif -%}
+        {%- endfor -%}
+      </div>
+    {%- else -%}
+      {%- liquid
+        assign cv_heading = heading | default: 'Prices by model'
+        assign cv_products = products
+        assign cv_count = cv_products.size | default: 0
+        assign nw_from = 'in-house|USB-C|2-year|£49|£159|£199|mail-in|A-number|top-case|no-power' | split: '|'
+        assign nw_last = nw_from.size | minus: 1
+        assign cv_lead = lead | escape
+        for i in (0..nw_last)
+          assign cv_tok = nw_from[i]
+          assign cv_wrapped = '<span class="icc-nowrap">' | append: cv_tok | append: '</span>'
+          assign cv_lead = cv_lead | replace: cv_tok, cv_wrapped
+        endfor
+        assign cv_quote_href = quote_href | default: '#quote-section'
+      -%}
+      <div class="icc-directory-head">
+        <div class="icc-section-head">
+          <h2 class="icc-section-title">{{ cv_heading | escape }}</h2>
+          {%- if lead != blank -%}
+            <p class="icc-section-lead">{{ cv_lead }}</p>
+          {%- endif -%}
+        </div>
+        <div class="icc-model-filter">
+          <label class="icc-filter-label" for="icc-model-filter-{{ pt_slot | escape }}">Filter by A-number or model</label>
+          <div class="icc-filter-row">
+            <input
+              id="icc-model-filter-{{ pt_slot | escape }}"
+              class="icc-filter-input"
+              type="search"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="e.g. A2338, M3 or 14"
+              data-icc-model-filter
+            >
+            <button type="button" class="icc-btn-ghost icc-filter-clear" data-icc-filter-clear hidden>Clear</button>
+          </div>
+          <span class="icc-filter-count" data-icc-filter-count aria-live="polite">
+            {%- if cv_count > 0 -%}Showing all {{ cv_count }} models{%- endif -%}
+          </span>
+        </div>
+      </div>
+
+      <p class="icc-filter-empty" data-icc-filter-empty hidden>
+        No listed model matched that code. Check the A-number printed on the underside near the hinge, or <a class="icc-text-link" href="{{ cv_quote_href | escape }}">choose your MacBook in the quote tool</a>.
+      </p>
+
+      {%- if cv_count > 0 -%}
+        {%- liquid
+          assign cnt_air = 0
+          assign min_air = 99999999
+          assign cnt_pro1314 = 0
+          assign min_pro1314 = 99999999
+          assign cnt_pro1516 = 0
+          assign min_pro1516 = 99999999
+          assign cnt_other = 0
+          assign min_other = 99999999
+          for product in cv_products
+            assign pt_down = product.title | downcase
+            assign p_min = product.price_min | default: product.price | default: 0
+            if pt_down contains 'macbook air'
+              assign cnt_air = cnt_air | plus: 1
+              if p_min < min_air
+                assign min_air = p_min
+              endif
+            elsif pt_down contains 'macbook pro 13' or pt_down contains 'macbook pro 14'
+              assign cnt_pro1314 = cnt_pro1314 | plus: 1
+              if p_min < min_pro1314
+                assign min_pro1314 = p_min
+              endif
+            elsif pt_down contains 'macbook pro 15' or pt_down contains 'macbook pro 16'
+              assign cnt_pro1516 = cnt_pro1516 | plus: 1
+              if p_min < min_pro1516
+                assign min_pro1516 = p_min
+              endif
+            else
+              assign cnt_other = cnt_other | plus: 1
+              if p_min < min_other
+                assign min_other = p_min
+              endif
+            endif
+          endfor
+          assign group_keys = 'air,pro1314,pro1516,other' | split: ','
+          assign first_group = ''
+        -%}
+        <div class="icc-model-dir-grid" data-icc-model-dir>
+          {%- for gkey in group_keys -%}
+            {%- liquid
+              case gkey
+                when 'air'
+                  assign g_count = cnt_air
+                  assign g_min = min_air
+                  assign g_label = 'MacBook Air 13" and 15"'
+                when 'pro1314'
+                  assign g_count = cnt_pro1314
+                  assign g_min = min_pro1314
+                  assign g_label = 'MacBook Pro 13" and 14"'
+                when 'pro1516'
+                  assign g_count = cnt_pro1516
+                  assign g_min = min_pro1516
+                  assign g_label = 'MacBook Pro 15" and 16"'
+                else
+                  assign g_count = cnt_other
+                  assign g_min = min_other
+                  if cnt_air == 0 and cnt_pro1314 == 0 and cnt_pro1516 == 0
+                    assign g_label = 'All models'
+                  else
+                    assign g_label = 'Other models'
+                  endif
+              endcase
+            -%}
+            {%- if g_count > 0 -%}
+              {%- assign is_first_group = false -%}
+              {%- if first_group == '' -%}
+                {%- assign is_first_group = true -%}
+                {%- assign first_group = gkey -%}
+              {%- endif -%}
+              <div class="icc-model-group-card{% if is_first_group %} is-open{% endif %}" data-icc-model-group>
+                <h3 class="icc-model-group-title">
+                  <button type="button" class="icc-model-group-btn" aria-expanded="{% if is_first_group %}true{% else %}false{% endif %}" aria-controls="icc-models-{{ gkey }}-{{ pt_slot | escape }}">
+                    <span class="icc-model-group-name">{{ g_label | escape }}</span>
+                    <span class="icc-model-group-meta">
+                      <span class="icc-model-group-from">from {{ g_min | money_without_trailing_zeros }}</span>
+                      <span class="icc-model-group-chev icc-chev" aria-hidden="true"></span>
+                    </span>
+                  </button>
+                </h3>
+                <ul class="icc-model-list" id="icc-models-{{ gkey }}-{{ pt_slot | escape }}">
+                  {%- assign row_idx = 0 -%}
+                  {%- for product in cv_products -%}
+                    {%- liquid
+                      assign pt_down = product.title | downcase
+                      assign p_group = 'other'
+                      if pt_down contains 'macbook air'
+                        assign p_group = 'air'
+                      elsif pt_down contains 'macbook pro 13' or pt_down contains 'macbook pro 14'
+                        assign p_group = 'pro1314'
+                      elsif pt_down contains 'macbook pro 15' or pt_down contains 'macbook pro 16'
+                        assign p_group = 'pro1516'
+                      endif
+                    -%}
+                    {%- if p_group == gkey -%}
+                      {%- assign row_idx = row_idx | plus: 1 -%}
+                      {%- capture icc_meta_raw -%}{%- render 'repair-meta', title: product.title, repair_tags: product.tags, repair_context: product.type -%}{%- endcapture -%}
+                      {%- liquid
+                        assign icc_meta = icc_meta_raw | strip | split: '|'
+                        assign icc_model = icc_meta[3] | strip | default: product.title
+                        assign icc_codes = ''
+                        assign icc_display_name = icc_model | replace: '-inch', '"' | remove: "'"
+                        assign icc_tokens = product.title | replace: '(', ' ' | replace: ')', ' ' | replace: '/', ' ' | replace: ',', ' ' | split: ' '
+                        for tok in icc_tokens
+                          assign t1 = tok | slice: 0, 1
+                          assign t2 = tok | slice: 1, 1
+                          if tok.size == 5 and t1 == 'A'
+                            if t2 == '1' or t2 == '2' or t2 == '3' or t2 == '4'
+                              if icc_codes != ''
+                                assign icc_codes = icc_codes | append: ' / '
+                              endif
+                              assign icc_codes = icc_codes | append: tok
+                              assign icc_display_name = icc_display_name | remove: tok
+                            endif
+                          endif
+                        endfor
+                        assign icc_display_name = icc_display_name | replace: '//', '' | replace: ' / ', ' ' | replace: ' /', '' | replace: '/ ', '' | replace: '  ', ' ' | replace: '  ', ' ' | strip
+                        assign p_min = product.price_min | default: product.price | default: 0
+                      -%}
+                      <li class="icc-model-row{% if row_idx > 4 %} is-overflow{% endif %}" data-icc-model-row data-icc-search="{{ product.title | downcase | escape }} {{ product.handle | downcase | escape }} {{ icc_codes | downcase | escape }}">
+                        <a class="icc-model-link" href="{{ product.url }}">
+                          <span class="icc-model-row-info">
+                            <span class="icc-model-row-name">{{ icc_display_name | escape }}</span>
+                            {%- if icc_codes != blank -%}
+                              <span class="icc-model-row-code">{{ icc_codes | escape }}</span>
+                            {%- endif -%}
+                          </span>
+                          <span class="icc-model-row-right">
+                            <span class="icc-model-row-price">{{ p_min | money_without_trailing_zeros }}</span>
+                            <span class="icc-chev-right" aria-hidden="true"></span>
+                          </span>
+                        </a>
+                      </li>
+                    {%- endif -%}
+                  {%- endfor -%}
+                </ul>
+                {%- if g_count > 4 -%}
+                  <button type="button" class="icc-model-show-more" data-icc-show-all>Show all {{ g_count }} models</button>
+                {%- endif -%}
+              </div>
+            {%- endif -%}
+          {%- endfor -%}
+        </div>
+      {%- else -%}
+        <p class="icc-filter-empty">
+          Live model prices are in our <a class="icc-text-link" href="{{ cv_quote_href | escape }}">quote tool</a>.
+        </p>
+      {%- endif -%}
+    {%- endif -%}
+    </div>
+  </section>
+  {%- if pt_variant != 'london-buttons' -%}
+  <script>
+    (function () {
+      /* Model groups: always open on desktop, collapsible with "Show all" on mobile.
+         Live A-number and model filter. One binding per price table instance. */
+      document.querySelectorAll("[data-icc-prices]").forEach(function (band) {
+        if (band.__iccPrices) return;
+        band.__iccPrices = true;
+        var groups = Array.prototype.slice.call(band.querySelectorAll("[data-icc-model-group]"));
+        function syncGroupAria() {
+          var desktop = window.innerWidth > 768;
+          groups.forEach(function (group) {
+            var btn = group.querySelector(".icc-model-group-btn");
+            if (!btn) return;
+            btn.setAttribute("aria-expanded", String(desktop || group.classList.contains("is-open")));
+          });
+        }
+        groups.forEach(function (group) {
+          var btn = group.querySelector(".icc-model-group-btn");
+          var showAll = group.querySelector("[data-icc-show-all]");
+          if (btn) {
+            btn.addEventListener("click", function () {
+              if (window.innerWidth > 768) return;
+              group.classList.toggle("is-open");
+              syncGroupAria();
+            });
+          }
+          if (showAll) {
+            showAll.addEventListener("click", function () { group.classList.add("is-all-shown"); });
+          }
+        });
+        syncGroupAria();
+        window.addEventListener("resize", syncGroupAria, { passive: true });
+
+        var filterInput = band.querySelector("[data-icc-model-filter]");
+        if (!filterInput) return;
+        var clearBtn = band.querySelector("[data-icc-filter-clear]");
+        var countEl = band.querySelector("[data-icc-filter-count]");
+        var emptyEl = band.querySelector("[data-icc-filter-empty]");
+        var total = band.querySelectorAll("[data-icc-model-row]").length;
+        var applyFilter = function () {
+          var raw = (filterInput.value || "").trim().toLowerCase();
+          var tokens = raw ? raw.split(/\s+/) : [];
+          var filtering = tokens.length > 0;
+          var matched = 0;
+          if (clearBtn) clearBtn.hidden = !filtering;
+          groups.forEach(function (group, idx) {
+            var hits = 0;
+            group.querySelectorAll("[data-icc-model-row]").forEach(function (row) {
+              var hay = row.getAttribute("data-icc-search") || "";
+              var ok = !filtering || tokens.every(function (t) { return hay.indexOf(t) !== -1; });
+              row.hidden = !ok;
+              if (ok) hits++;
+            });
+            matched += hits;
+            group.hidden = filtering && hits === 0;
+            group.classList.toggle("is-filtering", filtering);
+            if (filtering) {
+              group.classList.toggle("is-open", hits > 0);
+              group.classList.add("is-all-shown");
+            } else {
+              group.classList.toggle("is-open", idx === 0);
+              group.classList.remove("is-all-shown");
+            }
+          });
+          syncGroupAria();
+          if (emptyEl) emptyEl.hidden = !filtering || matched > 0;
+          if (countEl) {
+            countEl.textContent = filtering
+              ? matched + (matched === 1 ? " model matched" : " models matched")
+              : (total ? "Showing all " + total + " models" : "");
+          }
+        };
+        filterInput.addEventListener("input", applyFilter);
+        if (clearBtn) {
+          clearBtn.addEventListener("click", function () {
+            filterInput.value = "";
+            applyFilter();
+            filterInput.focus();
+          });
+        }
+      });
+    })();
+  </script>
+  {%- endif -%}
+</div>

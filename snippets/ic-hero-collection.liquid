@@ -1,0 +1,85 @@
+{%- comment -%}
+  ic-hero-collection: Collection Hero (standard). Text LEFT, one real Fitzrovia bench photo
+  + 2 dark-glass pills RIGHT. Styles: assets/ic-components.css (01).
+
+  Verbatim source: sections/ic-repair-collection.liquid BAND 1 (hero copy, actions, photo card,
+  caption), eyebrow from sections/macbook-pillar-page.liquid (.icp-hero-eyebrow), pills from
+  sections/ic-macbook-hub.liquid (.ichub-hero-badges).
+
+  Usage:
+    {% render 'ic-hero-collection',
+      eyebrow: 'Fitzrovia microelectronics lab',
+      title: 'Specialist MacBook Battery Replacement',
+      lead: 'Our Apple microelectronics technicians ...',
+      price_note: 'Fixed upfront, free UK mail-in',
+      cta_label: 'Book your repair', cta_href: '#quote-section',
+      secondary_label: 'See prices by model', secondary_href: '#prices-by-model',
+      image_asset: 'macbook-battery-hero.webp', image_alt: '...',
+      badge_1: 'Microelectronics specialists', badge_2: 'Original Apple parts',
+      caption: 'MACBOOK PRO 16-INCH (A2485) · ...' %}
+
+  Optional: title_tag ('h1' default, 'h2' when a page already has an H1).
+{%- endcomment -%}
+{%- liquid
+  assign hc_title = title | default: 'MacBook Repair'
+  assign hc_title_tag = title_tag | default: 'h1'
+  assign hc_cta_label = cta_label | default: 'Book your repair'
+  assign hc_cta_href = cta_href | default: '#quote-section'
+  assign hc_secondary_label = secondary_label | default: 'See prices by model'
+  assign hc_secondary_href = secondary_href | default: '#prices-by-model'
+  assign hc_badge_1 = badge_1 | default: 'Microelectronics specialists'
+  assign hc_badge_2 = badge_2 | default: 'Original Apple parts'
+  assign hc_image = image_asset | strip
+-%}
+<div class="icc icc-hero-collection">
+  <section class="icc-hero-band">
+    <div class="icc-container">
+      <div class="icc-hero-grid{% if hc_image == blank %} is-text-only{% endif %}">
+        <div class="icc-hero-copy">
+          {%- if eyebrow != blank -%}
+            <p class="icc-hero-eyebrow">{{ eyebrow | escape }}</p>
+          {%- endif -%}
+          <{{ hc_title_tag }} class="icc-hero-title">{{ hc_title | escape }}</{{ hc_title_tag }}>
+          {%- if lead != blank -%}
+            <p class="icc-hero-lead">{{ lead | escape }}</p>
+          {%- endif -%}
+          {%- if price_note != blank -%}
+            <p class="icc-hero-price-note">{{ price_note | escape }}</p>
+          {%- endif -%}
+          <div class="icc-hero-actions">
+            <a class="icc-btn-dark" href="{{ hc_cta_href | escape }}">{{ hc_cta_label | escape }}</a>
+            {%- if hc_secondary_label != blank -%}
+              <a class="icc-btn-ghost" href="{{ hc_secondary_href | escape }}">{{ hc_secondary_label | escape }}</a>
+            {%- endif -%}
+          </div>
+        </div>
+
+        {%- if hc_image != blank -%}
+        <figure class="icc-hero-figure">
+          <div class="icc-hero-photo">
+            <img
+              src="{{ hc_image | asset_url }}"
+              alt="{{ image_alt | escape }}"
+              width="1200"
+              height="750"
+              fetchpriority="high"
+              decoding="async"
+            >
+            <ul class="icc-hero-badges" aria-label="Workshop credentials">
+              {%- if hc_badge_1 != blank -%}
+                <li class="icc-hero-badge"><span class="icc-hero-badge-dot" aria-hidden="true"></span><span class="icc-hero-badge-text">{{ hc_badge_1 | escape }}</span></li>
+              {%- endif -%}
+              {%- if hc_badge_2 != blank -%}
+                <li class="icc-hero-badge"><span class="icc-hero-badge-dot" aria-hidden="true"></span><span class="icc-hero-badge-text">{{ hc_badge_2 | escape }}</span></li>
+              {%- endif -%}
+            </ul>
+          </div>
+          {%- if caption != blank -%}
+            <figcaption class="icc-hero-caption">{{ caption | escape }}</figcaption>
+          {%- endif -%}
+        </figure>
+        {%- endif -%}
+      </div>
+    </div>
+  </section>
+</div>

@@ -1,0 +1,309 @@
+{%- comment -%}
+  ic-fitzrovia-bench: "From our Fitzrovia bench". The signed-off Case 01 / Case 02 multi-card strip:
+  case header (Case NN + bold title LEFT, soft blue outcome pill RIGHT) and 4 rounded photo cards
+  with a monospace caption bar (2x2 on mobile). Styles: assets/ic-components.css (06).
+
+  Verbatim source: sections/macbook-pillar-page.liquid BAND 2 (.icp-cases-stack, .icp-case-*,
+  .icp-photo-card, .icp-fault-visual, .icp-fault-model-cap). "Case 01" only shows when a second
+  case exists, exactly as the pillar page does.
+
+  Optional enable_modal: true. Clicking a photo opens the signed-off 4-step <dialog> lightbox from
+  sections/ic-macbook-product.liquid (.icpdp-modal): full photo, step caption and note, Prev/Next,
+  arrow keys, Esc. The card grid itself gets no extra buttons or overlays: the photo frame is the trigger.
+
+  Usage:
+    {% render 'ic-fitzrovia-bench',
+      heading: 'From our Fitzrovia bench',
+      lead: 'Real repairs photographed on our bench.',
+      case_1_title: 'MacBook Pro 14" Screen (Panel Only)',
+      case_1_outcome: 'True Tone & original lid kept',
+      case_1_images: 'macbook-v3-screen-1.webp|macbook-v3-screen-2.webp|macbook-v3-screen-3.webp|macbook-v3-screen-4.webp',
+      case_1_alts: 'alt 1|alt 2|alt 3|alt 4',
+      case_1_captions: 'Cracked LCD intake|Precision hinge disassembly|...',
+      case_1_notes: 'Step note 1|Step note 2|...',
+      case_2_title: '...', case_2_outcome: '...', case_2_images: '...', case_2_alts: '...', case_2_captions: '...', case_2_notes: '...',
+      enable_modal: true %}
+
+  Up to 3 cases (case_3_*). Lists are joined by |. slot_id sets the anchor (default 'bench-cases').
+  surface: 'soft' (#fafafa, default) or 'white'. modal_cta_label / modal_cta_href add an optional CTA in the lightbox.
+{%- endcomment -%}
+{%- liquid
+  assign fb_heading = heading | default: 'From our Fitzrovia bench'
+  assign fb_slot = slot_id | default: 'bench-cases'
+  assign fb_surface = surface | default: 'soft'
+  assign fb_case_count = 0
+  if case_1_images != blank
+    assign fb_case_count = fb_case_count | plus: 1
+  endif
+  if case_2_images != blank
+    assign fb_case_count = fb_case_count | plus: 1
+  endif
+  if case_3_images != blank
+    assign fb_case_count = fb_case_count | plus: 1
+  endif
+  assign fb_first_img = case_1_images | split: '|' | first | strip
+  assign fb_first_alt = case_1_alts | split: '|' | first | strip
+  assign fb_first_cap = case_1_captions | split: '|' | first | strip
+  assign fb_first_note = case_1_notes | split: '|' | first | strip
+-%}
+<div class="icc icc-fitzrovia-bench" data-icc-bench>
+  <section class="icc-section icc-section-compact icc-bench-band{% if fb_surface != 'white' %} icc-section-soft{% endif %}" id="{{ fb_slot | escape }}">
+    <div class="icc-container">
+      <div class="icc-section-head">
+        <h2 class="icc-section-title">{{ fb_heading | escape }}</h2>
+        {%- if lead != blank -%}
+          <p class="icc-section-lead">{{ lead | escape }}</p>
+        {%- endif -%}
+      </div>
+      <div class="icc-cases-stack">
+        {%- for c in (1..3) -%}
+          {%- liquid
+            case c
+              when 1
+                assign fb_title = case_1_title
+                assign fb_outcome = case_1_outcome
+                assign fb_imgs = case_1_images
+                assign fb_alts = case_1_alts
+                assign fb_caps = case_1_captions
+                assign fb_notes = case_1_notes
+              when 2
+                assign fb_title = case_2_title
+                assign fb_outcome = case_2_outcome
+                assign fb_imgs = case_2_images
+                assign fb_alts = case_2_alts
+                assign fb_caps = case_2_captions
+                assign fb_notes = case_2_notes
+              else
+                assign fb_title = case_3_title
+                assign fb_outcome = case_3_outcome
+                assign fb_imgs = case_3_images
+                assign fb_alts = case_3_alts
+                assign fb_caps = case_3_captions
+                assign fb_notes = case_3_notes
+            endcase
+          -%}
+          {%- if fb_imgs != blank -%}
+          {%- assign fb_img_list = fb_imgs | split: '|' -%}
+          {%- assign fb_alt_list = fb_alts | split: '|' -%}
+          {%- assign fb_cap_list = fb_caps | split: '|' -%}
+          {%- assign fb_note_list = fb_notes | split: '|' -%}
+          <div class="icc-case-block">
+            {%- if fb_title != blank -%}
+            <div class="icc-case-header">
+              <div class="icc-case-title-wrap">
+                {%- if fb_case_count > 1 -%}
+                  <span class="icc-case-num">Case 0{{ c }}</span>
+                {%- endif -%}
+                <h3 class="icc-case-title">{{ fb_title | escape }}</h3>
+              </div>
+              {%- if fb_outcome != blank -%}
+              <span class="icc-case-outcome">
+                <span class="icc-case-outcome-dot" aria-hidden="true"></span>
+                <span>{{ fb_outcome | escape }}</span>
+              </span>
+              {%- endif -%}
+            </div>
+            {%- endif -%}
+            <div class="icc-case-grid">
+              {%- for img in fb_img_list limit: 4 -%}
+                {%- liquid
+                  assign fb_i = forloop.index0
+                  assign fb_img = img | strip
+                  assign fb_alt = fb_alt_list[fb_i] | strip
+                  assign fb_cap = fb_cap_list[fb_i] | strip
+                  assign fb_note = fb_note_list[fb_i] | strip
+                -%}
+                <figure class="icc-photo-card">
+                  {%- if enable_modal -%}
+                  <button
+                    type="button"
+                    class="icc-fault-visual"
+                    data-icc-bench-card
+                    data-case="{{ c }}"
+                    data-step="{{ forloop.index }}"
+                    data-src="{{ fb_img | asset_url }}"
+                    data-alt="{{ fb_alt | escape }}"
+                    data-title="{{ fb_cap | escape }}"
+                    data-detail="{{ fb_note | escape }}"
+                    data-case-title="{{ fb_title | escape }}"
+                    aria-haspopup="dialog"
+                    aria-label="View step 0{{ forloop.index }} full size: {{ fb_cap | escape }}"
+                  >
+                  {%- else -%}
+                  <div class="icc-fault-visual">
+                  {%- endif -%}
+                    <img
+                      src="{{ fb_img | asset_url }}"
+                      alt="{{ fb_alt | escape }}"
+                      width="960"
+                      height="720"
+                      loading="lazy"
+                      decoding="async"
+                    >
+                  {%- if enable_modal -%}</button>{%- else -%}</div>{%- endif -%}
+                  <figcaption class="icc-fault-model-cap">{{ fb_cap | escape | replace: 'USB-C', '<span style="white-space:nowrap">USB-C</span>' }}</figcaption>
+                </figure>
+              {%- endfor -%}
+            </div>
+          </div>
+          {%- endif -%}
+        {%- endfor -%}
+      </div>
+    </div>
+
+    {%- if enable_modal -%}
+    <dialog class="icc-modal" aria-labelledby="icc-bench-modal-title-{{ fb_slot | escape }}" data-icc-bench-modal>
+      <div class="icc-modal-shell">
+        <div class="icc-modal-head">
+          <div class="icc-modal-head-text">
+            <p class="icc-modal-kicker">{{ fb_heading | escape }}</p>
+            <h2 class="icc-modal-title" id="icc-bench-modal-title-{{ fb_slot | escape }}" data-icc-modal-case>{{ case_1_title | escape }}</h2>
+          </div>
+          <button type="button" class="icc-modal-close" data-icc-close aria-label="Close the bench photo">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div class="icc-modal-body">
+          <figure class="icc-modal-figure">
+            <img
+              class="icc-modal-img"
+              data-icc-modal-img
+              src="{{ fb_first_img | asset_url }}"
+              alt="{{ fb_first_alt | escape }}"
+              width="1200"
+              height="750"
+              loading="lazy"
+              decoding="async"
+            >
+            <span class="icc-modal-count" aria-hidden="true"><span data-icc-modal-num>01</span> / <span data-icc-modal-total>04</span></span>
+          </figure>
+          <div class="icc-modal-copy">
+            <ol class="icc-modal-steps" data-icc-modal-steps aria-label="Repair steps"></ol>
+            <div class="icc-modal-detail" aria-live="polite">
+              <p class="icc-modal-step-label" data-icc-modal-label>Step 01 of 04</p>
+              <h3 class="icc-modal-step-title" data-icc-modal-title>{{ fb_first_cap | escape }}</h3>
+              <p class="icc-modal-step-body" data-icc-modal-body>{{ fb_first_note | escape }}</p>
+            </div>
+            <div class="icc-modal-nav">
+              <button type="button" class="icc-modal-arrow" data-icc-prev aria-label="Previous step">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+              </button>
+              <button type="button" class="icc-modal-arrow" data-icc-next aria-label="Next step">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+              </button>
+              {%- if modal_cta_label != blank -%}
+                <a class="icc-btn-dark icc-modal-cta" href="{{ modal_cta_href | default: '#quote-section' | escape }}" data-icc-close>{{ modal_cta_label | escape }}</a>
+              {%- endif -%}
+            </div>
+            <p class="icc-modal-hint" aria-hidden="true">Use ← → to move between steps, Esc to close.</p>
+          </div>
+        </div>
+      </div>
+    </dialog>
+    {%- endif -%}
+  </section>
+
+  {%- if enable_modal -%}
+  <script>
+    (function () {
+      /* Click-to-inspect step lightbox. One binding per bench instance. */
+      document.querySelectorAll("[data-icc-bench]").forEach(function (root) {
+        if (root.__iccBench) return;
+        var modal = root.querySelector("[data-icc-bench-modal]");
+        if (!modal) return;
+        root.__iccBench = true;
+        var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+        var cards = function (c) { return Array.prototype.slice.call(root.querySelectorAll('[data-icc-bench-card][data-case="' + c + '"]')); };
+        var q = function (sel) { return modal.querySelector(sel); };
+        var mImg = q("[data-icc-modal-img]");
+        var mNum = q("[data-icc-modal-num]");
+        var mTotal = q("[data-icc-modal-total]");
+        var mLabel = q("[data-icc-modal-label]");
+        var mCase = q("[data-icc-modal-case]");
+        var mTitle = q("[data-icc-modal-title]");
+        var mBody = q("[data-icc-modal-body]");
+        var mSteps = q("[data-icc-modal-steps]");
+        var modalCase = 1;
+        var modalStep = 1;
+        var lastTrigger = null;
+
+        function render(c, n) {
+          var list = cards(c);
+          var total = list.length;
+          if (!total) return;
+          if (n < 1) n = total;
+          if (n > total) n = 1;
+          modalCase = c;
+          modalStep = n;
+          var d = list[n - 1].dataset;
+          mImg.src = d.src;
+          mImg.alt = d.alt;
+          mNum.textContent = pad(n);
+          mTotal.textContent = pad(total);
+          mLabel.textContent = "Step " + pad(n) + " of " + pad(total);
+          if (mCase) mCase.textContent = d.caseTitle;
+          mTitle.textContent = d.title;
+          mBody.textContent = d.detail || "";
+          mSteps.innerHTML = "";
+          list.forEach(function (cd, i) {
+            var li = document.createElement("li");
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "icc-modal-step" + (i + 1 === n ? " is-active" : "");
+            b.setAttribute("data-icc-goto", String(i + 1));
+            b.setAttribute("aria-label", "Step " + pad(i + 1) + ": " + cd.dataset.title);
+            if (i + 1 === n) b.setAttribute("aria-current", "step");
+            var sn = document.createElement("span");
+            sn.className = "icc-modal-step-num";
+            sn.textContent = pad(i + 1);
+            var nm = document.createElement("span");
+            nm.className = "icc-modal-step-name";
+            nm.textContent = cd.dataset.title;
+            b.appendChild(sn);
+            b.appendChild(nm);
+            li.appendChild(b);
+            mSteps.appendChild(li);
+          });
+        }
+
+        function openModal(c, n, trigger) {
+          lastTrigger = trigger || document.activeElement;
+          render(c, n);
+          if (typeof modal.showModal === "function") { if (!modal.open) modal.showModal(); }
+          else modal.setAttribute("open", "");
+          document.documentElement.classList.add("icc-modal-lock");
+          var cb = q("[data-icc-close]");
+          if (cb) cb.focus();
+        }
+        function closeModal() {
+          if (typeof modal.close === "function" && modal.open) modal.close();
+          else { modal.removeAttribute("open"); document.documentElement.classList.remove("icc-modal-lock"); }
+        }
+
+        root.querySelectorAll("[data-icc-bench-card]").forEach(function (card) {
+          card.addEventListener("click", function () {
+            openModal(parseInt(card.getAttribute("data-case"), 10), parseInt(card.getAttribute("data-step"), 10), card);
+          });
+        });
+        modal.addEventListener("close", function () {
+          document.documentElement.classList.remove("icc-modal-lock");
+          if (lastTrigger && lastTrigger.focus) lastTrigger.focus();
+        });
+        modal.addEventListener("click", function (e) {
+          if (e.target === modal) { closeModal(); return; }
+          if (e.target.closest("[data-icc-close]")) { closeModal(); return; }
+          var go = e.target.closest("[data-icc-goto]");
+          if (go) { render(modalCase, parseInt(go.getAttribute("data-icc-goto"), 10)); return; }
+          if (e.target.closest("[data-icc-prev]")) { render(modalCase, modalStep - 1); return; }
+          if (e.target.closest("[data-icc-next]")) { render(modalCase, modalStep + 1); }
+        });
+        modal.addEventListener("keydown", function (e) {
+          if (e.key === "ArrowLeft") { e.preventDefault(); render(modalCase, modalStep - 1); }
+          else if (e.key === "ArrowRight") { e.preventDefault(); render(modalCase, modalStep + 1); }
+          else if (e.key === "Escape" && typeof modal.showModal !== "function") { closeModal(); }
+        });
+      });
+    })();
+  </script>
+  {%- endif -%}
+</div>
