@@ -1405,7 +1405,6 @@
             '<div class="qw-tat-lbl" id="qwTatLbl">Standard turnaround time</div>' +
             '<div class="qw-tat-val" id="qwTrustTurnaround">' + esc(turnaround) + '</div>' +
             (faceId && !opts.diagnostic ? '<div class="qw-tat-lbl">Face ID module from Apple</div>' : '') +
-            
           '</div>' +
         '</li>') +
       '</ul>' +
@@ -4586,7 +4585,7 @@
     var wa = whatsappUrl('Hi iCorrect, a quick question about my quote: ' + [S.model, o.title, gbp.format(o.price)].filter(Boolean).join(', '));
     /* Courier policy v2: diagnostics (not Watch) are all included; £200+ repairs are free in B1/B2 and by post. */
     var priceNote = o.diagnostic && S.device !== 'watch' ? 'Collection and return included'
-      
+
       : o.price >= 200 ? '' : 'Collection may add up to £25. You see it before you pay.';
     var trust = buildPriceTrustBlock(S.device, S.model, {
       diagnostic: o.diagnostic, priceHtml: gbp.format(o.price), priceNote: priceNote,

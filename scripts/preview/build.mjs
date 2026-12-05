@@ -167,7 +167,7 @@ const toggles = `<style>
 </style>
 <script>
 (function () {
-  var KEY = 'qwPreview2', v = { funnel: 'option_c', express: 'open', clock: 'real' };
+  var KEY = 'qwPreview2', v = { funnel: 'option_c', express: 'off', clock: 'real' };
   try { v = Object.assign(v, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
   var q = new URLSearchParams(location.search);
   ['funnel', 'express', 'clock'].forEach(function (k) { if (q.get(k)) v[k] = q.get(k); });
