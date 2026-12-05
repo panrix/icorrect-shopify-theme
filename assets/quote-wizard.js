@@ -1369,17 +1369,7 @@
         '</div>';
     return '<div class="qw-price-trust" id="qwPriceTrust">' +
       '<div class="qw-price-trust-price">' + priceInner + '</div>' +
-      (opts.guide ? '' : '<div class="qw-tat" id="qwTat">' +
-        '<span class="qw-trust-ico" aria-hidden="true">' + clockSvg + '</span>' +
-        '<div class="qw-tat-copy">' +
-          '<div class="qw-tat-lbl" id="qwTatLbl">Standard turnaround time</div>' +
-          '<div class="qw-tat-val" id="qwTrustTurnaround">' + esc(turnaround) + '</div>' +
-          (faceId && !opts.diagnostic ? '<div class="qw-tat-lbl">Face ID module from Apple</div>' : '') +
-          '<button type="button" class="qw-res-link" id="qwTatMore" hidden></button>' +
-        '</div>' +
-      '</div>' +
-      '<div class="qw-klarna-line" id="qwKlarna" hidden></div>') +
-      '<ul class="qw-trust-cross' + (opts.guide ? '' : ' qw-trust-cross--3') + '" role="list" aria-label="Trust signals">' +
+      '<ul class="qw-trust-cross" role="list" aria-label="Trust signals">' +
         '<li class="qw-trust-cell qw-trust-reviews" aria-label="4.8 from 750+ Google reviews">' +
           '<span class="qw-trust-score">4.8</span>' +
           '<span class="qw-trust-reviews-meta">' +
@@ -1408,6 +1398,16 @@
             '<span class="qw-trust-sub">Double the standard</span>' +
           '</span>' +
         '</li>' +
+        /* Quote step: the turnaround is the fourth trust cell, on every screen size (Ricky, 5 Dec). */
+        (opts.guide ? '' : '<li class="qw-trust-cell qw-tat" id="qwTat">' +
+          '<span class="qw-trust-ico" aria-hidden="true">' + clockSvg + '</span>' +
+          '<div class="qw-tat-copy">' +
+            '<div class="qw-tat-lbl" id="qwTatLbl">Standard turnaround time</div>' +
+            '<div class="qw-tat-val" id="qwTrustTurnaround">' + esc(turnaround) + '</div>' +
+            (faceId && !opts.diagnostic ? '<div class="qw-tat-lbl">Face ID module from Apple</div>' : '') +
+            '<button type="button" class="qw-res-link" id="qwTatMore" hidden></button>' +
+          '</div>' +
+        '</li>') +
       '</ul>' +
     '</div>';
   }
@@ -4625,6 +4625,7 @@
         '<div class="qw-price-total-wrap" id="qwPriceTotalWrap"><div class="qw-price-total"><span class="qw-price-total-label">Total</span>' +
           '<span class="qw-price-total-val" id="qwPriceTotal">' + gbp.format(o.price) + '</span></div></div>' +
         '<div class="qw-collect-notice" id="qwCollectionNotice" role="note" hidden></div>' +
+        '<div class="qw-klarna-line" id="qwKlarna" hidden></div>' +
         '<div class="qw-res-cta">' +
           '<div class="qw-courier-err" id="qwServiceErr" role="alert"></div>' +
           '<button class="qw-btn-book" id="qwBookBtn"></button>' +
