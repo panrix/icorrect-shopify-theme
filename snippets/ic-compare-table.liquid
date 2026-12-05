@@ -1,0 +1,131 @@
+{%- comment -%}
+  ic-compare-table: "How our display / repair compares". The signed-off iCorrect vs Apple Store
+  vs third-option comparison: 4-column table on desktop (iCorrect column tinted as the winner),
+  parallel 3-column grid with full-width row labels at <= 600px. Zero horizontal page scroll.
+  Styles: assets/ic-components.css (11).
+
+  Verbatim source: sections/ico-11-compare.liquid + assets/ico-11-screen-repair.css
+  ("4. PARALLEL 3-COLUMN COMPARISON TABLE" and its <= 768px / <= 600px rules).
+  Same structure as sections/ic-repair-collection.liquid (#compare, compare_row blocks).
+  Live defaults from templates/collection.macbook-screen-repair.json (ico_11_compare).
+
+  Usage (all optional; defaults are the live screen repair table):
+    {% render 'ic-compare-table',
+      heading: 'How our display repair compares', lead: '...', footnote: '...',
+      corner_label: 'Comparison',
+      col1_tag: 'Panel only', col1_name: 'iCorrect',
+      col2_tag: 'Full lid', col2_name: 'Apple Store & full-lid shops', col2_short: 'Apple Store & full-lid',
+      col3_tag: 'Copy parts', col3_name: 'Aftermarket shops', col3_short: 'Aftermarket',
+      rows: rows, surface: 'white' | 'soft', slot_id: 'compare' %}
+
+  rows: one string, rows split by "~", fields split by "^":
+    label ^ mark1 ^ value1 ^ sub1 ^ mark2 ^ value2 ^ sub2 ^ mark3 ^ value3 ^ sub3
+    mark = win (accent tick) | fair (grey tick) | no (grey cross) | empty (no mark)
+{%- endcomment -%}
+{%- liquid
+  assign ct_slot = slot_id | default: 'compare'
+  assign ct_heading = heading | default: 'How our display repair compares'
+  assign ct_lead = lead | default: 'See how genuine panel-only repair compares with full-lid replacements and aftermarket copy screens on waste, display quality, cost, and warranty.'
+  assign ct_footnote = footnote | default: 'Replacing only the damaged panel cuts electronic waste while keeping True Tone, peak brightness, and in-house board-level backup for backlight and flex faults as standard.'
+  if footnote == false
+    assign ct_footnote = ''
+  endif
+  assign ct_corner = corner_label | default: 'Comparison'
+  assign ct_label = table_label | default: 'Comparison of MacBook screen repair options'
+  assign ct_c1_tag = col1_tag | default: 'Panel only'
+  assign ct_c1_name = col1_name | default: 'iCorrect'
+  assign ct_c2_tag = col2_tag | default: 'Full lid'
+  assign ct_c2_name = col2_name | default: 'Apple Store & full-lid shops'
+  assign ct_c2_short = col2_short | default: 'Apple Store & full-lid'
+  assign ct_c3_tag = col3_tag | default: 'Copy parts'
+  assign ct_c3_name = col3_name | default: 'Aftermarket shops'
+  assign ct_c3_short = col3_short | default: 'Aftermarket'
+  assign ct_rows_src = rows
+  if ct_rows_src == blank
+    assign ct_rows_src = 'What gets replaced & waste^win^Broken panel only^Least waste: keeps your working aluminium lid, camera, sensors, and hinges out of landfill.^^Entire display lid^Swaps out your working aluminium lid, camera, sensors, and hinges with the cracked panel.^no^Entire lid, copy parts^Replaces the whole lid with a non-OEM housing and sends your original assembly to waste.~Display quality & calibration^win^Genuine Apple panel^Recalibrated in-house for True Tone, peak brightness, and factory colour accuracy.^fair^Genuine Apple assembly^Factory display quality from Apple or independent full-lid replacement shops.^no^Copy LCD panel^Dimmer backlight, lower colour accuracy, and True Tone often missing.~Typical cost^^30% to 50% less^Pay for the damaged panel only, from £299 fixed upfront.^^Full-lid pricing^Apple and full-lid repair shops charge for a complete lid assembly.^^Lower upfront^Cheaper initially, using non-OEM glass and third-party housing.~Warranty^^2-year warranty^Covers the genuine Apple panel and our Fitzrovia workmanship.^^90 days (Apple)^Apple out-of-warranty cover is 90 days; independent full-lid shops vary.^^Varies by shop^Some aftermarket shops offer warranties, though cover applies to copy parts.'
+  endif
+  assign ct_rows = ct_rows_src | split: '~'
+  assign ct_surface_class = ''
+  if surface == 'soft'
+    assign ct_surface_class = ' icc-section-soft'
+  endif
+-%}
+<div class="icc icc-compare-wrap">
+  <section class="icc-section{{ ct_surface_class }}" id="{{ ct_slot | escape }}">
+    <div class="icc-container">
+      <div class="icc-section-head icc-section-head-compact">
+        <h2 class="icc-section-title">{{ ct_heading | escape }}</h2>
+        {%- if ct_lead != blank -%}
+          <p class="icc-section-lead">{{ ct_lead | escape }}</p>
+        {%- endif -%}
+      </div>
+
+      <div class="icc-compare-card">
+        <table class="icc-compare-table" aria-label="{{ ct_label | escape }}">
+          <thead>
+            <tr>
+              <th scope="col" class="icc-cmp-corner">{{ ct_corner | escape }}</th>
+              <th scope="col" class="icc-cmp-th is-win">
+                <span class="icc-cmp-th-tag">{{ ct_c1_tag | escape }}</span>
+                <span class="icc-cmp-th-name">{{ ct_c1_name | escape }}</span>
+              </th>
+              <th scope="col" class="icc-cmp-th">
+                <span class="icc-cmp-th-tag">{{ ct_c2_tag | escape }}</span>
+                <span class="icc-cmp-th-name">
+                  <span class="icc-cmp-name-full">{{ ct_c2_name | escape }}</span>
+                  <span class="icc-cmp-name-short">{{ ct_c2_short | escape }}</span>
+                </span>
+              </th>
+              <th scope="col" class="icc-cmp-th">
+                <span class="icc-cmp-th-tag">{{ ct_c3_tag | escape }}</span>
+                <span class="icc-cmp-th-name">
+                  <span class="icc-cmp-name-full">{{ ct_c3_name | escape }}</span>
+                  <span class="icc-cmp-name-short">{{ ct_c3_short | escape }}</span>
+                </span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {%- for ct_row in ct_rows -%}
+              {%- assign ct_f = ct_row | split: '^' -%}
+              <tr>
+                <th scope="row" class="icc-cmp-row-label">{{ ct_f[0] | strip | escape }}</th>
+                {%- for ct_col in (1..3) -%}
+                  {%- liquid
+                    assign ct_i = ct_col | minus: 1 | times: 3 | plus: 1
+                    assign ct_mark = ct_f[ct_i] | strip
+                    assign ct_i = ct_i | plus: 1
+                    assign ct_val = ct_f[ct_i] | strip
+                    assign ct_i = ct_i | plus: 1
+                    assign ct_sub = ct_f[ct_i] | strip
+                  -%}
+                  <td class="icc-cmp-td{% if ct_col == 1 %} is-win{% endif %}">
+                    {%- if ct_mark != blank -%}
+                      <div class="icc-cmp-val-row">
+                        <span class="icc-cmp-parts-mark is-{{ ct_mark | escape }}" aria-hidden="true">
+                          {%- if ct_mark == 'no' -%}
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10M17 7L7 17"/></svg>
+                          {%- else -%}
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                          {%- endif -%}
+                        </span>
+                        <span class="icc-cmp-val">{{ ct_val | escape }}</span>
+                      </div>
+                    {%- else -%}
+                      <span class="icc-cmp-val">{{ ct_val | escape }}</span>
+                    {%- endif -%}
+                    <span class="icc-cmp-sub">{{ ct_sub | escape }}</span>
+                  </td>
+                {%- endfor -%}
+              </tr>
+            {%- endfor -%}
+          </tbody>
+        </table>
+      </div>
+
+      {%- if ct_footnote != blank -%}
+        <p class="icc-compare-footnote">{{ ct_footnote | escape }}</p>
+      {%- endif -%}
+    </div>
+  </section>
+</div>

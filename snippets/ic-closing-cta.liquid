@@ -1,0 +1,64 @@
+{%- comment -%}
+  ic-closing-cta: Closing Dark CTA Band. The signed-off #111827 bottom conversion strip:
+  heading + white primary button + outlined phone button, then a row of three glass fact
+  stamps (value + sub). Stamps stack as label/value rows at <= 768px; buttons go full width
+  at <= 600px. Always the last band above the Shopify footer.
+  Styles: assets/ic-components.css (16).
+
+  Verbatim source: sections/ic-repair-collection.liquid ("BAND 12: DARK CLOSING CTA", #closing-cta)
+  + assets/ic-repair-kit.css (.icr-closing-*, .icr-btn-white, .icr-btn-ghost-dark).
+  Same band as sections/ico-11-closing-cta.liquid (one white button, set secondary_label: false).
+  Live defaults from templates/collection.macbook-battery-repairs.json (closing_fact blocks).
+
+  Usage (all optional; defaults are the live battery page):
+    {% render 'ic-closing-cta',
+      heading: 'Book your MacBook battery replacement with our Fitzrovia team',
+      cta_label: 'Book your repair', cta_href: '#quote-section',
+      secondary_label: 'Call 020 7099 8517', secondary_href: 'tel:+442070998517',
+      stamps: 'from £159^Fixed upfront, free UK mail-in~Battery only^Original top case, keyboard and data kept~2-year warranty^On cells and workmanship',
+      slot_id: 'closing-cta' %}
+{%- endcomment -%}
+{%- liquid
+  assign cc_slot = slot_id | default: 'closing-cta'
+  assign cc_heading = heading | default: 'Book your MacBook battery replacement with our Fitzrovia team'
+  assign cc_label = cta_label | default: 'Book your repair'
+  assign cc_href = cta_href | default: '#quote-section'
+  assign cc_2_label = secondary_label | default: 'Call 020 7099 8517'
+  assign cc_2_href = secondary_href | default: 'tel:+442070998517'
+  if secondary_label == false
+    assign cc_2_label = ''
+  endif
+  assign cc_stamps_src = stamps
+  if cc_stamps_src == blank
+    assign cc_stamps_src = 'from £159^Fixed upfront, free UK mail-in~Battery only^Original top case, keyboard and data kept~2-year warranty^On cells and workmanship'
+  endif
+  assign cc_stamps = cc_stamps_src | split: '~'
+-%}
+<div class="icc icc-closing-wrap">
+  <section class="icc-section icc-section-dark icc-section-compact" id="{{ cc_slot | escape }}">
+    <div class="icc-container">
+      <div class="icc-closing-cta-band">
+        <div class="icc-closing-cta-top">
+          <h2 class="icc-closing-title">{{ cc_heading | escape }}</h2>
+          <div class="icc-closing-actions">
+            <a class="icc-btn-white" href="{{ cc_href | escape }}">{{ cc_label | escape }}</a>
+            {%- if cc_2_label != blank -%}
+              <a class="icc-btn-ghost-dark" href="{{ cc_2_href | escape }}">{{ cc_2_label | escape }}</a>
+            {%- endif -%}
+          </div>
+        </div>
+        {%- if cc_stamps.size > 0 -%}
+          <ul class="icc-closing-stamps" aria-label="Booking summary">
+            {%- for cc_stamp in cc_stamps -%}
+              {%- assign cc_f = cc_stamp | split: '^' -%}
+              <li class="icc-closing-stamp">
+                <span class="icc-closing-stamp-val">{{ cc_f[0] | strip | escape }}</span>
+                <span class="icc-closing-stamp-sub">{{ cc_f[1] | strip | escape }}</span>
+              </li>
+            {%- endfor -%}
+          </ul>
+        {%- endif -%}
+      </div>
+    </div>
+  </section>
+</div>

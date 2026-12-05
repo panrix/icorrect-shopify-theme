@@ -754,13 +754,55 @@ await renderRepairCollectionPage(
       law: 'HARD LAW: always UNDER the FAQs.',
       src: `{% render 'ic-model-price-table', variant: 'london-buttons', slot_id: 'london-prices', surface: 'soft' %}`,
     },
+    {
+      n: '10', id: 'ic-process-timeline', status: 'live', name: 'Turnaround Timeline Rail',
+      law: 'Directly below the Quote Wizard. 4 steps; the 2 working days bracket spans Steps 2 and 3 (badge on mobile).',
+      src: `{% render 'ic-process-timeline',
+        continue_cue: 'Want more detail before booking? Keep scrolling for our 2-working-day process, Apple comparison, 2-year warranty, common faults, and full model prices.' %}`,
+    },
+    {
+      n: '11', id: 'ic-compare-table', status: 'live', name: 'Apple Comparison Table',
+      law: 'After the Timeline. iCorrect column always first and tinted; parallel 3-column grid on mobile, zero page scroll.',
+      src: `{% render 'ic-compare-table' %}`,
+    },
+    {
+      n: '12', id: 'ic-workshop-videos', status: 'live', name: 'Workshop Videos Panel',
+      law: 'Proof band, mid-page. Click-to-play: zero YouTube load until a card is clicked, then youtube-nocookie.com plays in place.',
+      src: `{% render 'ic-workshop-videos' %}`,
+    },
+    {
+      n: '13', id: 'ic-starting-prices', status: 'live', name: 'Starting Prices Strip + £49 advisory',
+      law: 'Collection pages, above the Quote Wizard. 6 family cards preselect the wizard; advisory routes no-power and liquid to the £49 diagnostic.',
+      src: `{% render 'ic-starting-prices' %}`,
+    },
+    {
+      n: '14', id: 'ic-fault-cards', status: 'live', name: 'Common Faults Photo Cards',
+      law: 'Real Fitzrovia bench photos only. 4-up desktop, 2x2 on mobile (symptom line hidden).',
+      src: `{% render 'ic-fault-cards' %}`,
+    },
+    {
+      n: '15', id: 'ic-model-finder', status: 'live', name: 'Model A-Number Finder',
+      law: 'Next to the faults / above the FAQs. Try A2442 or A1990 in the field.',
+      src: `{% render 'ic-model-finder' %}`,
+    },
+    {
+      n: '16', id: 'ic-closing-cta', status: 'live', name: 'Closing Dark CTA',
+      law: 'Always the last band above the Shopify footer. #111827.',
+      src: `{% render 'ic-closing-cta' %}`,
+    },
+    {
+      n: '17', id: 'ic-isometric-gallery', status: 'live', name: 'Isometric Drawings Library',
+      nav: '17 · Isometrics', anchor: 'isometrics',
+      law: 'All 8 line drawings from assets/. Reference with asset_url; never inline the SVG paths. Real bench photos stay first for heroes.',
+      src: `{% render 'ic-isometric-gallery', slot_id: 'isometrics-library' %}`,
+    },
   ];
 
   const statusLabel = { live: 'SIGNED OFF LIVE', review: 'READY FOR REVIEW' };
   const blocks = [];
   for (const it of items) {
     const html = await engine.parseAndRender(it.src, ctx);
-    blocks.push(`<section class="gal-item" id="c${it.n}" data-gal-item="${it.n}">
+    blocks.push(`<section class="gal-item" id="${it.anchor || 'c' + it.n}" data-gal-item="${it.n}">
 <div class="gal-spec"><div class="gal-spec-in">
   <span class="gal-spec-id"><b>${it.n}</b> · ${it.id}</span>
   <span class="gal-pill is-${it.status}">${statusLabel[it.status]}</span>
@@ -771,7 +813,7 @@ await renderRepairCollectionPage(
 <div class="gal-stage">${html}</div>
 </section>`);
   }
-  const navLinks = items.map((it) => `<a href="#c${it.n}">${it.n}</a>`).join('');
+  const navLinks = items.map((it) => `<a href="#${it.anchor || 'c' + it.n}" title="${it.name.replace(/"/g, '&quot;')}">${it.nav || it.n}</a>`).join('');
 
   write('components/index.html', `<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -788,6 +830,7 @@ body{margin:0;background:#f5f5f5;color:#171717;font-family:"Geist",-apple-system
 .gal-nav::-webkit-scrollbar{display:none}
 .gal-nav a{flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:36px;padding:0 8px;border-radius:8px;color:#4d4d4d;font:500 12px "Geist Mono",ui-monospace,monospace;letter-spacing:.04em;text-decoration:none}
 .gal-nav a:hover{background:#f4f4f5;color:#171717}
+.gal-nav a[href="#isometrics"]{padding:0 12px;white-space:nowrap}
 .gal-nav .gal-nav-home{margin-right:8px;padding:0 12px;color:#171717;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
 .gal-intro{max-width:1120px;margin:0 auto;padding:32px 24px 24px}
 .gal-intro h1{margin:0 0 8px;font-size:30px;font-weight:600;line-height:1.1;letter-spacing:-.04em;color:#171717}
@@ -823,7 +866,7 @@ write('index.html', `<!doctype html><html lang="en-GB"><head><meta charset="utf-
 <body>${banner('Start')}<div class="pv-wrap"><h1>iCorrect Preview</h1>
 <p>Branch <b>${branch}</b>${sha ? ' at ' + sha : ''}.</p>
 <div class="pv-links">
-  <a href="/components/">Component library: all 9 reusable ic-* snippets</a>
+  <a href="/components/">Component library: all 17 reusable ic-* snippets + 8 isometric drawings</a>
   <a href="/macbook-battery/">MacBook Battery Repair Prices (ICO-217a)</a>
   <a href="/macbook-keyboard/">MacBook Keyboard Repair Prices (ICO-217a)</a>
   <a href="/macbook-diagnostic/">MacBook Diagnostic Prices (ICO-217a)</a>
