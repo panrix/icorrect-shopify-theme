@@ -5,15 +5,16 @@
 
   A product page is for a customer who already knows their exact MacBook and repair, so it works like
   a hardware spec sheet, not a collection page. Split section (render_part: 'top' | 'bottom' | 'all')
-  around the untouched quote-wizard section. Alternating surfaces:
-    TOP     1 Split PDP stage: bench gallery with 4 step thumbnails and the 4-step repair breakdown
-              modal (left), spec and booking panel with the page's only H1 (right) (#ffffff)
-            2 #quote-section anchor, untouched quote-wizard section follows (#f4f4f5)
-    BOTTOM  3 Why we fit what we fit: proof split + iCorrect vs Apple Store mini spec + advisory (#ffffff)
-            4 Google reviews (#fafafa, #google-reviews)
-            5 Fitzrovia workshop and 2-year warranty (#ffffff, #workshop)
-            6 FAQs + 1:1 FAQPage JSON-LD (#fafafa, #faqs)
-            7 Other repairs and prices for this MacBook + service links (#ffffff, #other-repairs).
+  around the untouched quote-wizard section. Flipped hero (vs collections) and alternating surfaces:
+    TOP     1 Flipped split hero: one clean bench photo + 2 glass badges (left), spec + fixed price +
+              booking panel with the page's only H1 (right) (#ffffff)
+            2 Trust badge strip + Google reviews (#fafafa, #google-reviews)
+            3 Customise & book framing + #quote-section anchor, untouched quote-wizard follows (#ffffff)
+    BOTTOM  4 From our Fitzrovia bench: 4 switchable real cases + 4-card strip + step modal (#fafafa, #fitzrovia-bench)
+            5 Why we fit what we fit: proof split + iCorrect vs Apple Store mini spec + advisory (#ffffff, #why-this-repair)
+            6 Fitzrovia workshop and 2-year warranty (#fafafa, #workshop)
+            7 FAQs + 1:1 FAQPage JSON-LD (#ffffff, #faqs)
+            8 Other repairs and prices for this MacBook + service links (#fafafa, #other-repairs).
               Rule (Ricky, Dec 2026): long repair and price lists always sit under the FAQs.
               Then the dark closing CTA (#111827, #closing-cta) + mobile docked CTA bar.
 
@@ -96,7 +97,7 @@
   assign ti_id = ti_default
 
   # Shared defaults, overridden per repair type below.
-  assign cta_label = 'Book this repair'
+  assign cta_label = 'Customise & book'
   assign price_note = 'Klarna & PayPal Pay in 3 available'
   assign pillar_price = 'Fixed price, free UK collection and return^Clear upfront pricing, free insured UK mail-in or same-day London courier in selected zones, and a 2-year warranty.'
   assign cmp_warranty = 'Warranty^2-year warranty.^On the parts we fit and our workmanship.^90 days.^Apple out-of-warranty repair cover.^fair^Varies by shop.^Ask for written cover before you book.^fair'
@@ -279,7 +280,6 @@
       assign ref = 'diagnostic'
       assign parent_url = '/collections/macbook-diagnostic-prices'
       assign parent_label = 'MacBook diagnostic'
-      assign cta_label = 'Book your diagnostic'
       assign price_note = 'credited in full towards your repair'
       assign lead = 'Not sure whether the fault on your ' | append: m | append: ' is the battery, charging circuit, display or logic board? Our technicians inspect it under a microscope for a flat ' | append: p | append: ', credited in full towards your repair, and send a written fixed quote before any work begins.'
       assign why_heading = 'Why we diagnose to the component'
@@ -299,31 +299,12 @@
       assign closing_2 = 'Data prioritised^Original SSD kept, no routine wipe'
   endcase
 
-  # Split PDP stage: kicker, spec sheet rows, proof badge and the 4-step bench sequence.
-  # Each step is image^alt^title^caption^detail, steps joined by ~. Photos are real bench
-  # frames from our Fitzrovia workshop; captions describe only what each photo shows.
-  assign im_s1 = 'macbook-v3-screen-1.webp^Cracked MacBook Pro display showing colour distortion lines on the iCorrect Fitzrovia ESD bench'
-  assign im_s2 = 'macbook-v3-screen-2.webp^Gloved iCorrect technician unscrewing a MacBook Pro chassis beside the cooling fan on the Fitzrovia ESD bench'
-  assign im_s3 = 'macbook-v3-screen-3.webp^iCorrect technician working on a MacBook display under a green dust-inspection light on the Fitzrovia clean bench'
-  assign im_s4 = 'macbook-v3-screen-4.webp^Repaired MacBook Pro powered on at the iCorrect workshop with a clear macOS display'
-  assign im_bat = 'macbook-battery-hero.webp^Open MacBook Pro 16-inch A2485 on the iCorrect Fitzrovia ESD bench showing the Apple A2527 six-cell lithium-ion battery pack, twin cooling fans and logic board'
-  assign im_kb = 'macbook-keyboard-hero.webp^MacBook Pro 16-inch A2485 keyboard and trackpad being tested beside a Fluke multimeter on the iCorrect Fitzrovia ESD bench'
-  assign im_diag = 'macbook-diagnostic-hero.webp^iCorrect Fitzrovia microelectronics technician probing a MacBook logic board under a trinocular microscope beside a Fluke 115 True RMS multimeter'
-  assign im_usbc = 'macbook-v2-board-1.webp^USB-C power meter reading taken on a MacBook Air on the iCorrect Fitzrovia bench beside a Fluke multimeter'
-  assign im_bv = 'macbook-v2-board-boardview.webp^Apple boardview open on the workshop monitor, used to isolate a failed MacBook logic board circuit'
-  assign im_probe = 'macbook-v2-board-3.webp^Gloved iCorrect technician probing components on a MacBook logic board at component level'
-  assign im_boot = 'macbook-v2-board-4.webp^Repaired MacBook booted to the macOS lock screen beside an iCorrect card after a full boot and load test'
-
-  assign g_open = im_s2 | append: '^Careful disassembly^Chassis opened on our ESD bench, with the battery disconnected first.^Gloved and grounded, the technician opens your MacBook and disconnects the battery before any other part is touched, so nothing is stressed or shorted.'
-  assign g_top = im_bat | append: '^Inside your original top case^The battery, housing and logic board stay in place.^'
-  assign g_done = im_s4 | append: '^Tested before return^'
-  assign g_boot = im_boot | append: '^Boot and load test^'
-  assign g_back = ' Your MacBook then goes back tracked and insured, with a 2-year warranty.'
-
+  # Spec sheet kicker, fit rows and the single clean hero photo per repair type.
   assign kicker = 'Fixed-price MacBook repair'
   assign fit_label = 'What we fit'
   assign badge_2 = 'Original Apple parts'
-  assign start_step = 1
+  assign hero_asset = 'macbook-diagnostic-hero.webp'
+  assign hero_alt = 'iCorrect Fitzrovia microelectronics technician probing a MacBook logic board under a trinocular microscope beside a Fluke 115 True RMS multimeter'
   assign cover_val = 'Free tracked UK mail-in, or London courier in selected zones. 2-year warranty.'
 
   case kind
@@ -331,73 +312,92 @@
       assign kicker = 'Panel-only screen repair'
       assign fit_val = 'Original Apple display panel, calibrated in-house'
       assign keep_val = 'Your aluminium lid, hinges, webcam, True Tone and data'
-      assign start_step = 3
-      assign gsteps = im_s1 | append: '^Intake check^Cracked MacBook Pro display with colour distortion lines, logged on our ESD bench.^Your MacBook is logged and photographed when it arrives. Before a part is ordered we check the backlight, display cables and board power, so we know the panel is at fault and not the logic board.~' | append: im_s2 | append: '^Careful disassembly^Chassis opened and the display assembly released, with the lid and webcam flex protected.^Gloved and grounded, the technician disconnects the battery first, then releases the display assembly without stressing the hinges, webcam flex or antenna cables.~' | append: im_s3 | append: '^Dust-free panel fitment^Original Apple display panel fitted in your original lid under our green dust-inspection light.^The damaged panel comes out and an Original Apple panel matched to your model goes into your original aluminium lid. The green inspection light shows any dust before the panel is sealed.~' | append: im_s4 | append: '^Calibrated and tested^Display powered on, brightness and uniformity checked, True Tone calibrated.^Brightness, colour uniformity, True Tone, the ambient light sensor and the webcam are checked at every lid angle.' | append: g_back
+      assign hero_asset = 'macbook-v3-screen-4.webp'
+      assign hero_alt = 'Repaired MacBook Pro powered on with a clear macOS display on the iCorrect Fitzrovia bench'
 
     when 'flexgate'
       assign ti_id = ti_screen
       assign kicker = 'Backlight flex cable repair'
       assign fit_val = 'New backlight flex cable, lengthened and reinforced'
       assign keep_val = 'Your Original Apple display, lid, hinges and data'
-      assign badge_2 = 'Original display kept'
-      assign start_step = 3
-      assign gsteps = im_s1 | append: '^Intake check^Display fault logged and photographed on our ESD bench before any work.^We confirm the symptoms, a screen that goes dark past a certain angle or a stage light glow along the bottom edge, and test the backlight, camera and signal cables before anything is opened.~' | append: g_open | append: '~' | append: im_s3 | append: '^Flex cable repair^Backlight flex replaced and reinforced on our green-light clean bench.^The short backlight flex cable is replaced with a longer one and reinforced under a microscope, so it no longer strains each time the lid opens. Your Original Apple display stays in place.~' | append: im_s4 | append: '^Tested at every angle^Display powered on and tested through the full hinge range.^Brightness, backlight and the camera are tested with the lid at every angle before the repair is signed off.' | append: g_back
+      assign hero_asset = 'macbook-v5-backlight-4.webp'
+      assign hero_alt = 'Repaired MacBook powered on at full brightness on the iCorrect Fitzrovia bench after a backlight cable repair'
 
     when 'dustgate'
       assign ti_id = ti_screen
       assign kicker = 'Display signal cable repair'
       assign fit_val = 'Repaired or replaced display signal cable, hinge area cleaned'
       assign keep_val = 'Your Original Apple display, lid, hinges and data'
-      assign badge_2 = 'Original display kept'
-      assign start_step = 3
-      assign gsteps = im_s1 | append: '^Intake check^Flickering, lines or colour faults logged on our ESD bench before any work.^We confirm the symptoms and test the signal, backlight and camera cables, so we know a cable is at fault and not the panel or the logic board.~' | append: g_open | append: '~' | append: im_s3 | append: '^Signal cable repair^Damaged signal cable repaired and the hinge area cleaned on our green-light clean bench.^The faulty display signal cable is isolated, then repaired or replaced at component level. The hinge area is cleaned under the green inspection light to reduce the chance of dust getting back in.~' | append: im_s4 | append: '^Tested at every angle^Image checked for lines, flicker and colour through the full hinge range.^The display is tested for flicker, lines and colour at every lid angle before the repair is signed off.' | append: g_back
+      assign hero_asset = 'macbook-v3-screen-4.webp'
+      assign hero_alt = 'Repaired MacBook display powered on with a clean image on the iCorrect Fitzrovia bench'
 
     when 'battery'
       assign kicker = 'Battery-only replacement'
       assign fit_val = 'Original Apple cells on Apple Silicon, original-specification cells on Intel'
       assign keep_val = 'Your top case, keyboard, trackpad and data'
-      assign badge_2 = 'Battery only, top case kept'
-      assign gsteps = im_bat | append: '^Battery and charging check^Open MacBook Pro with its 6-cell battery pack on our bench, checked for swelling.^We read the cycle count and capacity, check the pack for swelling and confirm the charging circuit works before anything is removed.~' | append: im_usbc | append: '^Power path reading^A USB-C meter confirms the MacBook draws charge normally.^If your MacBook will not charge at all, the fault may be on the logic board. We stop and send a written quote rather than fit a battery you do not need.~' | append: im_s2 | append: '^Safe removal and fitting^Battery disconnected first, the worn cells safely discharged and removed.^Worn cells are safely discharged and released with the correct tools, never forced out. New cells go in with original-specification adhesive, and your top case, keyboard and trackpad stay in place.~' | append: g_done | append: 'Full charge and rundown test, then macOS battery health confirmed.^Every new battery is charged and run down before return, and macOS battery health is checked.' | append: g_back
+      assign hero_asset = 'macbook-battery-hero.webp'
+      assign hero_alt = 'Open MacBook Pro on the iCorrect Fitzrovia ESD bench showing the Apple six-cell lithium-ion battery pack, twin cooling fans and logic board'
 
     when 'keyboard'
       assign kicker = 'Keyboard-only replacement'
       assign fit_val = 'Original Apple keyboard in your UK, US or EU layout'
       assign keep_val = 'Your top case, battery, trackpad and data'
-      assign gsteps = im_kb | append: '^Bench test^Every key, the backlight and the trackpad tested before any work.^We test every key, the backlight and the trackpad first, so the fault is confirmed. If keys failed after a spill, we check the board before quoting a keyboard.~' | append: g_open | append: '~' | append: g_top | append: 'An Original Apple keyboard in your layout is fitted into your original top case. No £500 to £800 top-case swap, and a healthy battery is never replaced to fix keys.~' | append: g_done | append: 'Every key, key travel and the backlight tested again after the repair.^Every key, the backlight and the trackpad are tested again before the repair is signed off.' | append: g_back
+      assign hero_asset = 'macbook-keyboard-hero.webp'
+      assign hero_alt = 'MacBook Pro keyboard and trackpad being tested beside a Fluke multimeter on the iCorrect Fitzrovia ESD bench'
 
     when 'trackpad'
       assign kicker = 'Trackpad-only repair'
       assign fit_val = 'Original Apple trackpad, after a battery swelling check'
       assign keep_val = 'Your top case, keyboard, a healthy battery and data'
-      assign gsteps = im_kb | append: '^Input system check^Trackpad, keyboard and battery tested together on our bench.^Click feel, tracking and gestures are tested along with the keyboard, so the fault is confirmed before any part is ordered.~' | append: g_open | append: '~' | append: im_bat | append: '^Battery checked for swelling^The battery under the trackpad inspected before anything is replaced.^A swelling battery pushes up on the trackpad and stops it clicking. We inspect it first, then fit an Original Apple trackpad. If the battery needs replacing too, we confirm the price before any work.~' | append: g_done | append: 'Click, pressure and gestures tested after the repair.^Clicks, pressure, tracking and gestures are tested across the whole trackpad before the repair is signed off.' | append: g_back
+      assign hero_asset = 'macbook-keyboard-hero.webp'
+      assign hero_alt = 'MacBook Pro keyboard and trackpad being tested on the iCorrect Fitzrovia ESD bench'
 
     when 'touch_bar'
       assign kicker = 'Touch Bar-only repair'
       assign fit_val = 'Original Apple Touch Bar, after a board connection check'
       assign keep_val = 'Your keyboard, battery, trackpad and data'
-      assign gsteps = im_kb | append: '^Bench check^Top case, keyboard and inputs tested on our bench before any work.^We test the Touch Bar, Touch ID and the keyboard, then check the Touch Bar connection to the logic board, so the fault is confirmed first.~' | append: g_open | append: '~' | append: g_top | append: 'The Touch Bar connects straight to the logic board. We check the connector and the board for damage, then fit an Original Apple Touch Bar. No full top-case swap.~' | append: g_done | append: 'Touch, brightness and layout tested after the repair.^Touch response, brightness and the app layouts are tested before the repair is signed off.' | append: g_back
+      assign hero_asset = 'macbook-keyboard-hero.webp'
+      assign hero_alt = 'MacBook Pro top case and keyboard being tested on the iCorrect Fitzrovia ESD bench'
 
     when 'charging_port'
       assign kicker = 'Power-path tested port repair'
       assign fit_val = 'Original Apple port, fitted only after the power path is tested'
       assign keep_val = 'Your logic board, top case and data'
-      assign gsteps = im_usbc | append: '^Power path tested^A USB-C meter shows whether power reaches the board.^A high-accuracy USB-C meter confirms whether power enters and leaves the port before any part is changed, so you only pay for the fix it needs.~' | append: im_diag | append: '^Rail check under the microscope^Power circuit checked under the microscope with a Fluke 115 multimeter.^If the port reads normally, the power circuit on the logic board is checked under the microscope. If the board is at fault, we stop and send a written quote.~' | append: im_probe | append: '^Port and circuit work^Original Apple port fitted on our bench, with board-level backup in-house.^A worn or damaged port is replaced with an Original Apple part using the correct technique for your model, with no forced removal or excess heat.~' | append: g_boot | append: 'Every port charge-tested and the MacBook booted before return.^Charging is tested on every port and the MacBook is booted and run before the repair is signed off.' | append: g_back
+      assign hero_asset = 'macbook-v2-board-1.webp'
+      assign hero_alt = 'USB-C power meter reading taken on a MacBook Air logic board beside a Fluke multimeter on the iCorrect Fitzrovia bench'
 
     else
       assign kicker = 'Component-level diagnostic'
       assign fit_label = 'What we check'
       assign fit_val = 'USB-C power, thermal camera and microscope board inspection'
       assign keep_val = 'Your original logic board, SSD and data. No routine wipe.'
-      assign badge_2 = 'Data prioritised'
+      assign badge_2 = 'Same-day diagnostics'
       assign cover_val = 'Free UK courier collection and insured return. Written fixed quote before any work.'
-      assign gsteps = im_diag | append: '^Microscope and rail check^Logic board under the microscope, power rails read with a Fluke 115 multimeter.^We take USB-C power readings, run a thermal camera check and inspect the logic board under the microscope. Power rail readings show which circuit has failed.~' | append: im_bv | append: '^Fault isolated on the boardview^Apple boardview used to pinpoint the failed circuit and component.^Readings are checked against the Apple boardview for your exact board, so we name the failed component, not just the assembly. You get a written report and a fixed quote.~' | append: im_probe | append: '^Component-level repair^Failed component replaced on your original board, once you approve.^Nothing is repaired until you approve the quote. We then replace the failed component on your original logic board, so your SSD and data stay with your MacBook. The ' | append: p | append: ' is credited in full.~' | append: g_boot | append: 'Full boot and load test before your MacBook goes back.^Your MacBook boots, charges and runs under load before the repair is signed off.' | append: g_back
+      assign hero_asset = 'macbook-diagnostic-hero.webp'
+      assign hero_alt = 'iCorrect Fitzrovia microelectronics technician probing a MacBook logic board under a trinocular microscope beside a Fluke 115 True RMS multimeter'
   endcase
 
-  assign g_steps = gsteps | split: '~'
-  assign g_index0 = start_step | minus: 1
-  assign g_start = g_steps[g_index0] | split: '^'
-  assign visual_asset = g_start[0]
-  assign visual_alt = g_start[1]
+  assign visual_asset = hero_asset
+  assign visual_alt = hero_alt
+
+  # "From our Fitzrovia bench" (Band 4): four real completed MacBook cases, the same on every product.
+  # Each case is tab::title::pill::steps, steps joined by ~, each step image^alt^title^caption^detail.
+  # Captions describe only what each photo shows. The active case defaults by repair type (bench_active).
+  assign bc1 = 'Screen::MacBook Pro 14" · Original panel swap & clean-bench check::True Tone & original lid kept::macbook-v3-screen-1.webp^Cracked MacBook Pro display with colour distortion lines logged on the iCorrect Fitzrovia ESD bench^Intake check^Cracked panel logged and the board power checked before any part is ordered.^The MacBook is logged and photographed on arrival. We check the backlight, display cables and board power first, so we know the panel is at fault and not the logic board.~macbook-v3-screen-2.webp^Gloved iCorrect technician unscrewing a MacBook Pro chassis beside the cooling fan on the Fitzrovia ESD bench^Careful disassembly^Battery disconnected first, then the display assembly released.^Gloved and grounded, the technician disconnects the battery, then releases the display without stressing the hinges, webcam flex or antenna cables.~macbook-v3-screen-3.webp^iCorrect technician fitting a MacBook display panel under a green dust-inspection light on the Fitzrovia clean bench^Dust-free panel fitment^Original Apple panel fitted into the original lid under the green inspection light.^The damaged panel comes out and an Original Apple panel matched to the model goes into the original aluminium lid. The green light shows any dust before it is sealed.~macbook-v3-screen-4.webp^Repaired MacBook Pro powered on at the iCorrect workshop with a clear macOS display^Calibrated and tested^Brightness, True Tone and the webcam checked at every lid angle.^Brightness, colour uniformity, True Tone, the ambient light sensor and the webcam are checked at every lid angle before the repair is signed off.'
+  assign bc2 = 'Liquid damage::MacBook Pro M3 · Liquid corrosion on power rails::Original board and SSD recovered::macbook-v1-liquid-1.webp^Close-up of a MacBook logic board showing greenish corrosion and residue on the power rails^Corrosion found^Liquid residue shorting the power rails, found under magnification.^Liquid leaves a conductive residue that shorts the power rails. We inspect the whole board under magnification before any cleaning begins.~macbook-v1-liquid-2.webp^Gloved iCorrect technician holding a MacBook logic board in front of a monitor showing the board layout^Board out and cleaned^Board removed, cleaned, and each fault mapped on the boardview.^The board is removed and ultrasonically cleaned. Readings are checked against the Apple boardview for the exact model, so we name every failed component.~macbook-v1-liquid-3.webp^iCorrect technician reworking a MacBook logic board with hot air and tweezers under a trinocular microscope^Component-level rework^Corroded components replaced one at a time on the original board.^Each corroded component is replaced under the microscope on the original logic board, so the original SSD and data stay with the MacBook.~macbook-v1-liquid-4.webp^Recovered MacBook booted to its macOS login screen beside an iCorrect card on the Fitzrovia bench^Recovered and signed off^Booted to its own account and run under load before return.^The MacBook boots to its own account and is run under load before it goes back, with the original board and SSD recovered.'
+  assign bc3 = 'Logic board::MacBook Air · No-power board repair::Component-level fix, data intact::macbook-v2-board-1.webp^USB-C power meter reading taken on a MacBook Air logic board beside a Fluke multimeter on the Fitzrovia bench^Power path read^A USB-C meter shows whether the board draws power at all.^A USB-C meter shows whether the board draws power. A no-power fault is almost always a single failed component, not the whole board.~macbook-v2-board-2.webp^Fluke 115 multimeter reading beside a MacBook logic board being probed by a gloved iCorrect technician^Rails measured^Power rails measured with the Fluke 115 to find the failed one.^A shorted rail reads close to zero. The Fluke 115 pinpoints which rail has failed before anything is touched.~macbook-v2-board-boardview.webp^Apple boardview open on the workshop monitor, used to isolate a failed MacBook logic board circuit^Fault isolated^The failed rail narrowed to one component on the boardview.^The failed rail is matched to the exact component on the boardview for this board, so we replace the component, not the whole assembly.~macbook-v2-board-4.webp^Repaired MacBook booted to the macOS lock screen beside an iCorrect card after a full boot and load test^Boot and load test^Booted, charged and run under load before sign-off.^The MacBook boots, charges and runs under load before sign-off, with the original SSD and data kept.'
+  assign bc4 = 'Backlight::MacBook Pro · Backlight flex & signal repair::Original display kept::macbook-v5-backlight-1.webp^MacBook Pro logic board with twin heatsinks laid out on the iCorrect Fitzrovia bench^Board reached^Board removed to reach the backlight circuit without disturbing the display.^A dark screen with a faint image at an angle points to the backlight power circuit. The board is removed to reach it without disturbing the original display.~macbook-v5-backlight-2.webp^Microscope view of the MacBook backlight power circuit showing an empty chip footprint and nearby components^Circuit inspected^Backlight boost circuit inspected under the microscope.^The backlight boost circuit is inspected under the microscope for a failed chip, fuse or filter around the backlight power area.~macbook-v5-backlight-3.webp^Apple boardview on the workshop monitor highlighting the backlight power circuit and its components^Fault pinpointed^The failed part named on the boardview backlight circuit.^Readings are checked against the boardview to name the exact failed part in the backlight circuit, so only that part is replaced.~macbook-v5-backlight-4.webp^Repaired MacBook powered on at the macOS login screen with the brightness control shown, backlight restored^Backlight restored^Tested through the full brightness range at every lid angle.^The backlight is tested through the full brightness range at every lid angle, with the Original Apple display kept.'
+  assign bench_cases = bc1 | append: '@@' | append: bc2 | append: '@@' | append: bc3 | append: '@@' | append: bc4 | split: '@@'
+  case kind
+    when 'screen'
+      assign bench_active = 1
+    when 'flexgate', 'dustgate'
+      assign bench_active = 4
+    when 'charging_port', 'diagnostic'
+      assign bench_active = 3
+    else
+      assign bench_active = 1
+  endcase
 
   if kind == 'diagnostic'
     assign closing_1 = p | append: ' diagnostic^Credited towards your repair'
@@ -449,7 +449,7 @@
 
   {%- if render_part == 'all' or render_part == 'top' -%}
 
-  <!-- BAND 1: SPLIT PDP STAGE (#ffffff). Left: bench gallery + 4 step thumbnails. Right: spec and booking panel. -->
+  <!-- BAND 1: FLIPPED SPLIT PDP HERO (#ffffff). Left: single clean bench photo + 2 glass badges. Right: spec + fixed price + booking panel. -->
   <section class="icpdp-pdp-band" data-icpdp-surface="#ffffff">
     <div class="icpdp-container">
       <nav class="icpdp-breadcrumb" aria-label="Breadcrumb">
@@ -462,66 +462,22 @@
       </nav>
 
       <div class="icpdp-pdp-grid">
-        <div class="icpdp-gallery" data-icpdp-gallery data-icpdp-start="{{ start_step }}">
+        <div class="icpdp-hero-media">
           <div class="icpdp-stage">
-            <div class="icpdp-stage-media" data-icpdp-open>
-              <img
-                class="icpdp-stage-img"
-                data-icpdp-stage-img
-                src="{{ visual_asset | asset_url }}"
-                alt="{{ visual_alt | escape }}"
-                width="1200"
-                height="750"
-                fetchpriority="high"
-                decoding="async"
-              >
-            </div>
+            <img
+              class="icpdp-stage-img"
+              src="{{ visual_asset | asset_url }}"
+              alt="{{ visual_alt | escape }}"
+              width="1200"
+              height="750"
+              fetchpriority="high"
+              decoding="async"
+            >
             <ul class="icpdp-stage-badges" aria-label="Workshop proof">
               <li>Microelectronics specialists</li>
               <li>{{ badge_2 | escape }}</li>
             </ul>
-            <span class="icpdp-stage-chip" aria-hidden="true"><span data-icpdp-stage-num>0{{ start_step }}</span> / 04</span>
-            <button type="button" class="icpdp-stage-inspect" data-icpdp-open aria-haspopup="dialog" aria-controls="icpdp-modal-{{ section.id }}">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
-              <span>Inspect 4-step repair breakdown</span>
-            </button>
           </div>
-
-          <ol class="icpdp-thumbs" aria-label="Our 4-step {{ ref | escape }} on the bench">
-            {%- for step in g_steps -%}
-              {%- assign gs = step | split: '^' -%}
-              {%- assign is_on = false -%}
-              {%- if forloop.index == start_step -%}{%- assign is_on = true -%}{%- endif -%}
-              <li>
-                <button
-                  type="button"
-                  class="icpdp-thumb{% if is_on %} is-active{% endif %}"
-                  data-icpdp-thumb
-                  data-step="{{ forloop.index }}"
-                  data-src="{{ gs[0] | asset_url }}"
-                  data-alt="{{ gs[1] | escape }}"
-                  data-title="{{ gs[2] | escape }}"
-                  data-caption="{{ gs[3] | escape }}"
-                  data-detail="{{ gs[4] | escape }}"
-                  aria-label="Show step 0{{ forloop.index }}: {{ gs[2] | escape }}"
-                  aria-pressed="{{ is_on }}"
-                >
-                  <span class="icpdp-thumb-media">
-                    <img src="{{ gs[0] | asset_url }}" alt="" width="1200" height="750" loading="lazy" decoding="async">
-                  </span>
-                  <span class="icpdp-thumb-text">
-                    <span class="icpdp-thumb-num">0{{ forloop.index }}</span>
-                    <span class="icpdp-thumb-title">{{ gs[2] | escape }}</span>
-                  </span>
-                </button>
-              </li>
-            {%- endfor -%}
-          </ol>
-          <p class="icpdp-stage-caption" aria-live="polite">
-            <span class="icpdp-stage-caption-num" data-icpdp-cap-num>Step 0{{ start_step }}</span>
-            <strong data-icpdp-cap-title>{{ g_start[2] | escape }}.</strong>
-            <span data-icpdp-cap-text>{{ g_start[3] | escape }}</span>
-          </p>
         </div>
 
         <aside class="icpdp-panel" id="icpdp-pdp-panel" aria-label="Repair summary and booking">
@@ -572,8 +528,7 @@
           </dl>
 
           <div class="icpdp-panel-actions" id="icpdp-hero-actions">
-            <a class="icpdp-btn-dark icpdp-btn-block" href="#quote-section">{{ cta_label | escape }}</a>
-            <button type="button" class="icpdp-btn-ghost icpdp-btn-block" data-icpdp-open aria-haspopup="dialog" aria-controls="icpdp-modal-{{ section.id }}">See 4-step repair breakdown</button>
+            <a class="icpdp-btn-dark icpdp-btn-block" href="#quote-section">{{ cta_label | escape }} · {{ p }}</a>
           </div>
 
           <a class="icpdp-trust-strip" href="#google-reviews">
@@ -585,81 +540,12 @@
             </svg>
             <span class="icpdp-trust-text">
               <strong>4.8 from 750+ Google reviews</strong>
-              <span>Fitzrovia workshop · 12 Margaret Street</span>
+              <span>Fitzrovia workshop · Central London</span>
             </span>
           </a>
         </aside>
       </div>
     </div>
-
-    <dialog class="icpdp-modal" id="icpdp-modal-{{ section.id }}" aria-labelledby="icpdp-modal-title-{{ section.id }}" data-icpdp-modal>
-      <div class="icpdp-modal-shell">
-        <div class="icpdp-modal-head">
-          <div class="icpdp-modal-head-text">
-            <p class="icpdp-modal-kicker">4-step repair breakdown<span class="icpdp-modal-kicker-place"> · Fitzrovia bench</span></p>
-            {%- liquid
-              assign m_html = ''
-              assign m_words = m | escape | split: ' '
-              for w in m_words
-                if w contains '-'
-                  assign m_html = m_html | append: '<span class="icpdp-nowrap">' | append: w | append: '</span> '
-                else
-                  assign m_html = m_html | append: w | append: ' '
-                endif
-              endfor
-            -%}
-            <h2 class="icpdp-modal-title" id="icpdp-modal-title-{{ section.id }}">How we do your {{ m_html }}{{ ref | escape }}</h2>
-          </div>
-          <button type="button" class="icpdp-modal-close" data-icpdp-close aria-label="Close the repair breakdown">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-          </button>
-        </div>
-        <div class="icpdp-modal-body">
-          <figure class="icpdp-modal-figure">
-            <img
-              class="icpdp-modal-img"
-              data-icpdp-modal-img
-              src="{{ visual_asset | asset_url }}"
-              alt="{{ visual_alt | escape }}"
-              width="1200"
-              height="750"
-              loading="lazy"
-              decoding="async"
-            >
-            <span class="icpdp-modal-count" aria-hidden="true"><span data-icpdp-modal-num>0{{ start_step }}</span> / 04</span>
-          </figure>
-          <div class="icpdp-modal-copy">
-            <ol class="icpdp-modal-steps" aria-label="Repair steps">
-              {%- for step in g_steps -%}
-                {%- assign gs = step | split: '^' -%}
-                <li>
-                  <button type="button" class="icpdp-modal-step{% if forloop.index == start_step %} is-active{% endif %}" data-icpdp-goto="{{ forloop.index }}" aria-label="Step 0{{ forloop.index }}: {{ gs[2] | escape }}"{% if forloop.index == start_step %} aria-current="step"{% endif %}>
-                    <span class="icpdp-modal-step-num">0{{ forloop.index }}</span>
-                    <span class="icpdp-modal-step-name">{{ gs[2] | escape }}</span>
-                  </button>
-                </li>
-              {%- endfor -%}
-            </ol>
-            <div class="icpdp-modal-detail" aria-live="polite">
-              <p class="icpdp-modal-step-label" data-icpdp-modal-label>Step 0{{ start_step }} of 04</p>
-              <h3 class="icpdp-modal-step-title" data-icpdp-modal-title>{{ g_start[2] | escape }}</h3>
-              <p class="icpdp-modal-step-cap" data-icpdp-modal-cap>{{ g_start[3] | escape }}</p>
-              <p class="icpdp-modal-step-body" data-icpdp-modal-body>{{ g_start[4] | escape }}</p>
-            </div>
-            <div class="icpdp-modal-nav">
-              <button type="button" class="icpdp-modal-arrow" data-icpdp-prev aria-label="Previous step">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
-              </button>
-              <button type="button" class="icpdp-modal-arrow" data-icpdp-next aria-label="Next step">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-              </button>
-              <a class="icpdp-btn-dark icpdp-modal-cta" href="#quote-section" data-icpdp-close>{{ cta_label | escape }} · {{ p }}</a>
-            </div>
-            <p class="icpdp-modal-hint" aria-hidden="true">Use ← → to move between steps, Esc to close.</p>
-          </div>
-        </div>
-      </div>
-    </dialog>
   </section>
 
   {%- comment -%} Product + BreadcrumbList JSON-LD. The only Product JSON-LD on this template (main-product is removed). No review rating markup. {%- endcomment -%}
@@ -726,124 +612,317 @@
   }
   </script>
 
-  <script>
-    (function () {
-      /* Bench gallery + 4-step repair breakdown modal. One instance per section render. */
-      var root = document.getElementById("icpdp-page-{{ section.id }}");
-      if (!root || root.__icpdpGallery) return;
-      root.__icpdpGallery = true;
-      var thumbs = Array.prototype.slice.call(root.querySelectorAll("[data-icpdp-thumb]"));
-      var modal = root.querySelector("[data-icpdp-modal]");
-      if (!thumbs.length) return;
-      var q = function (sel, scope) { return (scope || root).querySelector(sel); };
-      var stageImg = q("[data-icpdp-stage-img]");
-      var stageNum = q("[data-icpdp-stage-num]");
-      var capNum = q("[data-icpdp-cap-num]");
-      var capTitle = q("[data-icpdp-cap-title]");
-      var capText = q("[data-icpdp-cap-text]");
-      var gallery = q("[data-icpdp-gallery]");
-      var current = parseInt(gallery.getAttribute("data-icpdp-start"), 10) || 1;
-      var total = thumbs.length;
-      var lastTrigger = null;
-      var pad = function (n) { return (n < 10 ? "0" : "") + n; };
-      var data = function (n) { return thumbs[n - 1].dataset; };
+  <!-- BAND 2: TRUST BADGE STRIP + GOOGLE REVIEWS (#fafafa). Trust first, then the reviews. -->
+  <section class="icpdp-section icpdp-section-soft icpdp-section-compact" id="google-reviews" data-icpdp-surface="#fafafa">
+    <div class="icpdp-container">
+      <ul class="icpdp-trustbar" aria-label="Why customers choose iCorrect">
+        <li class="icpdp-trustbar-item">
+          <span class="icpdp-trustbar-ic" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.2-2.8 7.5-7 9-4.2-1.5-7-4.8-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
+          </span>
+          <span class="icpdp-trustbar-text"><strong><span class="icpdp-nowrap">2-year</span> warranty</strong><span>On parts and workmanship</span></span>
+        </li>
+        <li class="icpdp-trustbar-item">
+          <span class="icpdp-trustbar-ic" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4.5"/><path d="M8 13l-1.5 7L12 17l5.5 3L16 13"/></svg>
+          </span>
+          <span class="icpdp-trustbar-text"><strong>{{ badge_2 | escape }}</strong><span>{% if kind == 'diagnostic' %}Written fixed quote first{% else %}Fitted and tested in-house{% endif %}</span></span>
+        </li>
+        <li class="icpdp-trustbar-item">
+          <span class="icpdp-trustbar-ic" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.2 7-11a7 7 0 0 0-14 0c0 5.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+          </span>
+          <span class="icpdp-trustbar-text"><strong>Fitzrovia workshop</strong><span>Central London, never outsourced</span></span>
+        </li>
+        <li class="icpdp-trustbar-item">
+          <span class="icpdp-trustbar-ic" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v8H3z"/><path d="M14 10h4l3 3v2h-7z"/><circle cx="7" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/></svg>
+          </span>
+          <span class="icpdp-trustbar-text"><strong>Free UK courier or walk-in</strong><span>Insured both ways</span></span>
+        </li>
+      </ul>
 
-      function showStage(n) {
-        current = n;
-        var d = data(n);
-        stageImg.src = d.src;
-        stageImg.alt = d.alt;
-        stageNum.textContent = pad(n);
-        capNum.textContent = "Step " + pad(n);
-        capTitle.textContent = d.title + ".";
-        capText.textContent = d.caption;
-        thumbs.forEach(function (t, i) {
-          var on = i + 1 === n;
-          t.classList.toggle("is-active", on);
-          t.setAttribute("aria-pressed", String(on));
-        });
-      }
+      <div class="icpdp-reviews-head">
+        <div class="icpdp-reviews-head-main">
+          <span class="icpdp-reviews-g-badge" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.29v3.1A12 12 0 0 0 12 24z"/>
+              <path fill="#FBBC05" d="M5.29 14.29a7.2 7.2 0 0 1 0-4.58v-3.1H1.29a12 12 0 0 0 0 10.78l4-3.1z"/>
+              <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.61l4 3.1C6.23 6.87 8.88 4.76 12 4.76z"/>
+            </svg>
+          </span>
+          <h2 class="icpdp-section-title">4.8 from 750+ Google reviews</h2>
+        </div>
+        <a class="icpdp-btn-ghost" href="{{ google_reviews_url | escape }}" target="_blank" rel="noopener noreferrer">Read all reviews on Google<span class="icpdp-visually-hidden"> (opens in a new tab)</span></a>
+      </div>
+      <div class="icpdp-trustindex-slot" id="icpdp-trustindex-slot">
+        <script defer async src="https://cdn.trustindex.io/loader.js?{{ ti_id | escape }}"></script>
+        <p class="icpdp-trustindex-fallback" id="icpdp-trustindex-fallback" hidden>
+          Customer reviews load live from Google via Trustindex.
+          <a class="icpdp-text-link" href="{{ google_reviews_url | escape }}" target="_blank" rel="noopener noreferrer">Read all 750+ Google reviews on Google Maps<span class="icpdp-visually-hidden"> (opens in a new tab)</span></a>.
+        </p>
+      </div>
+    </div>
+  </section>
 
-      function showModalStep(n) {
-        if (!modal) return;
-        if (n < 1) n = total;
-        if (n > total) n = 1;
-        showStage(n);
-        var d = data(n);
-        var img = q("[data-icpdp-modal-img]", modal);
-        img.src = d.src;
-        img.alt = d.alt;
-        q("[data-icpdp-modal-num]", modal).textContent = pad(n);
-        q("[data-icpdp-modal-label]", modal).textContent = "Step " + pad(n) + " of " + pad(total);
-        q("[data-icpdp-modal-title]", modal).textContent = d.title;
-        q("[data-icpdp-modal-cap]", modal).textContent = d.caption;
-        q("[data-icpdp-modal-body]", modal).textContent = d.detail;
-        modal.querySelectorAll("[data-icpdp-goto]").forEach(function (b) {
-          var on = parseInt(b.getAttribute("data-icpdp-goto"), 10) === n;
-          b.classList.toggle("is-active", on);
-          if (on) b.setAttribute("aria-current", "step");
-          else b.removeAttribute("aria-current");
-        });
-      }
-
-      function openModal(trigger) {
-        if (!modal) return;
-        lastTrigger = trigger || document.activeElement;
-        showModalStep(current);
-        if (typeof modal.showModal === "function") {
-          if (!modal.open) modal.showModal();
-        } else {
-          modal.setAttribute("open", "");
-        }
-        document.documentElement.classList.add("icpdp-modal-lock");
-        var closeBtn = q("[data-icpdp-close]", modal);
-        if (closeBtn) closeBtn.focus();
-      }
-
-      function closeModal() {
-        if (!modal) return;
-        if (typeof modal.close === "function" && modal.open) modal.close();
-        else modal.removeAttribute("open");
-      }
-
-      thumbs.forEach(function (t) {
-        t.addEventListener("click", function () { showStage(parseInt(t.dataset.step, 10)); });
-      });
-      root.querySelectorAll("[data-icpdp-open]").forEach(function (el) {
-        el.addEventListener("click", function () { openModal(el); });
-      });
-
-      if (modal) {
-        modal.addEventListener("close", function () {
-          document.documentElement.classList.remove("icpdp-modal-lock");
-          if (lastTrigger && lastTrigger.focus && lastTrigger.tagName === "BUTTON") lastTrigger.focus();
-        });
-        modal.addEventListener("click", function (e) {
-          if (e.target === modal) { closeModal(); return; }
-          var closer = e.target.closest("[data-icpdp-close]");
-          if (closer) { closeModal(); return; }
-          var go = e.target.closest("[data-icpdp-goto]");
-          if (go) { showModalStep(parseInt(go.getAttribute("data-icpdp-goto"), 10)); return; }
-          if (e.target.closest("[data-icpdp-prev]")) { showModalStep(current - 1); return; }
-          if (e.target.closest("[data-icpdp-next]")) { showModalStep(current + 1); }
-        });
-        modal.addEventListener("keydown", function (e) {
-          if (e.key === "ArrowLeft") { e.preventDefault(); showModalStep(current - 1); }
-          else if (e.key === "ArrowRight") { e.preventDefault(); showModalStep(current + 1); }
-          else if (e.key === "Escape" && typeof modal.showModal !== "function") { closeModal(); }
-        });
-      }
-    })();
-  </script>
-
-  <!-- BAND 2: QUOTE WIZARD ANCHOR (#f4f4f5). The untouched quote-wizard section renders next. -->
-  <div class="icpdp-wizard-anchor" id="quote-section" aria-hidden="true"></div>
+  <!-- BAND 3: CUSTOMISE & BOOK framing + #quote-section anchor (#ffffff). The untouched quote-wizard renders next. -->
+  <section class="icpdp-quote-frame" id="quote-section" data-icpdp-surface="#ffffff">
+    <div class="icpdp-container">
+      <p class="icpdp-kicker">Customise &amp; book</p>
+      <h2 class="icpdp-section-title">Choose how you get your {{ m | escape }} to us</h2>
+      <p class="icpdp-section-lead">Your fixed price of {{ p }} is set above. Pick Fitzrovia walk-in or free UK courier collection, choose your turnaround speed and lock in your slot.</p>
+    </div>
+  </section>
 
   {%- endif -%}
 
   {%- if render_part == 'all' or render_part == 'bottom' -%}
 
-  <!-- BAND 3: WHY WE FIT WHAT WE FIT: editorial proof split + iCorrect vs Apple Store mini spec (#ffffff) -->
+  <!-- BAND 4: FROM OUR FITZROVIA BENCH (#fafafa). Four switchable real cases + 4-card strip + click-to-inspect step modal. -->
+  {%- assign bench_i0 = bench_active | minus: 1 -%}
+  {%- assign active_case = bench_cases[bench_i0] | split: '::' -%}
+  {%- assign active_steps = active_case[3] | split: '~' -%}
+  {%- assign active_s1 = active_steps[0] | split: '^' -%}
+  <section class="icpdp-section icpdp-section-soft" id="fitzrovia-bench" data-icpdp-surface="#fafafa">
+    <div class="icpdp-container">
+      <div class="icpdp-section-head">
+        <p class="icpdp-kicker">Real completed repairs</p>
+        <h2 class="icpdp-section-title">From our Fitzrovia bench</h2>
+        <p class="icpdp-section-lead">Real completed MacBook repairs photographed at our workshop in Fitzrovia, from bench intake to final sign-off. Select any step to inspect full size.</p>
+      </div>
+
+      <div class="icpdp-bench" data-icpdp-bench data-icpdp-active="{{ bench_active }}">
+        <div class="icpdp-bench-tabs" role="tablist" aria-label="Completed MacBook cases">
+          {%- for case in bench_cases -%}
+            {%- assign cf = case | split: '::' -%}
+            {%- assign idx = forloop.index -%}
+            {%- assign on = false -%}
+            {%- if idx == bench_active -%}{%- assign on = true -%}{%- endif -%}
+            <button type="button" class="icpdp-bench-tab{% if on %} is-active{% endif %}" role="tab" id="icpdp-bench-tab-{{ section.id }}-{{ idx }}" aria-selected="{{ on }}" aria-controls="icpdp-bench-panel-{{ section.id }}-{{ idx }}" data-icpdp-tab="{{ idx }}">
+              <span class="icpdp-bench-tab-num">Case {{ idx }}</span>
+              <span class="icpdp-bench-tab-name">{{ cf[0] | escape }}</span>
+            </button>
+          {%- endfor -%}
+        </div>
+
+        {%- for case in bench_cases -%}
+          {%- assign cf = case | split: '::' -%}
+          {%- assign idx = forloop.index -%}
+          {%- assign steps = cf[3] | split: '~' -%}
+          {%- assign on = false -%}
+          {%- if idx == bench_active -%}{%- assign on = true -%}{%- endif -%}
+          <div class="icpdp-bench-panel{% if on %} is-active{% endif %}" id="icpdp-bench-panel-{{ section.id }}-{{ idx }}" role="tabpanel" aria-labelledby="icpdp-bench-tab-{{ section.id }}-{{ idx }}" data-icpdp-panel="{{ idx }}"{% unless on %} hidden{% endunless %}>
+            <div class="icpdp-bench-head">
+              <h3 class="icpdp-bench-case-title">{{ cf[1] | escape }}</h3>
+              <span class="icpdp-bench-pill"><span class="icpdp-pill-dot" aria-hidden="true"></span>{{ cf[2] | escape }}</span>
+            </div>
+            <ol class="icpdp-bench-grid">
+              {%- for step in steps -%}
+                {%- assign st = step | split: '^' -%}
+                <li>
+                  <button type="button" class="icpdp-bench-card" data-icpdp-card data-case="{{ idx }}" data-step="{{ forloop.index }}" data-case-title="{{ cf[1] | escape }}" data-src="{{ st[0] | asset_url }}" data-alt="{{ st[1] | escape }}" data-title="{{ st[2] | escape }}" data-caption="{{ st[3] | escape }}" data-detail="{{ st[4] | escape }}" aria-haspopup="dialog" aria-controls="icpdp-bench-modal-{{ section.id }}" aria-label="Case {{ idx }}, step 0{{ forloop.index }}: {{ st[2] | escape }}. Open full size">
+                    <span class="icpdp-bench-card-media">
+                      <img src="{{ st[0] | asset_url }}" alt="{{ st[1] | escape }}" width="1200" height="750" loading="lazy" decoding="async">
+                      <span class="icpdp-bench-card-zoom" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M11 8v6M8 11h6"/></svg>
+                      </span>
+                    </span>
+                    <span class="icpdp-bench-card-cap">
+                      <span class="icpdp-bench-card-num">0{{ forloop.index }}</span>
+                      <span class="icpdp-bench-card-title">{{ st[2] | escape }}</span>
+                    </span>
+                  </button>
+                </li>
+              {%- endfor -%}
+            </ol>
+          </div>
+        {%- endfor -%}
+      </div>
+    </div>
+
+    <dialog class="icpdp-modal" id="icpdp-bench-modal-{{ section.id }}" aria-labelledby="icpdp-bench-modal-title-{{ section.id }}" data-icpdp-bench-modal>
+      <div class="icpdp-modal-shell">
+        <div class="icpdp-modal-head">
+          <div class="icpdp-modal-head-text">
+            <p class="icpdp-modal-kicker">From our Fitzrovia bench</p>
+            <h2 class="icpdp-modal-title" id="icpdp-bench-modal-title-{{ section.id }}" data-icpdp-modal-case>{{ active_case[1] | escape }}</h2>
+          </div>
+          <button type="button" class="icpdp-modal-close" data-icpdp-close aria-label="Close the bench photo">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div class="icpdp-modal-body">
+          <figure class="icpdp-modal-figure">
+            <img
+              class="icpdp-modal-img"
+              data-icpdp-modal-img
+              src="{{ active_s1[0] | asset_url }}"
+              alt="{{ active_s1[1] | escape }}"
+              width="1200"
+              height="750"
+              loading="lazy"
+              decoding="async"
+            >
+            <span class="icpdp-modal-count" aria-hidden="true"><span data-icpdp-modal-num>01</span> / 04</span>
+          </figure>
+          <div class="icpdp-modal-copy">
+            <ol class="icpdp-modal-steps" data-icpdp-modal-steps aria-label="Repair steps">
+              {%- for step in active_steps -%}
+                {%- assign st = step | split: '^' -%}
+                <li>
+                  <button type="button" class="icpdp-modal-step{% if forloop.first %} is-active{% endif %}" data-icpdp-goto="{{ forloop.index }}" aria-label="Step 0{{ forloop.index }}: {{ st[2] | escape }}"{% if forloop.first %} aria-current="step"{% endif %}>
+                    <span class="icpdp-modal-step-num">0{{ forloop.index }}</span>
+                    <span class="icpdp-modal-step-name">{{ st[2] | escape }}</span>
+                  </button>
+                </li>
+              {%- endfor -%}
+            </ol>
+            <div class="icpdp-modal-detail" aria-live="polite">
+              <p class="icpdp-modal-step-label" data-icpdp-modal-label>Step 01 of 04</p>
+              <h3 class="icpdp-modal-step-title" data-icpdp-modal-title>{{ active_s1[2] | escape }}</h3>
+              <p class="icpdp-modal-step-cap" data-icpdp-modal-cap>{{ active_s1[3] | escape }}</p>
+              <p class="icpdp-modal-step-body" data-icpdp-modal-body>{{ active_s1[4] | escape }}</p>
+            </div>
+            <div class="icpdp-modal-nav">
+              <button type="button" class="icpdp-modal-arrow" data-icpdp-prev aria-label="Previous step">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+              </button>
+              <button type="button" class="icpdp-modal-arrow" data-icpdp-next aria-label="Next step">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+              </button>
+              <a class="icpdp-btn-dark icpdp-modal-cta" href="#quote-section" data-icpdp-close>{{ cta_label | escape }} · {{ p }}</a>
+            </div>
+            <p class="icpdp-modal-hint" aria-hidden="true">Use ← → to move between steps, Esc to close.</p>
+          </div>
+        </div>
+      </div>
+    </dialog>
+  </section>
+
+  <script>
+    (function () {
+      /* "From our Fitzrovia bench": case switcher + click-to-inspect step modal. One instance per page. */
+      var root = document.getElementById("icpdp-page-{{ section.id }}");
+      if (!root || root.__icpdpBench) return;
+      root.__icpdpBench = true;
+      var bench = root.querySelector("[data-icpdp-bench]");
+      if (!bench) return;
+      var modal = root.querySelector("[data-icpdp-bench-modal]");
+      var tabs = Array.prototype.slice.call(bench.querySelectorAll("[data-icpdp-tab]"));
+      var panels = Array.prototype.slice.call(bench.querySelectorAll("[data-icpdp-panel]"));
+      var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+      var cards = function (c) { return Array.prototype.slice.call(root.querySelectorAll('[data-icpdp-card][data-case="' + c + '"]')); };
+
+      function selectCase(c) {
+        tabs.forEach(function (t) {
+          var on = parseInt(t.getAttribute("data-icpdp-tab"), 10) === c;
+          t.classList.toggle("is-active", on);
+          t.setAttribute("aria-selected", String(on));
+        });
+        panels.forEach(function (p) {
+          var on = parseInt(p.getAttribute("data-icpdp-panel"), 10) === c;
+          p.classList.toggle("is-active", on);
+          if (on) p.removeAttribute("hidden");
+          else p.setAttribute("hidden", "");
+        });
+      }
+      tabs.forEach(function (t) {
+        t.addEventListener("click", function () { selectCase(parseInt(t.getAttribute("data-icpdp-tab"), 10)); });
+      });
+
+      if (!modal) return;
+      var q = function (sel) { return modal.querySelector(sel); };
+      var mImg = q("[data-icpdp-modal-img]");
+      var mNum = q("[data-icpdp-modal-num]");
+      var mLabel = q("[data-icpdp-modal-label]");
+      var mCase = q("[data-icpdp-modal-case]");
+      var mTitle = q("[data-icpdp-modal-title]");
+      var mCap = q("[data-icpdp-modal-cap]");
+      var mBody = q("[data-icpdp-modal-body]");
+      var mSteps = q("[data-icpdp-modal-steps]");
+      var modalCase = parseInt(bench.getAttribute("data-icpdp-active"), 10) || 1;
+      var modalStep = 1;
+      var lastTrigger = null;
+
+      function render(c, n) {
+        var list = cards(c);
+        var total = list.length || 4;
+        if (n < 1) n = total;
+        if (n > total) n = 1;
+        modalCase = c;
+        modalStep = n;
+        var d = list[n - 1].dataset;
+        mImg.src = d.src;
+        mImg.alt = d.alt;
+        mNum.textContent = pad(n);
+        mLabel.textContent = "Step " + pad(n) + " of " + pad(total);
+        if (mCase) mCase.textContent = d.caseTitle;
+        mTitle.textContent = d.title;
+        mCap.textContent = d.caption;
+        mBody.textContent = d.detail;
+        mSteps.innerHTML = "";
+        list.forEach(function (cd, i) {
+          var li = document.createElement("li");
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "icpdp-modal-step" + (i + 1 === n ? " is-active" : "");
+          b.setAttribute("data-icpdp-goto", String(i + 1));
+          b.setAttribute("aria-label", "Step " + pad(i + 1) + ": " + cd.dataset.title);
+          if (i + 1 === n) b.setAttribute("aria-current", "step");
+          var sn = document.createElement("span");
+          sn.className = "icpdp-modal-step-num";
+          sn.textContent = pad(i + 1);
+          var nm = document.createElement("span");
+          nm.className = "icpdp-modal-step-name";
+          nm.textContent = cd.dataset.title;
+          b.appendChild(sn);
+          b.appendChild(nm);
+          li.appendChild(b);
+          mSteps.appendChild(li);
+        });
+      }
+
+      function openModal(c, n, trigger) {
+        lastTrigger = trigger || document.activeElement;
+        render(c, n);
+        if (typeof modal.showModal === "function") { if (!modal.open) modal.showModal(); }
+        else modal.setAttribute("open", "");
+        document.documentElement.classList.add("icpdp-modal-lock");
+        var cb = q("[data-icpdp-close]");
+        if (cb) cb.focus();
+      }
+      function closeModal() {
+        if (typeof modal.close === "function" && modal.open) modal.close();
+        else modal.removeAttribute("open");
+      }
+
+      root.querySelectorAll("[data-icpdp-card]").forEach(function (card) {
+        card.addEventListener("click", function () {
+          openModal(parseInt(card.getAttribute("data-case"), 10), parseInt(card.getAttribute("data-step"), 10), card);
+        });
+      });
+      modal.addEventListener("close", function () {
+        document.documentElement.classList.remove("icpdp-modal-lock");
+        if (lastTrigger && lastTrigger.focus) lastTrigger.focus();
+      });
+      modal.addEventListener("click", function (e) {
+        if (e.target === modal) { closeModal(); return; }
+        if (e.target.closest("[data-icpdp-close]")) { closeModal(); return; }
+        var go = e.target.closest("[data-icpdp-goto]");
+        if (go) { render(modalCase, parseInt(go.getAttribute("data-icpdp-goto"), 10)); return; }
+        if (e.target.closest("[data-icpdp-prev]")) { render(modalCase, modalStep - 1); return; }
+        if (e.target.closest("[data-icpdp-next]")) { render(modalCase, modalStep + 1); }
+      });
+      modal.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowLeft") { e.preventDefault(); render(modalCase, modalStep - 1); }
+        else if (e.key === "ArrowRight") { e.preventDefault(); render(modalCase, modalStep + 1); }
+        else if (e.key === "Escape" && typeof modal.showModal !== "function") { closeModal(); }
+      });
+    })();
+  </script>
+
+  <!-- BAND 5: WHY WE FIT WHAT WE FIT: editorial proof split + iCorrect vs Apple Store mini spec (#ffffff) -->
   {%- assign pillar_list = pillars | split: '~' -%}
   {%- assign cmp_list = cmp_rows | split: '~' -%}
   <section class="icpdp-section" id="why-this-repair" data-icpdp-surface="#ffffff">
@@ -936,37 +1015,10 @@
     </div>
   </section>
 
-  <!-- BAND 4: LIVE GOOGLE REVIEWS (#fafafa) -->
-  <section class="icpdp-section icpdp-section-soft icpdp-section-compact" id="google-reviews" data-icpdp-surface="#fafafa">
-    <div class="icpdp-container">
-      <div class="icpdp-reviews-head">
-        <div class="icpdp-reviews-head-main">
-          <span class="icpdp-reviews-g-badge" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"/>
-              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.29v3.1A12 12 0 0 0 12 24z"/>
-              <path fill="#FBBC05" d="M5.29 14.29a7.2 7.2 0 0 1 0-4.58v-3.1H1.29a12 12 0 0 0 0 10.78l4-3.1z"/>
-              <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.61l4 3.1C6.23 6.87 8.88 4.76 12 4.76z"/>
-            </svg>
-          </span>
-          <h2 class="icpdp-section-title">4.8 from 750+ Google reviews</h2>
-        </div>
-        <a class="icpdp-btn-ghost" href="{{ google_reviews_url | escape }}" target="_blank" rel="noopener noreferrer">Read all reviews on Google<span class="icpdp-visually-hidden"> (opens in a new tab)</span></a>
-      </div>
-      <div class="icpdp-trustindex-slot" id="icpdp-trustindex-slot">
-        <script defer async src="https://cdn.trustindex.io/loader.js?{{ ti_id | escape }}"></script>
-        <p class="icpdp-trustindex-fallback" id="icpdp-trustindex-fallback" hidden>
-          Customer reviews load live from Google via Trustindex.
-          <a class="icpdp-text-link" href="{{ google_reviews_url | escape }}" target="_blank" rel="noopener noreferrer">Read all 750+ Google reviews on Google Maps<span class="icpdp-visually-hidden"> (opens in a new tab)</span></a>.
-        </p>
-      </div>
-    </div>
-  </section>
-
-  <!-- BAND 5: FITZROVIA WORKSHOP AND 2-YEAR WARRANTY (#ffffff) -->
+  <!-- BAND 6: FITZROVIA WORKSHOP AND 2-YEAR WARRANTY (#fafafa) -->
   {%- assign covered_list = covered | split: '~' -%}
   {%- assign excluded_list = excluded | split: '~' -%}
-  <section class="icpdp-section icpdp-section-compact" id="workshop" data-icpdp-surface="#ffffff">
+  <section class="icpdp-section icpdp-section-soft icpdp-section-compact" id="workshop" data-icpdp-surface="#fafafa">
     <div class="icpdp-container">
       <div class="icpdp-workshop-head">
         <h2 class="icpdp-section-title">Our Fitzrovia workshop and <span class="icpdp-nowrap">2-year</span> warranty</h2>
@@ -1020,8 +1072,8 @@
     </div>
   </section>
 
-  <!-- BAND 6: REPAIR-SPECIFIC FAQS + 1:1 SYNCED FAQPage JSON-LD (#fafafa) -->
-  <section class="icpdp-section icpdp-section-soft" id="faqs" data-icpdp-surface="#fafafa">
+  <!-- BAND 7: REPAIR-SPECIFIC FAQS + 1:1 SYNCED FAQPage JSON-LD (#ffffff) -->
+  <section class="icpdp-section" id="faqs" data-icpdp-surface="#ffffff">
     <div class="icpdp-container">
       <div class="icpdp-section-head">
         <h2 class="icpdp-section-title">Questions before you book</h2>
@@ -1081,7 +1133,7 @@
   }
   </script>
 
-  <!-- BAND 7: OTHER REPAIRS AND PRICES FOR THIS MACBOOK, always under the FAQs (#ffffff), then dark closing CTA -->
+  <!-- BAND 8: OTHER REPAIRS AND PRICES FOR THIS MACBOOK, always under the FAQs (#fafafa), then dark closing CTA -->
   {%- liquid
     # Model collection: a "repair-prices" collection that is not a service or family hub,
     # preferring the one whose handle carries this product's A-number.
@@ -1124,7 +1176,7 @@
 
     assign hubs = 'MacBook screen repair^/collections/macbook-screen-repair-prices~MacBook battery replacement^/collections/macbook-battery-repair-prices~MacBook keyboard repair^/collections/macbook-keyboard-repair-prices~MacBook charging port repair^/collections/macbook-charging-port-repair-prices~MacBook diagnostic^/collections/macbook-diagnostic-prices~MacBook liquid damage repair^/pages/macbook-liquid-damage-repair~MacBook logic board repair^/pages/macbook-logic-board-repair~All MacBook repairs^/pages/macbook-repairs' | split: '~'
   -%}
-  <section class="icpdp-section" id="other-repairs" data-icpdp-surface="#ffffff">
+  <section class="icpdp-section icpdp-section-soft" id="other-repairs" data-icpdp-surface="#fafafa">
     <div class="icpdp-container">
       {%- if model_col_found -%}
         <nav class="icpdp-siblings" aria-labelledby="icpdp-siblings-title-{{ section.id }}">

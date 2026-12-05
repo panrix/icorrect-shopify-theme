@@ -1,8 +1,9 @@
 /* ==========================================================================
-   iCorrect MacBook product page (ICO-218, PR #188 round 2): sections/ic-macbook-product.liquid
-   A product page works like a hardware spec sheet: split PDP stage (bench gallery + 4-step
-   repair breakdown modal on the left, spec and booking panel on the right), then proof,
-   reviews, workshop, FAQs, and the other repairs and prices for this MacBook under the FAQs.
+   iCorrect MacBook product page (ICO-218, PR #188 round 3): sections/ic-macbook-product.liquid
+   A product page works like a hardware spec sheet: flipped split hero (one clean bench photo +
+   2 glass badges on the left, spec and booking panel on the right), then the trust strip +
+   Google reviews, the quote wizard, the "From our Fitzrovia bench" case switcher and step modal,
+   proof, workshop, FAQs, and the other repairs and prices for this MacBook under the FAQs.
    - Every rule is scoped under .icpdp-page (except the one quote-wizard shell tint and the
      modal scroll lock on <html>), so nothing leaks into the Shopify header, footer or the
      untouched quote wizard.
@@ -140,10 +141,9 @@
 .icpdp-page .icpdp-breadcrumb,
 .icpdp-page .icpdp-breadcrumb *,
 .icpdp-page .icpdp-stage-badges li,
-.icpdp-page .icpdp-stage-chip,
-.icpdp-page .icpdp-stage-chip *,
-.icpdp-page .icpdp-thumb-num,
-.icpdp-page .icpdp-stage-caption-num,
+.icpdp-page .icpdp-bench-tab-num,
+.icpdp-page .icpdp-bench-card-num,
+.icpdp-page .icpdp-bench-card-title,
 .icpdp-page .icpdp-spec-row dt,
 .icpdp-page .icpdp-proof-num,
 .icpdp-page .icpdp-vs-th,
@@ -389,6 +389,63 @@
   opacity: 1 !important;
 }
 
+/* ==========================================================================
+   BAND 2: TRUST BADGE STRIP (above the reviews)
+   ========================================================================== */
+.icpdp-page .icpdp-trustbar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--icpdp-space-3);
+  margin: 0 0 var(--icpdp-space-8);
+  padding: 0;
+  list-style: none;
+}
+.icpdp-page .icpdp-trustbar-item {
+  display: flex;
+  align-items: center;
+  gap: var(--icpdp-space-3);
+  min-width: 0;
+  padding: var(--icpdp-space-4);
+  border: 1px solid var(--icpdp-line);
+  border-radius: var(--icpdp-r-lg);
+  background: #ffffff;
+  box-shadow: var(--icpdp-shadow-card);
+}
+.icpdp-page .icpdp-trustbar-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--icpdp-r-md);
+  background: var(--icpdp-accent-soft);
+  color: var(--icpdp-accent);
+}
+.icpdp-page .icpdp-trustbar-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.icpdp-page .icpdp-trustbar-text strong {
+  font-size: var(--icpdp-text-sm);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--icpdp-fg-1);
+}
+.icpdp-page .icpdp-trustbar-text span {
+  font-size: var(--icpdp-text-xs);
+  line-height: 1.35;
+  color: var(--icpdp-fg-2);
+}
+
+/* ==========================================================================
+   BAND 3: CUSTOMISE & BOOK framing (above the quote wizard)
+   ========================================================================== */
+.icpdp-page .icpdp-quote-frame {
+  padding: var(--icpdp-space-16) 0 var(--icpdp-space-8);
+  background: var(--icpdp-bg-1);
+}
+.icpdp-page .icpdp-quote-frame .icpdp-kicker { margin-bottom: var(--icpdp-space-3); }
+.icpdp-page .icpdp-quote-frame .icpdp-section-title { max-width: 18ch; }
+.icpdp-page .icpdp-quote-frame .icpdp-section-lead { max-width: 60ch; margin-top: var(--icpdp-space-3); }
+
 
 /* ==========================================================================
    BAND 3: SPECIALIST ADVISORY CALLOUT
@@ -441,15 +498,8 @@
 
 
 /* ==========================================================================
-   BAND 2: QUOTE WIZARD ANCHOR (#f4f4f5). quote-wizard.* stays untouched.
+   BAND 3: QUOTE WIZARD surround (#f4f4f5). quote-wizard.* stays untouched.
    ========================================================================== */
-.icpdp-page .icpdp-wizard-anchor {
-  display: block;
-  height: 0;
-  margin: 0;
-  padding: 0;
-  background: var(--icpdp-bg-3);
-}
 .shopify-section:has(.qw-section) { background: #f4f4f5; }
 
 
@@ -845,8 +895,8 @@
   align-items: start;
 }
 
-/* ---- Left: bench gallery ---- */
-.icpdp-page .icpdp-gallery { min-width: 0; }
+/* ---- Left: single clean hero photo ---- */
+.icpdp-page .icpdp-hero-media { min-width: 0; }
 .icpdp-page .icpdp-stage {
   position: relative;
   aspect-ratio: 16 / 10;
@@ -855,18 +905,13 @@
   background: #0b0f17;
   box-shadow: 0 0 0 1px rgba(17, 24, 39, 0.08);
 }
-.icpdp-page .icpdp-stage-media {
+.icpdp-page .icpdp-stage-img {
   position: absolute;
   inset: 0;
-  cursor: zoom-in;
-}
-.icpdp-page .icpdp-stage-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 400ms ease-out;
 }
-.icpdp-page .icpdp-stage-media:hover .icpdp-stage-img { transform: scale(1.015); }
 .icpdp-page .icpdp-stage::after {
   content: "";
   position: absolute;
@@ -907,133 +952,6 @@
   text-transform: uppercase;
   white-space: nowrap;
 }
-.icpdp-page .icpdp-stage-chip {
-  position: absolute;
-  left: var(--icpdp-space-4);
-  bottom: var(--icpdp-space-4);
-  z-index: 2;
-  color: rgba(255, 255, 255, 0.86);
-  font-size: var(--icpdp-text-xs);
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: 0.06em;
-  pointer-events: none;
-}
-.icpdp-page .icpdp-stage-chip span { color: #ffffff; }
-.icpdp-page .icpdp-stage-inspect {
-  position: absolute;
-  right: var(--icpdp-space-4);
-  bottom: var(--icpdp-space-4);
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--icpdp-space-2);
-  min-height: 40px;
-  margin: 0;
-  padding: 0 var(--icpdp-space-4);
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  border-radius: var(--icpdp-r-md);
-  background: rgba(255, 255, 255, 0.94);
-  color: var(--icpdp-ink);
-  font-family: var(--icpdp-font-sans);
-  font-size: var(--icpdp-text-sm);
-  font-weight: 500;
-  line-height: 1.2;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 140ms ease, transform 140ms ease-out;
-}
-.icpdp-page .icpdp-stage-inspect:hover { background: #ffffff; }
-.icpdp-page .icpdp-stage-inspect:active { transform: translateY(1px); }
-.icpdp-page .icpdp-stage-inspect svg { flex-shrink: 0; }
-
-/* Step thumbnails */
-.icpdp-page .icpdp-thumbs {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--icpdp-space-3);
-  margin: var(--icpdp-space-3) 0 0;
-  padding: 0;
-  list-style: none;
-}
-.icpdp-page .icpdp-thumbs li { display: flex; min-width: 0; }
-.icpdp-page .icpdp-thumb {
-  display: flex;
-  flex-direction: column;
-  gap: var(--icpdp-space-2);
-  width: 100%;
-  min-width: 0;
-  margin: 0;
-  padding: var(--icpdp-space-1) var(--icpdp-space-1) var(--icpdp-space-2);
-  border: 1px solid var(--icpdp-line);
-  border-radius: var(--icpdp-r-md);
-  background: #ffffff;
-  color: var(--icpdp-fg-2);
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 140ms ease, box-shadow 140ms ease;
-}
-.icpdp-page .icpdp-thumb:hover { border-color: var(--icpdp-line-strong); }
-.icpdp-page .icpdp-thumb.is-active {
-  border-color: var(--icpdp-ink);
-  box-shadow: 0 0 0 1px var(--icpdp-ink);
-  color: var(--icpdp-fg-1);
-}
-.icpdp-page .icpdp-thumb-media {
-  display: block;
-  aspect-ratio: 16 / 10;
-  overflow: hidden;
-  border-radius: var(--icpdp-r-sm);
-  background: var(--icpdp-bg-3);
-}
-.icpdp-page .icpdp-thumb-media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0.82;
-  transition: opacity 140ms ease;
-}
-.icpdp-page .icpdp-thumb:hover .icpdp-thumb-media img,
-.icpdp-page .icpdp-thumb.is-active .icpdp-thumb-media img { opacity: 1; }
-.icpdp-page .icpdp-thumb-text {
-  display: flex;
-  align-items: baseline;
-  gap: var(--icpdp-space-2);
-  min-width: 0;
-  padding: 0 var(--icpdp-space-1);
-}
-.icpdp-page .icpdp-thumb-num {
-  flex-shrink: 0;
-  font-size: var(--icpdp-text-xs);
-  font-weight: 500;
-  line-height: 16px;
-  color: var(--icpdp-fg-3);
-}
-.icpdp-page .icpdp-thumb.is-active .icpdp-thumb-num { color: var(--icpdp-accent); }
-.icpdp-page .icpdp-thumb-title {
-  min-width: 0;
-  font-size: var(--icpdp-text-xs);
-  font-weight: 500;
-  line-height: 16px;
-  text-wrap: balance;
-}
-.icpdp-page .icpdp-stage-caption {
-  margin: var(--icpdp-space-4) 0 0;
-  font-size: var(--icpdp-text-sm);
-  line-height: 1.5;
-  color: var(--icpdp-fg-2);
-  text-wrap: pretty;
-}
-.icpdp-page .icpdp-stage-caption-num {
-  margin-right: var(--icpdp-space-2);
-  font-size: var(--icpdp-text-xs);
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--icpdp-accent);
-}
-.icpdp-page .icpdp-stage-caption strong { font-weight: 600; color: var(--icpdp-fg-1); }
-
 /* ---- Right: spec and booking panel ---- */
 .icpdp-page .icpdp-panel {
   position: sticky;
@@ -1356,7 +1274,169 @@ html.icpdp-modal-lock { overflow: hidden; }
 }
 
 /* ==========================================================================
-   BAND 3: WHY WE FIT WHAT WE FIT: proof split + iCorrect vs Apple Store (#ffffff)
+   BAND 4: FROM OUR FITZROVIA BENCH (#fafafa). Case switcher + 4-card strip.
+   ========================================================================== */
+.icpdp-page .icpdp-bench { margin-top: var(--icpdp-space-2); }
+.icpdp-page .icpdp-bench-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--icpdp-space-2);
+  margin-bottom: var(--icpdp-space-6);
+}
+.icpdp-page .icpdp-bench-tab {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 44px;
+  margin: 0;
+  padding: var(--icpdp-space-2) var(--icpdp-space-4);
+  border: 1px solid var(--icpdp-line);
+  border-radius: var(--icpdp-r-pill);
+  background: #ffffff;
+  color: var(--icpdp-fg-2);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+}
+.icpdp-page .icpdp-bench-tab:hover { border-color: var(--icpdp-line-strong); color: var(--icpdp-fg-1); }
+.icpdp-page .icpdp-bench-tab.is-active {
+  border-color: var(--icpdp-ink);
+  background: var(--icpdp-ink);
+  color: #ffffff;
+}
+.icpdp-page .icpdp-bench-tab-num {
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 14px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--icpdp-fg-3);
+}
+.icpdp-page .icpdp-bench-tab.is-active .icpdp-bench-tab-num { color: rgba(255, 255, 255, 0.72); }
+.icpdp-page .icpdp-bench-tab-name { font-size: var(--icpdp-text-sm); font-weight: 600; line-height: 1.2; }
+
+.icpdp-page .icpdp-bench-panel { display: none; }
+.icpdp-page .icpdp-bench-panel.is-active { display: block; }
+.icpdp-page .icpdp-bench-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--icpdp-space-3) var(--icpdp-space-6);
+  margin-bottom: var(--icpdp-space-5);
+}
+.icpdp-page .icpdp-bench-case-title {
+  margin: 0;
+  font-size: var(--icpdp-text-lg);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--icpdp-fg-1);
+}
+.icpdp-page .icpdp-bench-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--icpdp-space-2);
+  padding: var(--icpdp-space-1) var(--icpdp-space-3);
+  border-radius: var(--icpdp-r-pill);
+  background: var(--icpdp-accent-soft);
+  border: 1px solid var(--icpdp-accent-line);
+  color: var(--icpdp-accent-hover);
+  font-size: var(--icpdp-text-xs);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.icpdp-page .icpdp-bench-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--icpdp-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.icpdp-page .icpdp-bench-grid li { display: flex; min-width: 0; }
+.icpdp-page .icpdp-bench-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--icpdp-line);
+  border-radius: var(--icpdp-r-lg);
+  background: #ffffff;
+  box-shadow: var(--icpdp-shadow-card);
+  text-align: left;
+  cursor: zoom-in;
+  overflow: hidden;
+  transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease-out;
+}
+.icpdp-page .icpdp-bench-card:hover {
+  border-color: var(--icpdp-line-strong);
+  box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04), 0 12px 28px -18px rgba(17, 24, 39, 0.3);
+  transform: translateY(-2px);
+}
+.icpdp-page .icpdp-bench-card-media {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: #0b0f17;
+}
+.icpdp-page .icpdp-bench-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 300ms ease-out;
+}
+.icpdp-page .icpdp-bench-card:hover .icpdp-bench-card-media img { transform: scale(1.04); }
+.icpdp-page .icpdp-bench-card-zoom {
+  position: absolute;
+  right: var(--icpdp-space-2);
+  bottom: var(--icpdp-space-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--icpdp-r-sm);
+  background: rgba(17, 24, 39, 0.72);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: #ffffff;
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+.icpdp-page .icpdp-bench-card:hover .icpdp-bench-card-zoom,
+.icpdp-page .icpdp-bench-card:focus-visible .icpdp-bench-card-zoom { opacity: 1; }
+.icpdp-page .icpdp-bench-card-cap {
+  display: flex;
+  align-items: baseline;
+  gap: var(--icpdp-space-2);
+  min-width: 0;
+  padding: var(--icpdp-space-3) var(--icpdp-space-4);
+}
+.icpdp-page .icpdp-bench-card-num {
+  flex-shrink: 0;
+  font-family: var(--icpdp-font-mono);
+  font-size: var(--icpdp-text-xs);
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--icpdp-accent);
+}
+.icpdp-page .icpdp-bench-card-title {
+  min-width: 0;
+  font-family: var(--icpdp-font-mono);
+  font-size: var(--icpdp-text-xs);
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: -0.01em;
+  color: var(--icpdp-fg-1);
+  text-wrap: balance;
+}
+
+/* ==========================================================================
+   BAND 5: WHY WE FIT WHAT WE FIT: proof split + iCorrect vs Apple Store (#ffffff)
    ========================================================================== */
 .icpdp-page .icpdp-proof-split {
   display: grid;
@@ -1486,6 +1566,7 @@ html.icpdp-modal-lock { overflow: hidden; }
   .icpdp-page .icpdp-pdp-grid { gap: var(--icpdp-space-8); }
   .icpdp-page .icpdp-panel { padding: var(--icpdp-space-6); }
   .icpdp-page .icpdp-proof-split { gap: var(--icpdp-space-8); }
+  .icpdp-page .icpdp-trustbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 960px) {
@@ -1497,6 +1578,7 @@ html.icpdp-modal-lock { overflow: hidden; }
   .icpdp-page .icpdp-advisory-actions { flex-direction: row; flex-wrap: wrap; }
   .icpdp-page .icpdp-sibling-grid,
   .icpdp-page .icpdp-related-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .icpdp-page .icpdp-bench-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
   .icpdp-page .icpdp-modal-body { grid-template-columns: minmax(0, 1fr); }
   .icpdp-page .icpdp-modal-img { height: auto; min-height: 0; }
@@ -1580,19 +1662,6 @@ html.icpdp-modal-lock { overflow: hidden; }
   .icpdp-page .icpdp-stage { border-radius: var(--icpdp-r-md); }
   .icpdp-page .icpdp-stage-badges { top: var(--icpdp-space-3); left: var(--icpdp-space-3); gap: var(--icpdp-space-1); max-width: calc(100% - 24px); }
   .icpdp-page .icpdp-stage-badges li { min-height: 24px; padding: 0 6px; font-size: 10px; letter-spacing: 0.02em; }
-  .icpdp-page .icpdp-stage-chip { left: var(--icpdp-space-3); bottom: var(--icpdp-space-3); }
-  .icpdp-page .icpdp-stage-inspect {
-    right: var(--icpdp-space-2);
-    bottom: var(--icpdp-space-2);
-    min-height: 36px;
-    padding: 0 var(--icpdp-space-3);
-    font-size: var(--icpdp-text-xs);
-  }
-  .icpdp-page .icpdp-thumbs { gap: var(--icpdp-space-2); margin-top: var(--icpdp-space-2); }
-  .icpdp-page .icpdp-thumb { padding: 3px 3px var(--icpdp-space-1); gap: var(--icpdp-space-1); }
-  .icpdp-page .icpdp-thumb-title { display: none; }
-  .icpdp-page .icpdp-thumb-text { justify-content: center; }
-  .icpdp-page .icpdp-stage-caption { margin-top: var(--icpdp-space-3); font-size: var(--icpdp-text-sm); }
 
   .icpdp-page .icpdp-panel { padding: var(--icpdp-space-5) var(--icpdp-space-4); border-radius: var(--icpdp-r-md); box-shadow: var(--icpdp-shadow-card); }
   .icpdp-page .icpdp-panel-title { margin-bottom: var(--icpdp-space-4); font-size: 26px; line-height: 1.18; letter-spacing: -0.03em; }
@@ -1626,6 +1695,13 @@ html.icpdp-modal-lock { overflow: hidden; }
   .icpdp-page .icpdp-advisory-actions .icpdp-btn-ghost { white-space: normal; text-align: center; }
 
   .icpdp-page .icpdp-reviews-head .icpdp-btn-ghost { width: 100%; }
+  .icpdp-page .icpdp-trustbar { grid-template-columns: minmax(0, 1fr); gap: var(--icpdp-space-2); margin-bottom: var(--icpdp-space-6); }
+  .icpdp-page .icpdp-trustbar-item { padding: var(--icpdp-space-3) var(--icpdp-space-4); }
+  .icpdp-page .icpdp-bench-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .icpdp-page .icpdp-bench-tab { width: 100%; border-radius: var(--icpdp-r-md); }
+  .icpdp-page .icpdp-bench-grid { gap: var(--icpdp-space-3); }
+  .icpdp-page .icpdp-bench-card-cap { padding: var(--icpdp-space-2) var(--icpdp-space-3); }
+  .icpdp-page .icpdp-quote-frame { padding: var(--icpdp-space-10) 0 var(--icpdp-space-6); }
   .icpdp-page .icpdp-workshop-head { margin-bottom: var(--icpdp-space-6); }
   .icpdp-page .icpdp-workshop-card,
   .icpdp-page .icpdp-warranty-plate { padding: var(--icpdp-space-4); }
