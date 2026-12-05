@@ -1,26 +1,27 @@
 {% comment %}
-  iCorrect MacBook product page (ICO-218, PR-W1A). One section serves every MacBook repair product
-  on templates/product.macbook-product-template.json (screen, battery, keyboard, diagnostic,
+  iCorrect MacBook product page (ICO-218, PR #188 round 2). One section serves every MacBook repair
+  product on templates/product.macbook-product-template.json (screen, battery, keyboard, diagnostic,
   charging port, trackpad, Flexgate, Dustgate, Touch Bar).
 
-  Split section (render_part: 'top' | 'bottom' | 'all') around the untouched quote-wizard section.
-  Strict alternating surfaces, zero adjacent same-surface bands:
-    TOP     1 Product hero: breadcrumb, the page's only H1, fixed price, lead, CTAs, visual, 4 proof stamps (#ffffff)
+  A product page is for a customer who already knows their exact MacBook and repair, so it works like
+  a hardware spec sheet, not a collection page. Split section (render_part: 'top' | 'bottom' | 'all')
+  around the untouched quote-wizard section. Alternating surfaces:
+    TOP     1 Split PDP stage: bench gallery with 4 step thumbnails and the 4-step repair breakdown
+              modal (left), spec and booking panel with the page's only H1 (right) (#ffffff)
             2 #quote-section anchor, untouched quote-wizard section follows (#f4f4f5)
-    BOTTOM  3 Why we fit what we fit + specialist advisory (#ffffff, #why-this-repair)
+    BOTTOM  3 Why we fit what we fit: proof split + iCorrect vs Apple Store mini spec + advisory (#ffffff)
             4 Google reviews (#fafafa, #google-reviews)
-            5 Process rail (#ffffff, #process-strip)
-            6 How iCorrect compares (#fafafa, #compare)
-            7 Fitzrovia workshop and 2-year warranty (#ffffff, #workshop)
-            8 Other repairs for this MacBook + related MacBook links (#fafafa, #other-repairs)
-            9 FAQs + 1:1 FAQPage JSON-LD (#ffffff, #faqs)
-           10 Dark closing CTA (#111827, #closing-cta) + mobile docked CTA bar
+            5 Fitzrovia workshop and 2-year warranty (#ffffff, #workshop)
+            6 FAQs + 1:1 FAQPage JSON-LD (#fafafa, #faqs)
+            7 Other repairs and prices for this MacBook + service links (#ffffff, #other-repairs).
+              Rule (Ricky, Dec 2026): long repair and price lists always sit under the FAQs.
+              Then the dark closing CTA (#111827, #closing-cta) + mobile docked CTA bar.
 
   The repair type is detected from the product title and handle first, then tags, then
   snippets/repair-meta.liquid. Catalogue tags are not trusted on their own: some screen
   products carry a trackpad tag.
 
-  Structured data: main-product (Dawn) is no longer on this template, so this section emits the
+  Structured data: main-product (Dawn) is not on this template, so this section emits the
   only Product JSON-LD (no review rating markup) and BreadcrumbList on the page, plus the only FAQPage.
 {% endcomment %}
 
@@ -90,22 +91,13 @@
   assign p = product.price | money_without_trailing_zeros
   assign google_reviews_url = 'https://www.google.com/maps/search/?api=1&query=iCorrect+12+Margaret+Street+Fitzrovia+London'
   assign express_badge = section.settings.express_badge | default: 'Express turnarounds available'
-  assign bracket_value = section.settings.bracket_value | default: '2 working days'
-  assign bracket_sub = section.settings.bracket_sub | default: 'in our workshop'
   assign ti_default = section.settings.trustindex_default_id | default: '47cc7ef8590e8871fa062160cf7' | strip
   assign ti_screen = section.settings.trustindex_screen_id | default: 'b831fa386ffa616e7a2620959d0' | strip
   assign ti_id = ti_default
 
   # Shared defaults, overridden per repair type below.
   assign cta_label = 'Book this repair'
-  assign visual = 'photo'
-  assign stamp2_fig = p
-  assign stamp2_label = 'Fixed upfront, free UK mail-in'
-  assign stamp4_label = 'On parts and workmanship'
   assign price_note = 'Klarna & PayPal Pay in 3 available'
-  assign process_heading = 'Collected from your door, repaired in Fitzrovia, returned insured.'
-  assign step_collect = 'We collect^Free tracked UK mail-in, or same-day London courier in selected zones.'
-  assign step_return = 'Returned insured^Back to you tracked and insured, with your data untouched and a 2-year warranty.'
   assign pillar_price = 'Fixed price, free UK collection and return^Clear upfront pricing, free insured UK mail-in or same-day London courier in selected zones, and a 2-year warranty.'
   assign cmp_warranty = 'Warranty^2-year warranty.^On the parts we fit and our workmanship.^90 days.^Apple out-of-warranty repair cover.^fair^Varies by shop.^Ask for written cover before you book.^fair'
   assign excl_damage = 'New liquid, drop or physical impact damage'
@@ -120,26 +112,15 @@
       assign ref = 'screen repair'
       assign parent_url = '/collections/macbook-screen-repair-prices'
       assign parent_label = 'MacBook screen repair'
-      assign visual = 'diagram'
       assign ti_id = ti_screen
-      assign stamp3_fig = 'Panel only'
-      assign stamp3_label = 'Original lid & True Tone kept'
-      assign stamp4_label = 'On the panel and workmanship'
-      assign diagram_r = 'Display panel^Original Apple panel, calibrated in-house'
-      assign diagram_k = 'Lid, hinges, webcam^Original shell and True Tone kept'
-      assign caption = 'MACBOOK DISPLAY ASSEMBLY, EXPLODED · PANEL REPLACED, LID KEPT · 12 MARGARET STREET, FITZROVIA'
       assign lead = 'We replace only the damaged display panel on your ' | append: m | append: ' with an Original Apple panel, then calibrate it in-house so True Tone, brightness and colour match. Your original lid, hinges and webcam stay in place, with a 2-year warranty.'
       assign why_heading = 'Why we fit an Original Apple panel, not a whole lid'
-      assign why_lead = 'Apple replaces the whole display lid. Copy panels lose brightness and True Tone. We replace the one part that failed and keep the rest of your MacBook original.'
       assign pillars = 'Original Apple panel, never a copy^Copy panels are dimmer and lose True Tone. We fit Original Apple panels from tested donor MacBooks, matched to your exact model.~Your lid, hinges and webcam stay^Apple swaps the whole lid assembly. We replace only the damaged panel, so your aluminium shell, hinges, webcam and antennas stay in use.~Calibrated in-house in Fitzrovia^Every panel is fitted, aligned and calibrated on our own bench, with microscope backup for backlight and flex faults. Never outsourced.~Tested before return, 2-year cover^Brightness, colour, True Tone and the webcam are tested before your MacBook leaves us, with a 2-year warranty on the panel and our work.'
       assign adv_title = 'Screen dark, but not cracked?'
       assign adv_body = 'A black screen without cracks, or one that went dark after a spill, can be a backlight, display cable or logic board fault rather than the panel. Book our £49 diagnostic first. It is credited in full towards your repair.'
       assign adv_links = diag_btn | append: '~' | append: liquid_btn
-      assign process_heading = 'Collected from your door, fitted in Fitzrovia, returned insured.'
-      assign steps = step_collect | append: '~Bench check^Backlight, display cables and board power checked first, so the fault is confirmed.~Panel fitted and calibrated^Original Apple panel fitted, aligned and calibrated for colour and True Tone.~' | append: step_return
       assign cmp_heading = 'How our MacBook screen repair compares'
       assign cmp_lead = 'Apple replaces the whole display lid. Many high-street shops fit copy panels. We replace only the panel, with an Original Apple part.'
-      assign cmp_tags = 'Panel only^Whole lid^Varies'
       assign cmp_rows = 'What gets replaced^Only the display panel.^Your lid, hinges, webcam and antennas stay in place.^The whole display lid.^Apple replaces the full lid assembly, even undamaged parts.^fair^Varies by shop.^Many fit a full assembly or send the job away.^fair~Display panel^Original Apple panel.^From tested donor MacBooks, matched to your model.^Original Apple.^Fitted as part of a new lid assembly.^fair^Often a copy panel.^Copy panels can be dimmer and lose True Tone.^no~True Tone and brightness^Kept and calibrated.^Calibrated in-house before return.^Kept.^Part of Apple’s own service process.^fair^Ask before you book.^Copy panels often lose True Tone.^fair~' | append: cmp_warranty
       assign covered = 'Display panel and backlight faults~Fitting, alignment and calibration'
       assign excluded = 'New impact, pressure or liquid damage~' | append: excl_board
@@ -153,24 +134,14 @@
       assign ref = 'battery replacement'
       assign parent_url = '/collections/macbook-battery-repair-prices'
       assign parent_label = 'MacBook battery replacement'
-      assign visual_asset = 'macbook-battery-hero.webp'
-      assign visual_alt = 'Open MacBook Pro 16-inch A2485 on the iCorrect Fitzrovia ESD bench showing the Apple A2527 six-cell lithium-ion battery pack, twin cooling fans and logic board'
-      assign caption = 'MACBOOK PRO 16-INCH (A2485) · 6-CELL BATTERY PACK ON OUR BENCH · 12 MARGARET STREET, FITZROVIA'
-      assign stamp3_fig = 'Battery only'
-      assign stamp3_label = 'Original top case & data kept'
-      assign stamp4_label = 'On cells and workmanship'
       assign lead = 'We replace only the worn battery in your ' | append: m | append: ', with Original Apple cells on Apple Silicon models or original-specification cells on Intel. No top-case swap, so your keyboard, trackpad and data stay untouched, with a 2-year warranty.'
       assign why_heading = 'Why we replace only the battery'
-      assign why_lead = 'On many MacBooks Apple replaces the whole top case to change a battery. We change the cells alone and keep the rest of your MacBook original.'
       assign pillars = 'Original Apple or original-specification cells^Original Apple donor cells on Apple Silicon models, original-specification cells on Intel models, matched to Apple’s voltage and charge profile.~Your top case, keyboard and trackpad stay^We remove only the worn battery and fit the new one with original-specification adhesive. No whole top-case swap.~Safe discharge and fitting in Fitzrovia^The charging circuit is checked first, then the worn cells are safely discharged and removed on our own bench. Never outsourced.~Full charge and rundown test, 2-year cover^Every new battery is charged and run down before return, with a 2-year warranty on the cells and our work.'
       assign adv_title = 'Not turning on at all, or suspect liquid damage?'
       assign adv_body = 'If your MacBook has no power at all, will not charge from any port, or may have had liquid on it, a new battery alone will not fix an underlying board fault. Book our £49 specialist diagnostic first. It is credited in full towards your repair, and our technicians pinpoint the exact fault before you pay for a battery you may not need.'
       assign adv_links = diag_btn | append: '~' | append: board_btn | append: '~' | append: liquid_btn
-      assign process_heading = 'Collected from your door, replaced in Fitzrovia, returned insured.'
-      assign steps = step_collect | append: '~Bench check and safe discharge^Charging circuit checked first, then the worn cells are safely discharged and removed.~Fitted and rundown tested^New cells fitted with original-specification adhesive, then a full charge and rundown test.~' | append: step_return
       assign cmp_heading = 'How our MacBook battery replacement compares'
       assign cmp_lead = 'Apple often replaces the whole top case to change a battery. We replace only the battery and keep the rest of your MacBook original.'
-      assign cmp_tags = 'Battery only^Often whole top case^Varies'
       assign cmp_rows = 'What gets replaced^Only the battery.^Your original top case, keyboard and trackpad stay in place.^Often the whole top case.^On many models the battery is serviced as part of a new top case assembly.^fair^Varies by shop.^Most replace the whole assembly or send complex faults away.^fair~Battery cells^Original Apple or original-spec.^Tested Original Apple donor cells on Apple Silicon, highest-grade original-specification cells on Intel.^Original Apple.^Fitted as part of Apple’s own service process.^fair^Ask which cells are used.^Unbranded cells can misreport capacity or swell early.^fair~Testing before return^Full charge and rundown test.^Plus a charging circuit check before any work starts.^Standard service checks.^Apple diagnostics run within its repair process.^fair^Varies by shop.^Ask whether a full cycle test is included.^fair~' | append: cmp_warranty
       assign covered = 'Battery cells, capacity faults and unexpected shutdowns~' | append: covered_work
       assign excluded = excl_damage | append: '~Normal capacity wear from charge cycles over time'
@@ -184,23 +155,14 @@
       assign ref = 'keyboard replacement'
       assign parent_url = '/collections/macbook-keyboard-repair-prices'
       assign parent_label = 'MacBook keyboard repair'
-      assign visual_asset = 'macbook-keyboard-hero.webp'
-      assign visual_alt = 'MacBook Pro 16-inch A2485 UK ISO keyboard being key tested after repair beside a Fluke multimeter on the iCorrect Fitzrovia ESD bench'
-      assign caption = 'MACBOOK PRO 16-INCH (A2485) · UK ISO KEYBOARD TEST ON OUR BENCH · 12 MARGARET STREET, FITZROVIA'
-      assign stamp3_fig = 'Keyboard only'
-      assign stamp3_label = 'No £800 top-case swap'
-      assign stamp4_label = 'On the keyboard and workmanship'
       assign lead = 'We replace only the faulty keyboard in your ' | append: m | append: ' with an Original Apple keyboard in your UK, US or EU layout. No £500 to £800 top-case swap, so your housing, battery, trackpad and data stay untouched, with a 2-year warranty.'
       assign why_heading = 'Why we replace only the keyboard'
-      assign why_lead = 'Apple usually replaces the whole top case to fix a keyboard. We fit an Original Apple keyboard into your original top case.'
       assign pillars = 'Original Apple keyboard in your layout^UK, US or EU layout matched to your MacBook, with the same key feel and backlight as the original.~Your top case, battery and trackpad stay^We replace the keyboard mechanism alone and keep your original aluminium top case, healthy battery and trackpad in place.~Every key tested on our Fitzrovia bench^Every key, the backlight and the trackpad are tested before and after the repair. Never outsourced.~' | append: pillar_price
       assign adv_title = 'Keyboard stopped working after a spill, or other faults too?'
       assign adv_body = 'If keys stopped working after liquid, or the keyboard fault comes with trackpad, charging or power problems, the cause is often on the logic board rather than the keyboard itself. Book our £49 specialist diagnostic first. It is credited in full towards your repair.'
       assign adv_links = diag_btn | append: '~' | append: liquid_btn
-      assign steps = step_collect | append: '~Bench check^Every key, the backlight and the trackpad tested, so the fault is confirmed before any work.~Keyboard replaced^Original Apple keyboard in your layout fitted, then every key and the backlight tested again.~' | append: step_return
       assign cmp_heading = 'How our MacBook keyboard replacement compares'
       assign cmp_lead = 'Apple usually replaces the whole top case to fix a keyboard. We replace the keyboard alone and keep the rest of your MacBook original.'
-      assign cmp_tags = 'Keyboard only^Whole top case^Varies'
       assign cmp_rows = 'What gets replaced^Only the keyboard.^Your original aluminium top case, battery and trackpad stay in place.^The whole top case.^On many models the keyboard, battery and housing are replaced together.^fair^Varies by shop.^Most replace the whole assembly or send complex faults away.^fair~Typical cost^' | append: p | append: ', fixed.^Fixed upfront, with free UK mail-in.^£500 to £800.^Typical out-of-warranty top case replacement.^fair^Varies by shop.^Check whether the price covers the keyboard or the whole assembly.^fair~Keyboard parts^Original Apple keyboard.^UK, US or EU layout to match your MacBook.^Original Apple.^Fitted as part of a full top case assembly.^fair^Ask which parts are used.^Non-Apple keyboards can differ in feel and backlight.^fair~' | append: cmp_warranty
       assign covered = 'Keys, keyboard mechanism and backlight~' | append: covered_work
       assign excluded = excl_damage | append: '~' | append: excl_board
@@ -214,23 +176,14 @@
       assign ref = 'charging port repair'
       assign parent_url = '/collections/macbook-charging-port-repair-prices'
       assign parent_label = 'MacBook charging port repair'
-      assign visual_asset = 'macbook-diagnostic-hero.webp'
-      assign visual_alt = 'iCorrect Fitzrovia microelectronics technician probing a MacBook logic board under a trinocular microscope beside a Fluke 115 True RMS multimeter'
-      assign caption = 'MACBOOK LOGIC BOARD · MICROSCOPE AND MULTIMETER CHECKS · 12 MARGARET STREET, FITZROVIA'
-      assign stamp3_fig = 'Port or board'
-      assign stamp3_label = 'Tested before any parts fitted'
-      assign stamp4_label = 'On the port and workmanship'
       assign lead = 'We test the power path on your ' | append: m | append: ' before any part is changed, so you only pay for the fix it needs. A worn or damaged port is replaced with an Original Apple port on our bench in Fitzrovia, with a 2-year warranty.'
       assign why_heading = 'Why we test the power path first'
-      assign why_lead = 'Most charging faults come down to a worn port, damaged pins or a fault in the power circuit. We check all three before fitting anything.'
       assign pillars = 'Power path tested first^A high-accuracy USB-C meter confirms whether power enters and leaves the port before any part is changed.~Original Apple port, fitted under a microscope^Worn, loose or damaged ports are replaced with Original Apple parts using the correct technique for your model. No forced removal or excess heat.~Board-level backup in-house^If the port is fine, our microelectronics team diagnoses the logic board in the same workshop. Never outsourced.~' | append: pillar_price
       assign adv_title = 'No port charges at all, or no sign of power?'
       assign adv_body = 'If none of your ports draw power, even with a known-good Apple charger, the fault is usually on the logic board rather than the port. We test this first. If the board is at fault, we stop and send a written quote before any work.'
       assign adv_links = board_btn | append: '~' | append: diag_btn
-      assign steps = step_collect | append: '~Power path tested^USB-C meter readings confirm whether the port or the board is at fault.~Port replaced^Original Apple port fitted, then charging tested on every port.~' | append: step_return
       assign cmp_heading = 'How our MacBook charging port repair compares'
       assign cmp_lead = 'We confirm whether the port or the board is at fault before anything is replaced, and repair boards in the same workshop.'
-      assign cmp_tags = 'Port or board^Assembly level^Varies'
       assign cmp_rows = 'How the fault is found^Power path tested first.^USB-C meter readings before any part is changed.^Assembly-level testing.^Faults are matched to a replacement assembly, not a component.^fair^Ask what tools they use.^Some replace parts until the fault goes.^fair~What gets replaced^Only the failed port.^Your logic board and top case stay in place.^Depends on the model.^Ports are serviced within Apple’s own repair process.^fair^Varies by shop.^Most replace the whole assembly or send complex faults away.^fair~If the board is at fault^Repaired in-house.^Board-level repair in the same workshop.^Board replacement.^A replaced logic board does not keep your data.^no^Often sent away.^Ask whether they repair boards themselves.^fair~' | append: cmp_warranty
       assign covered = 'The replacement port and charging contacts~' | append: covered_work
       assign excluded = excl_damage | append: '~Damage from non-original chargers'
@@ -244,23 +197,14 @@
       assign ref = 'trackpad repair'
       assign parent_url = '/collections/macbook-trackpad-repair-prices'
       assign parent_label = 'MacBook trackpad repair'
-      assign visual_asset = 'macbook-keyboard-hero.webp'
-      assign visual_alt = 'MacBook Pro 16-inch A2485 keyboard and trackpad being tested after repair beside a Fluke multimeter on the iCorrect Fitzrovia ESD bench'
-      assign caption = 'MACBOOK PRO 16-INCH (A2485) · KEYBOARD AND TRACKPAD TEST ON OUR BENCH · 12 MARGARET STREET, FITZROVIA'
-      assign stamp3_fig = 'Trackpad only'
-      assign stamp3_label = 'Swollen battery checked too'
-      assign stamp4_label = 'On the trackpad and workmanship'
       assign lead = 'We replace only the faulty trackpad in your ' | append: m | append: ' with an Original Apple trackpad, after checking the battery underneath for swelling. Your top case, keyboard and data stay untouched, with a 2-year warranty.'
       assign why_heading = 'Why we check more than the trackpad'
-      assign why_lead = 'The trackpad sits directly above the battery and shares circuits with the keyboard. We test the whole input system before replacing anything.'
       assign pillars = 'Original Apple trackpads^Original Apple trackpads from tested donor MacBooks, with the same click feel, gesture sensitivity and feedback as your original.~Battery checked for swelling^A swelling battery pushes up against the trackpad and stops it clicking. We inspect the battery before confirming which part needs replacing.~Whole input system tested^Trackpad, keyboard and internal cables are tested together on our Fitzrovia bench, so secondary faults are not missed.~' | append: pillar_price
       assign adv_title = 'Trackpad hard to click, or your MacBook rocks on a flat desk?'
       assign adv_body = 'The battery underneath may be swelling. Stop charging your MacBook and book it in. If the battery needs replacing too, we confirm the price with you before any work.'
       assign adv_links = 'MacBook battery replacement prices^/collections/macbook-battery-repair-prices~' | append: diag_btn
-      assign steps = step_collect | append: '~Input system check^Trackpad, keyboard and battery tested, so the fault is confirmed before any work.~Trackpad replaced^Original Apple trackpad fitted, then click, gesture and pressure tests.~' | append: step_return
       assign cmp_heading = 'How our MacBook trackpad repair compares'
       assign cmp_lead = 'We confirm whether the trackpad, battery or input circuit is at fault, then replace only the part that failed.'
-      assign cmp_tags = 'Trackpad only^Apple service^Varies'
       assign cmp_rows = 'What gets replaced^Only the trackpad.^Your top case, keyboard and a healthy battery stay in place.^Depends on the fault.^Trackpads are serviced within Apple’s own repair process.^fair^Varies by shop.^Most replace the whole assembly or send complex faults away.^fair~Trackpad parts^Original Apple trackpad.^Tested for click feel and gestures before fitting.^Original Apple.^Fitted within Apple’s service process.^fair^Ask which parts are used.^Non-Apple trackpads can feel and click differently.^fair~Battery check^Included as standard.^Swelling checked before the trackpad is replaced.^Standard service checks.^Apple diagnostics run within its repair process.^fair^Varies by shop.^Ask whether the battery is checked.^fair~' | append: cmp_warranty
       assign covered = 'Trackpad clicks, tracking and gestures~' | append: covered_work
       assign excluded = excl_damage | append: '~Normal battery wear over time'
@@ -271,31 +215,21 @@
       assign closing_2 = 'Trackpad only^Swollen battery checked too'
 
     when 'flexgate', 'dustgate'
-      assign visual = 'diagram'
-      assign stamp3_fig = 'Flex / panel fix'
-      assign stamp3_label = 'Original lid & hinges kept'
-      assign stamp4_label = 'On the repair and workmanship'
-      assign diagram_k = 'Display, lid, hinges^Original Apple display kept'
-      assign caption = 'MACBOOK DISPLAY ASSEMBLY, EXPLODED · CABLE REPAIRED, DISPLAY KEPT · 12 MARGARET STREET, FITZROVIA'
       assign pillar_kept = 'Your Original Apple display kept^We do not replace the whole display unless there is other damage, so your original screen, lid and hinges stay in use.'
       assign covered = 'Display cable and display function~Our Fitzrovia workmanship'
       assign excluded = 'New impact, pressure or liquid damage~' | append: excl_board
-      assign cmp_tags = 'Cable repair^Whole display^Varies'
       assign time_includes = 'testing at every lid angle'
       assign closing_2 = 'Cable repair^Original display, lid and hinges kept'
       if kind == 'flexgate'
         assign ref = 'Flexgate repair'
         assign parent_url = '/collections/macbook-flexgate-repair-prices'
         assign parent_label = 'MacBook Flexgate repair'
-        assign diagram_r = 'Backlight flex cable^Replaced and reinforced under a microscope'
         assign lead = 'We fix Flexgate on your ' | append: m | append: ' by replacing and reinforcing the short backlight flex cable under a microscope. Your Original Apple display, lid and hinges stay in place, with a 2-year warranty.'
         assign why_heading = 'Why we repair the flex, not the whole display'
-        assign why_lead = 'Flexgate is a backlight cable fault, not a broken display. Fix the cable properly and your original screen works again.'
         assign pillars = 'Cable-level repair under a microscope^We replace and lengthen the backlight flex cable, reinforcing it against further wear. A proper repair, not a cable extender.~' | append: pillar_kept | append: '~Camera and nearby cables checked^The camera cable runs alongside the backlight cable. We check both, and nearby display cables, during every Flexgate repair.~' | append: pillar_price
         assign adv_title = 'Flickering, lines or wrong colours instead?'
         assign adv_body = 'If you see flickering, vertical lines or distorted colours rather than a dark screen or stage light glow, the fault may be Dustgate, which affects the image signal cables. Book our £49 diagnostic if you are not sure. It is credited in full towards your repair.'
         assign adv_links = 'MacBook Dustgate repair^/collections/macbook-dustgate-repair-prices~' | append: diag_btn
-        assign steps = step_collect | append: '~Display check^Backlight, camera and signal cables tested, so the fault is confirmed.~Flex cable replaced^Backlight flex replaced and reinforced under a microscope, then tested at every lid angle.~' | append: step_return
         assign cmp_heading = 'How our MacBook Flexgate repair compares'
         assign cmp_lead = 'Flexgate is a short backlight cable. We repair the cable and keep your Original Apple display.'
         assign cmp_rows = 'What gets replaced^Only the backlight flex.^Your Original Apple display, lid and hinges stay.^The whole display assembly.^Apple’s limited Flexgate programme has ended for most devices.^fair^Varies by shop.^Many replace the whole display or fit cable extenders.^fair~How it is fixed^Cable-level repair.^Lengthened and reinforced under a microscope.^Assembly swap.^A new display assembly is fitted.^fair^Ask how it is fixed.^Cable extenders are short-term at best.^no~Camera cable^Checked as standard.^Repaired in the same visit if damaged.^Replaced with the display.^Comes with the new assembly.^fair^Varies by shop.^Ask whether it is checked.^fair~' | append: cmp_warranty
@@ -306,15 +240,12 @@
         assign ref = 'Dustgate repair'
         assign parent_url = '/collections/macbook-dustgate-repair-prices'
         assign parent_label = 'MacBook Dustgate repair'
-        assign diagram_r = 'Display signal cable^Repaired or replaced at component level'
         assign lead = 'We fix Dustgate on your ' | append: m | append: ' by repairing or replacing the damaged display signal cable at component level and cleaning the hinge area. Your Original Apple display, lid and hinges stay in place, with a 2-year warranty.'
         assign why_heading = 'Why we repair the cable, not the whole display'
-        assign why_lead = 'Dustgate is dust damaging the display signal cables, not a broken panel. Repair the cable and your original screen is restored.'
         assign pillars = 'Cable-level repair^We isolate the faulty signal cable, repair or replace it at component level, and test it before reassembly.~' | append: pillar_kept | append: '~Hinge area cleaned^We inspect and clean the hinge area during the repair to reduce the chance of dust getting back in.~' | append: pillar_price
         assign adv_title = 'Screen goes dark at an angle, or glows at the bottom?'
         assign adv_body = 'A screen that turns off when opened past a certain angle, or shows a stage light glow along the bottom edge, points to Flexgate, a backlight cable fault on 2016 to 2018 MacBook Pro models. Book our £49 diagnostic if you are not sure. It is credited in full towards your repair.'
         assign adv_links = 'MacBook Flexgate repair^/collections/macbook-flexgate-repair-prices~' | append: diag_btn
-        assign steps = step_collect | append: '~Display check^Signal, backlight and camera cables tested, so the fault is confirmed.~Signal cable repaired^Repaired or replaced at component level, hinge area cleaned, then tested at every lid angle.~' | append: step_return
         assign cmp_heading = 'How our MacBook Dustgate repair compares'
         assign cmp_lead = 'Dustgate damages a display cable, not the panel. We repair the cable and keep your Original Apple display.'
         assign cmp_rows = 'What gets replaced^Only the damaged cable.^Your Original Apple display, lid and hinges stay.^The whole display assembly.^Dustgate has never been covered by an Apple programme.^fair^Varies by shop.^Many say you need a whole new display.^fair~How it is fixed^Component-level repair.^Cable isolated, repaired or replaced, then tested.^Assembly swap.^A new display assembly is fitted.^fair^Ask how it is fixed.^Few shops repair the cable itself.^fair~Hinge area^Cleaned as standard.^Reduces the chance of dust getting back in.^Replaced with the display.^Comes with the new assembly.^fair^Varies by shop.^Ask whether it is cleaned.^fair~' | append: cmp_warranty
@@ -327,23 +258,14 @@
       assign ref = 'Touch Bar repair'
       assign parent_url = '/collections/macbook-touch-bar-repair-prices'
       assign parent_label = 'MacBook Touch Bar repair'
-      assign visual_asset = 'macbook-keyboard-hero.webp'
-      assign visual_alt = 'MacBook Pro top case and keyboard being tested after repair beside a Fluke multimeter on the iCorrect Fitzrovia ESD bench'
-      assign caption = 'MACBOOK PRO TOP CASE TEST ON OUR BENCH · 12 MARGARET STREET, FITZROVIA'
-      assign stamp3_fig = 'Touch Bar only'
-      assign stamp3_label = 'No £600 top-case swap'
-      assign stamp4_label = 'On the Touch Bar and workmanship'
       assign lead = 'We replace only the faulty Touch Bar on your ' | append: m | append: ' with an Original Apple part, after checking its connection to the logic board. No top-case swap, so your keyboard, battery, trackpad and data stay untouched, with a 2-year warranty.'
       assign why_heading = 'Why we replace only the Touch Bar'
-      assign why_lead = 'Apple replaces the whole top case, including the keyboard, battery and trackpad, to fix a Touch Bar. We replace the part that failed.'
       assign pillars = 'Original Apple Touch Bar^Display strip and touch sensor replaced with Original Apple parts, tested before reassembly.~Your top case, keyboard and battery stay^We do not replace the full top case unless there is no other option, so your keyboard, battery and trackpad stay in place.~Board connection checked in-house^The Touch Bar connects straight to the logic board. We check for board damage before completing the repair, with board-level backup in the same workshop.~' | append: pillar_price
       assign adv_title = 'Touch Bar stopped after a spill?'
       assign adv_body = 'Liquid often gets in near the Touch ID button and can reach the Touch Bar connector and the logic board. If there has been any moisture, book our £49 specialist diagnostic first. It is credited in full towards your repair.'
       assign adv_links = diag_btn | append: '~' | append: liquid_btn
-      assign steps = step_collect | append: '~Bench check^Touch Bar, Touch ID and the board connection tested, so the fault is confirmed.~Touch Bar replaced^Original Apple Touch Bar fitted, then touch, brightness and layout tested.~' | append: step_return
       assign cmp_heading = 'How our MacBook Touch Bar repair compares'
       assign cmp_lead = 'Apple replaces the whole top case to fix a Touch Bar. We replace the Touch Bar alone and keep the rest of your MacBook original.'
-      assign cmp_tags = 'Touch Bar only^Whole top case^Varies'
       assign cmp_rows = 'What gets replaced^Only the Touch Bar.^Your keyboard, battery and trackpad stay in place.^The whole top case.^Including the keyboard, battery and trackpad.^fair^Varies by shop.^Most replace the whole assembly or send complex faults away.^fair~Touch Bar parts^Original Apple part.^Tested before reassembly.^Original Apple.^Fitted as part of a full top case assembly.^fair^Ask which parts are used.^Non-Apple parts can differ in brightness and touch.^fair~If the board is at fault^Repaired in-house.^Board-level repair in the same workshop.^Board replacement.^A replaced logic board does not keep your data.^no^Often sent away.^Ask whether they repair boards themselves.^fair~' | append: cmp_warranty
       assign covered = 'Touch Bar display, touch and backlight~' | append: covered_work
       assign excluded = excl_damage | append: '~' | append: excl_board
@@ -358,27 +280,15 @@
       assign parent_url = '/collections/macbook-diagnostic-prices'
       assign parent_label = 'MacBook diagnostic'
       assign cta_label = 'Book your diagnostic'
-      assign visual_asset = 'macbook-diagnostic-hero.webp'
-      assign visual_alt = 'iCorrect Fitzrovia microelectronics technician probing a MacBook logic board under a trinocular microscope beside a Fluke 115 True RMS multimeter'
-      assign caption = 'MACBOOK LOGIC BOARD · MICROSCOPE AND MULTIMETER CHECKS · 12 MARGARET STREET, FITZROVIA'
-      assign stamp2_fig = p | append: ' diagnostic'
-      assign stamp2_label = 'Credited towards your repair'
-      assign stamp3_fig = 'Data prioritised'
-      assign stamp3_label = 'Original SSD kept, no routine wipe'
-      assign stamp4_label = 'On completed repairs'
       assign price_note = 'credited in full towards your repair'
       assign lead = 'Not sure whether the fault on your ' | append: m | append: ' is the battery, charging circuit, display or logic board? Our technicians inspect it under a microscope for a flat ' | append: p | append: ', credited in full towards your repair, and send a written fixed quote before any work begins.'
       assign why_heading = 'Why we diagnose to the component'
-      assign why_lead = 'Assembly-level checks end in a quote for replacement parts. We pinpoint the failed component, so you only pay for the repair you need.'
       assign pillars = 'Component-level testing, not guesswork^Microscope, thermal camera and multimeter checks isolate battery, USB-C, charging, backlight and board faults.~Your original board and data kept^We repair your original logic board where we can rather than swapping it for a blank one, so your SSD and data stay with your MacBook.~Every tool in-house in Fitzrovia^Microscope diagnostics, Apple boardviews and calibrated assembly all happen under one roof. Never outsourced.~Written fixed quote, fee credited^You get a written report naming the fault and a fixed price. The ' | append: p | append: ' is credited in full if you go ahead.'
       assign adv_title = 'Spilled liquid, or completely dead?'
       assign adv_body = 'If you know liquid got into your MacBook, our liquid damage page explains how we clean and recover the board. If it shows no sign of power at all, see our logic board and no-power repair page. Both start with this same diagnostic.'
       assign adv_links = liquid_btn | append: '~' | append: board_btn
-      assign process_heading = 'Diagnosed in 2 working days. Repaired once you approve.'
-      assign steps = 'We collect^Free UK courier collection and insured return, or same-day London courier in selected zones.~On the bench^USB-C power reading, thermal camera check and microscope inspection of the board.~Written quote^The failed part named and a fixed price by email. You decide.~Repair and return^Repaired once you approve, tested, and returned insured.'
       assign cmp_heading = 'How our MacBook diagnostic compares'
       assign cmp_lead = 'Assembly-level checks end in a quote for replacement parts. We diagnose to the component, so you know exactly what failed.'
-      assign cmp_tags = 'Component level^Assembly level^Varies'
       assign cmp_rows = 'How the fault is found^Diagnosed to the component.^USB-C meter, thermal camera and microscope pinpoint the failed part.^Assembly-level testing.^Faults are matched to a replacement assembly, not a component.^fair^Ask what tools they use.^Most replace the whole assembly or send complex faults away.^fair~What you pay^' | append: p | append: ', credited to the repair.^Free UK courier collection and insured return included.^Free in-store check.^Followed by a quote to replace the whole assembly.^fair^Varies by shop.^Check whether the fee is credited if you go ahead.^fair~Your data^Original SSD kept.^Data prioritised, no routine wipe.^New board, empty storage.^A replaced logic board does not keep your data.^no^Depends on the method.^A board swap loses data, a component repair keeps it.^fair~Warranty on the repair^2-year warranty.^On repaired circuits, replaced parts and workmanship.^90 days.^Apple out-of-warranty repair cover.^fair^Varies by shop.^Ask for written cover before you book.^fair'
       assign covered = 'Repaired circuits and replaced components~Our Fitzrovia workmanship'
       assign excluded = excl_damage | append: '~Unrelated faults on a different circuit later'
@@ -389,12 +299,112 @@
       assign closing_2 = 'Data prioritised^Original SSD kept, no routine wipe'
   endcase
 
+  # Split PDP stage: kicker, spec sheet rows, proof badge and the 4-step bench sequence.
+  # Each step is image^alt^title^caption^detail, steps joined by ~. Photos are real bench
+  # frames from our Fitzrovia workshop; captions describe only what each photo shows.
+  assign im_s1 = 'macbook-v3-screen-1.webp^Cracked MacBook Pro display showing colour distortion lines on the iCorrect Fitzrovia ESD bench'
+  assign im_s2 = 'macbook-v3-screen-2.webp^Gloved iCorrect technician unscrewing a MacBook Pro chassis beside the cooling fan on the Fitzrovia ESD bench'
+  assign im_s3 = 'macbook-v3-screen-3.webp^iCorrect technician working on a MacBook display under a green dust-inspection light on the Fitzrovia clean bench'
+  assign im_s4 = 'macbook-v3-screen-4.webp^Repaired MacBook Pro powered on at the iCorrect workshop with a clear macOS display'
+  assign im_bat = 'macbook-battery-hero.webp^Open MacBook Pro 16-inch A2485 on the iCorrect Fitzrovia ESD bench showing the Apple A2527 six-cell lithium-ion battery pack, twin cooling fans and logic board'
+  assign im_kb = 'macbook-keyboard-hero.webp^MacBook Pro 16-inch A2485 keyboard and trackpad being tested beside a Fluke multimeter on the iCorrect Fitzrovia ESD bench'
+  assign im_diag = 'macbook-diagnostic-hero.webp^iCorrect Fitzrovia microelectronics technician probing a MacBook logic board under a trinocular microscope beside a Fluke 115 True RMS multimeter'
+  assign im_usbc = 'macbook-v2-board-1.webp^USB-C power meter reading taken on a MacBook Air on the iCorrect Fitzrovia bench beside a Fluke multimeter'
+  assign im_bv = 'macbook-v2-board-boardview.webp^Apple boardview open on the workshop monitor, used to isolate a failed MacBook logic board circuit'
+  assign im_probe = 'macbook-v2-board-3.webp^Gloved iCorrect technician probing components on a MacBook logic board at component level'
+  assign im_boot = 'macbook-v2-board-4.webp^Repaired MacBook booted to the macOS lock screen beside an iCorrect card after a full boot and load test'
+
+  assign g_open = im_s2 | append: '^Careful disassembly^Chassis opened on our ESD bench, with the battery disconnected first.^Gloved and grounded, the technician opens your MacBook and disconnects the battery before any other part is touched, so nothing is stressed or shorted.'
+  assign g_top = im_bat | append: '^Inside your original top case^The battery, housing and logic board stay in place.^'
+  assign g_done = im_s4 | append: '^Tested before return^'
+  assign g_boot = im_boot | append: '^Boot and load test^'
+  assign g_back = ' Your MacBook then goes back tracked and insured, with a 2-year warranty.'
+
+  assign kicker = 'Fixed-price MacBook repair'
+  assign fit_label = 'What we fit'
+  assign badge_2 = 'Original Apple parts'
+  assign start_step = 1
+  assign cover_val = 'Free tracked UK mail-in, or London courier in selected zones. 2-year warranty.'
+
+  case kind
+    when 'screen'
+      assign kicker = 'Panel-only screen repair'
+      assign fit_val = 'Original Apple display panel, calibrated in-house'
+      assign keep_val = 'Your aluminium lid, hinges, webcam, True Tone and data'
+      assign start_step = 3
+      assign gsteps = im_s1 | append: '^Intake check^Cracked MacBook Pro display with colour distortion lines, logged on our ESD bench.^Your MacBook is logged and photographed when it arrives. Before a part is ordered we check the backlight, display cables and board power, so we know the panel is at fault and not the logic board.~' | append: im_s2 | append: '^Careful disassembly^Chassis opened and the display assembly released, with the lid and webcam flex protected.^Gloved and grounded, the technician disconnects the battery first, then releases the display assembly without stressing the hinges, webcam flex or antenna cables.~' | append: im_s3 | append: '^Dust-free panel fitment^Original Apple display panel fitted in your original lid under our green dust-inspection light.^The damaged panel comes out and an Original Apple panel matched to your model goes into your original aluminium lid. The green inspection light shows any dust before the panel is sealed.~' | append: im_s4 | append: '^Calibrated and tested^Display powered on, brightness and uniformity checked, True Tone calibrated.^Brightness, colour uniformity, True Tone, the ambient light sensor and the webcam are checked at every lid angle.' | append: g_back
+
+    when 'flexgate'
+      assign ti_id = ti_screen
+      assign kicker = 'Backlight flex cable repair'
+      assign fit_val = 'New backlight flex cable, lengthened and reinforced'
+      assign keep_val = 'Your Original Apple display, lid, hinges and data'
+      assign badge_2 = 'Original display kept'
+      assign start_step = 3
+      assign gsteps = im_s1 | append: '^Intake check^Display fault logged and photographed on our ESD bench before any work.^We confirm the symptoms, a screen that goes dark past a certain angle or a stage light glow along the bottom edge, and test the backlight, camera and signal cables before anything is opened.~' | append: g_open | append: '~' | append: im_s3 | append: '^Flex cable repair^Backlight flex replaced and reinforced on our green-light clean bench.^The short backlight flex cable is replaced with a longer one and reinforced under a microscope, so it no longer strains each time the lid opens. Your Original Apple display stays in place.~' | append: im_s4 | append: '^Tested at every angle^Display powered on and tested through the full hinge range.^Brightness, backlight and the camera are tested with the lid at every angle before the repair is signed off.' | append: g_back
+
+    when 'dustgate'
+      assign ti_id = ti_screen
+      assign kicker = 'Display signal cable repair'
+      assign fit_val = 'Repaired or replaced display signal cable, hinge area cleaned'
+      assign keep_val = 'Your Original Apple display, lid, hinges and data'
+      assign badge_2 = 'Original display kept'
+      assign start_step = 3
+      assign gsteps = im_s1 | append: '^Intake check^Flickering, lines or colour faults logged on our ESD bench before any work.^We confirm the symptoms and test the signal, backlight and camera cables, so we know a cable is at fault and not the panel or the logic board.~' | append: g_open | append: '~' | append: im_s3 | append: '^Signal cable repair^Damaged signal cable repaired and the hinge area cleaned on our green-light clean bench.^The faulty display signal cable is isolated, then repaired or replaced at component level. The hinge area is cleaned under the green inspection light to reduce the chance of dust getting back in.~' | append: im_s4 | append: '^Tested at every angle^Image checked for lines, flicker and colour through the full hinge range.^The display is tested for flicker, lines and colour at every lid angle before the repair is signed off.' | append: g_back
+
+    when 'battery'
+      assign kicker = 'Battery-only replacement'
+      assign fit_val = 'Original Apple cells on Apple Silicon, original-specification cells on Intel'
+      assign keep_val = 'Your top case, keyboard, trackpad and data'
+      assign badge_2 = 'Battery only, top case kept'
+      assign gsteps = im_bat | append: '^Battery and charging check^Open MacBook Pro with its 6-cell battery pack on our bench, checked for swelling.^We read the cycle count and capacity, check the pack for swelling and confirm the charging circuit works before anything is removed.~' | append: im_usbc | append: '^Power path reading^A USB-C meter confirms the MacBook draws charge normally.^If your MacBook will not charge at all, the fault may be on the logic board. We stop and send a written quote rather than fit a battery you do not need.~' | append: im_s2 | append: '^Safe removal and fitting^Battery disconnected first, the worn cells safely discharged and removed.^Worn cells are safely discharged and released with the correct tools, never forced out. New cells go in with original-specification adhesive, and your top case, keyboard and trackpad stay in place.~' | append: g_done | append: 'Full charge and rundown test, then macOS battery health confirmed.^Every new battery is charged and run down before return, and macOS battery health is checked.' | append: g_back
+
+    when 'keyboard'
+      assign kicker = 'Keyboard-only replacement'
+      assign fit_val = 'Original Apple keyboard in your UK, US or EU layout'
+      assign keep_val = 'Your top case, battery, trackpad and data'
+      assign gsteps = im_kb | append: '^Bench test^Every key, the backlight and the trackpad tested before any work.^We test every key, the backlight and the trackpad first, so the fault is confirmed. If keys failed after a spill, we check the board before quoting a keyboard.~' | append: g_open | append: '~' | append: g_top | append: 'An Original Apple keyboard in your layout is fitted into your original top case. No £500 to £800 top-case swap, and a healthy battery is never replaced to fix keys.~' | append: g_done | append: 'Every key, key travel and the backlight tested again after the repair.^Every key, the backlight and the trackpad are tested again before the repair is signed off.' | append: g_back
+
+    when 'trackpad'
+      assign kicker = 'Trackpad-only repair'
+      assign fit_val = 'Original Apple trackpad, after a battery swelling check'
+      assign keep_val = 'Your top case, keyboard, a healthy battery and data'
+      assign gsteps = im_kb | append: '^Input system check^Trackpad, keyboard and battery tested together on our bench.^Click feel, tracking and gestures are tested along with the keyboard, so the fault is confirmed before any part is ordered.~' | append: g_open | append: '~' | append: im_bat | append: '^Battery checked for swelling^The battery under the trackpad inspected before anything is replaced.^A swelling battery pushes up on the trackpad and stops it clicking. We inspect it first, then fit an Original Apple trackpad. If the battery needs replacing too, we confirm the price before any work.~' | append: g_done | append: 'Click, pressure and gestures tested after the repair.^Clicks, pressure, tracking and gestures are tested across the whole trackpad before the repair is signed off.' | append: g_back
+
+    when 'touch_bar'
+      assign kicker = 'Touch Bar-only repair'
+      assign fit_val = 'Original Apple Touch Bar, after a board connection check'
+      assign keep_val = 'Your keyboard, battery, trackpad and data'
+      assign gsteps = im_kb | append: '^Bench check^Top case, keyboard and inputs tested on our bench before any work.^We test the Touch Bar, Touch ID and the keyboard, then check the Touch Bar connection to the logic board, so the fault is confirmed first.~' | append: g_open | append: '~' | append: g_top | append: 'The Touch Bar connects straight to the logic board. We check the connector and the board for damage, then fit an Original Apple Touch Bar. No full top-case swap.~' | append: g_done | append: 'Touch, brightness and layout tested after the repair.^Touch response, brightness and the app layouts are tested before the repair is signed off.' | append: g_back
+
+    when 'charging_port'
+      assign kicker = 'Power-path tested port repair'
+      assign fit_val = 'Original Apple port, fitted only after the power path is tested'
+      assign keep_val = 'Your logic board, top case and data'
+      assign gsteps = im_usbc | append: '^Power path tested^A USB-C meter shows whether power reaches the board.^A high-accuracy USB-C meter confirms whether power enters and leaves the port before any part is changed, so you only pay for the fix it needs.~' | append: im_diag | append: '^Rail check under the microscope^Power circuit checked under the microscope with a Fluke 115 multimeter.^If the port reads normally, the power circuit on the logic board is checked under the microscope. If the board is at fault, we stop and send a written quote.~' | append: im_probe | append: '^Port and circuit work^Original Apple port fitted on our bench, with board-level backup in-house.^A worn or damaged port is replaced with an Original Apple part using the correct technique for your model, with no forced removal or excess heat.~' | append: g_boot | append: 'Every port charge-tested and the MacBook booted before return.^Charging is tested on every port and the MacBook is booted and run before the repair is signed off.' | append: g_back
+
+    else
+      assign kicker = 'Component-level diagnostic'
+      assign fit_label = 'What we check'
+      assign fit_val = 'USB-C power, thermal camera and microscope board inspection'
+      assign keep_val = 'Your original logic board, SSD and data. No routine wipe.'
+      assign badge_2 = 'Data prioritised'
+      assign cover_val = 'Free UK courier collection and insured return. Written fixed quote before any work.'
+      assign gsteps = im_diag | append: '^Microscope and rail check^Logic board under the microscope, power rails read with a Fluke 115 multimeter.^We take USB-C power readings, run a thermal camera check and inspect the logic board under the microscope. Power rail readings show which circuit has failed.~' | append: im_bv | append: '^Fault isolated on the boardview^Apple boardview used to pinpoint the failed circuit and component.^Readings are checked against the Apple boardview for your exact board, so we name the failed component, not just the assembly. You get a written report and a fixed quote.~' | append: im_probe | append: '^Component-level repair^Failed component replaced on your original board, once you approve.^Nothing is repaired until you approve the quote. We then replace the failed component on your original logic board, so your SSD and data stay with your MacBook. The ' | append: p | append: ' is credited in full.~' | append: g_boot | append: 'Full boot and load test before your MacBook goes back.^Your MacBook boots, charges and runs under load before the repair is signed off.' | append: g_back
+  endcase
+
+  assign g_steps = gsteps | split: '~'
+  assign g_index0 = start_step | minus: 1
+  assign g_start = g_steps[g_index0] | split: '^'
+  assign visual_asset = g_start[0]
+  assign visual_alt = g_start[1]
+
   if kind == 'diagnostic'
-    assign closing_1 = stamp2_fig | append: '^Credited towards your repair'
+    assign closing_1 = p | append: ' diagnostic^Credited towards your repair'
   else
     assign closing_1 = p | append: '^Fixed upfront, free UK mail-in'
   endif
-  assign closing_3 = '2-year warranty^' | append: stamp4_label
+  assign closing_3 = '2-year warranty^On parts and workmanship'
   assign closing_facts = closing_1 | append: '~' | append: closing_2 | append: '~' | append: closing_3
   assign closing_heading = 'Book your MacBook ' | append: ref | append: ' with our Fitzrovia team'
 
@@ -413,10 +423,8 @@
     assign faq_data_a = 'No. A ' | append: ref | append: ' does not touch your storage and we never wipe your MacBook as routine. We still recommend a Time Machine or iCloud backup before any repair.'
     assign faq_time_q = 'How long does a MacBook ' | append: ref | append: ' take?'
     assign faq_time_a = 'Most are completed within 2 working days of your MacBook reaching our Fitzrovia workshop, including ' | append: time_includes | append: '. Express turnarounds are available. Our workshop is open Mon to Fri 9am to 6pm. Sat & Sun Closed.'
-    assign faq_ship_q = 'Can you collect my MacBook in London, or do I post it?'
-    assign faq_ship_a = 'Both. Anywhere in the UK we send a free tracked mail-in pack and return your MacBook insured. In London we offer same-day courier collection in selected zones, or you can pre-book a drop-off at our workshop in Fitzrovia.'
-    assign faq_all_q = faq_price_q | append: '~' | append: faq_q | append: '~' | append: faq_data_q | append: '~' | append: faq_time_q | append: '~' | append: faq_ship_q
-    assign faq_all_a = faq_price_a | append: '~' | append: faq_a | append: '~' | append: faq_data_a | append: '~' | append: faq_time_a | append: '~' | append: faq_ship_a
+    assign faq_all_q = faq_price_q | append: '~' | append: faq_q | append: '~' | append: faq_data_q | append: '~' | append: faq_time_q
+    assign faq_all_a = faq_price_a | append: '~' | append: faq_a | append: '~' | append: faq_data_a | append: '~' | append: faq_time_a
   endif
   assign faq_qs = faq_all_q | split: '~'
   assign faq_as = faq_all_a | split: '~'
@@ -441,81 +449,25 @@
 
   {%- if render_part == 'all' or render_part == 'top' -%}
 
-  <!-- BAND 1: PRODUCT HERO (#ffffff) -->
-  <section class="icpdp-hero-band" data-icpdp-surface="#ffffff">
+  <!-- BAND 1: SPLIT PDP STAGE (#ffffff). Left: bench gallery + 4 step thumbnails. Right: spec and booking panel. -->
+  <section class="icpdp-pdp-band" data-icpdp-surface="#ffffff">
     <div class="icpdp-container">
       <nav class="icpdp-breadcrumb" aria-label="Breadcrumb">
-        <a href="/">Home</a>
-        <span aria-hidden="true">/</span>
-        <a href="/pages/macbook-repairs">MacBook repairs</a>
-        <span aria-hidden="true">/</span>
-        <a href="{{ parent_url }}">{{ parent_label | escape }}</a>
-        <span aria-hidden="true">/</span>
-        <span class="icpdp-breadcrumb-current" aria-current="page">{{ crumb_current | escape }}</span>
+        <ol>
+          <li><a href="/">Home</a></li>
+          <li><a href="/pages/macbook-repairs">MacBook repairs</a></li>
+          <li><a href="{{ parent_url }}">{{ parent_label | escape }}</a></li>
+          <li class="icpdp-breadcrumb-current" aria-current="page">{{ m | escape }}</li>
+        </ol>
       </nav>
 
-      <div class="icpdp-hero-grid">
-        <div class="icpdp-hero-copy">
-          <h1 class="icpdp-hero-title">{{ product.title | escape }}</h1>
-
-          <div class="icpdp-price-row">
-            <span class="icpdp-price">{{ p }}</span>
-            {%- if kind == 'diagnostic' -%}
-              <span class="icpdp-price-meta">
-                <span class="icpdp-price-tag"><span aria-hidden="true">· </span>{{ price_note | escape }}</span>
-              </span>
-            {%- else -%}
-              <span class="icpdp-price-meta">
-                <span class="icpdp-price-tag">Fixed price incl. VAT</span>
-                <span class="icpdp-price-note">{{ price_note | escape }}</span>
-              </span>
-            {%- endif -%}
-          </div>
-
-          <p class="icpdp-hero-lead">{%- liquid
-  assign nw_text = lead | escape
-  for i in (0..nw_last)
-    assign nw_text = nw_text | replace: nw_from[i], nw_to[i]
-  endfor
--%}{{ nw_text }}</p>
-
-          <div class="icpdp-hero-actions" id="icpdp-hero-actions">
-            <a class="icpdp-btn-dark" href="#quote-section">{{ cta_label | escape }}</a>
-            <a class="icpdp-btn-ghost" href="#why-this-repair">What is included</a>
-          </div>
-        </div>
-
-        <figure class="icpdp-hero-figure">
-          {%- if visual == 'diagram' -%}
-            {%- assign d_r = diagram_r | split: '^' -%}
-            {%- assign d_k = diagram_k | split: '^' -%}
-            <div class="icpdp-hero-visual icpdp-diagram">
-              <div class="icpdp-diagram-art">
-                <img
-                  src="{{ 'ico-11-display-assembly-clean.svg' | asset_url }}"
-                  alt="Exploded isometric view of a MacBook display lid showing the display panel layers above the backlight, display flex cable, aluminium lid shell and hinges"
-                  width="392"
-                  height="732"
-                  fetchpriority="high"
-                  decoding="async"
-                >
-              </div>
-              <ul class="icpdp-diagram-keys" aria-label="Parts replaced and parts kept original">
-                <li class="icpdp-diagram-key is-replace">
-                  <span class="icpdp-diagram-kicker">We replace</span>
-                  <strong class="icpdp-diagram-key-title">{{ d_r[0] | escape }}</strong>
-                  <span class="icpdp-diagram-key-sub">{{ d_r[1] | escape }}</span>
-                </li>
-                <li class="icpdp-diagram-key">
-                  <span class="icpdp-diagram-kicker">Stays yours</span>
-                  <strong class="icpdp-diagram-key-title">{{ d_k[0] | escape }}</strong>
-                  <span class="icpdp-diagram-key-sub">{{ d_k[1] | escape }}</span>
-                </li>
-              </ul>
-            </div>
-          {%- else -%}
-            <div class="icpdp-hero-visual icpdp-hero-photo">
+      <div class="icpdp-pdp-grid">
+        <div class="icpdp-gallery" data-icpdp-gallery data-icpdp-start="{{ start_step }}">
+          <div class="icpdp-stage">
+            <div class="icpdp-stage-media" data-icpdp-open>
               <img
+                class="icpdp-stage-img"
+                data-icpdp-stage-img
                 src="{{ visual_asset | asset_url }}"
                 alt="{{ visual_alt | escape }}"
                 width="1200"
@@ -524,46 +476,190 @@
                 decoding="async"
               >
             </div>
-          {%- endif -%}
-          <figcaption class="icpdp-hero-caption">{{ caption | escape }}</figcaption>
-        </figure>
+            <ul class="icpdp-stage-badges" aria-label="Workshop proof">
+              <li>Microelectronics specialists</li>
+              <li>{{ badge_2 | escape }}</li>
+            </ul>
+            <span class="icpdp-stage-chip" aria-hidden="true"><span data-icpdp-stage-num>0{{ start_step }}</span> / 04</span>
+            <button type="button" class="icpdp-stage-inspect" data-icpdp-open aria-haspopup="dialog" aria-controls="icpdp-modal-{{ section.id }}">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+              <span>Inspect 4-step repair breakdown</span>
+            </button>
+          </div>
 
-        <ul class="icpdp-stamp-strip" aria-label="Key repair facts">
-          <li class="icpdp-stamp-cell">
-            <a class="icpdp-stamp-link" href="#google-reviews">
-              <span class="icpdp-stamp-figure-row">
-                <svg class="icpdp-stamp-g-mark" viewBox="0 0 24 24" aria-hidden="true">
-                  <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"/>
-                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.29v3.1A12 12 0 0 0 12 24z"/>
-                  <path fill="#FBBC05" d="M5.29 14.29a7.2 7.2 0 0 1 0-4.58v-3.1H1.29a12 12 0 0 0 0 10.78l4-3.1z"/>
-                  <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.61l4 3.1C6.23 6.87 8.88 4.76 12 4.76z"/>
-                </svg>
-                <span class="icpdp-stamp-figure">4.8</span>
+          <ol class="icpdp-thumbs" aria-label="Our 4-step {{ ref | escape }} on the bench">
+            {%- for step in g_steps -%}
+              {%- assign gs = step | split: '^' -%}
+              {%- assign is_on = false -%}
+              {%- if forloop.index == start_step -%}{%- assign is_on = true -%}{%- endif -%}
+              <li>
+                <button
+                  type="button"
+                  class="icpdp-thumb{% if is_on %} is-active{% endif %}"
+                  data-icpdp-thumb
+                  data-step="{{ forloop.index }}"
+                  data-src="{{ gs[0] | asset_url }}"
+                  data-alt="{{ gs[1] | escape }}"
+                  data-title="{{ gs[2] | escape }}"
+                  data-caption="{{ gs[3] | escape }}"
+                  data-detail="{{ gs[4] | escape }}"
+                  aria-label="Show step 0{{ forloop.index }}: {{ gs[2] | escape }}"
+                  aria-pressed="{{ is_on }}"
+                >
+                  <span class="icpdp-thumb-media">
+                    <img src="{{ gs[0] | asset_url }}" alt="" width="1200" height="750" loading="lazy" decoding="async">
+                  </span>
+                  <span class="icpdp-thumb-text">
+                    <span class="icpdp-thumb-num">0{{ forloop.index }}</span>
+                    <span class="icpdp-thumb-title">{{ gs[2] | escape }}</span>
+                  </span>
+                </button>
+              </li>
+            {%- endfor -%}
+          </ol>
+          <p class="icpdp-stage-caption" aria-live="polite">
+            <span class="icpdp-stage-caption-num" data-icpdp-cap-num>Step 0{{ start_step }}</span>
+            <strong data-icpdp-cap-title>{{ g_start[2] | escape }}.</strong>
+            <span data-icpdp-cap-text>{{ g_start[3] | escape }}</span>
+          </p>
+        </div>
+
+        <aside class="icpdp-panel" id="icpdp-pdp-panel" aria-label="Repair summary and booking">
+          <p class="icpdp-panel-kicker">{{ kicker | escape }}</p>
+          {%- liquid
+            # Hyphenated tokens ("13-inch", "(2016-2018)") never split across lines. Text is unchanged.
+            assign h1_html = ''
+            assign h1_words = product.title | escape | split: ' '
+            for w in h1_words
+              if w contains '-'
+                assign h1_html = h1_html | append: '<span class="icpdp-nowrap">' | append: w | append: '</span> '
+              else
+                assign h1_html = h1_html | append: w | append: ' '
+              endif
+            endfor
+            assign h1_html = h1_html | strip
+          -%}
+          <h1 class="icpdp-panel-title">{{ h1_html }}</h1>
+
+          <div class="icpdp-price-bar">
+            <span class="icpdp-price">{{ p }}</span>
+            {%- if kind == 'diagnostic' -%}
+              <span class="icpdp-price-meta">
+                <span class="icpdp-price-tag">Credited in full towards your repair</span>
+                <span class="icpdp-price-note">Incl. VAT. Written fixed quote before any work.</span>
               </span>
-              <span class="icpdp-stamp-label">from 750+ Google reviews</span>
-            </a>
-          </li>
-          <li class="icpdp-stamp-cell">
-            <a class="icpdp-stamp-link" href="#quote-section">
-              <span class="icpdp-stamp-figure">{{ stamp2_fig | escape }}</span>
-              <span class="icpdp-stamp-label">{{ stamp2_label | escape }}</span>
-            </a>
-          </li>
-          <li class="icpdp-stamp-cell">
-            <a class="icpdp-stamp-link" href="#why-this-repair">
-              <span class="icpdp-stamp-figure">{{ stamp3_fig | escape }}</span>
-              <span class="icpdp-stamp-label">{{ stamp3_label | escape }}</span>
-            </a>
-          </li>
-          <li class="icpdp-stamp-cell">
-            <a class="icpdp-stamp-link" href="#warranty">
-              <span class="icpdp-stamp-figure">2-year warranty</span>
-              <span class="icpdp-stamp-label">{{ stamp4_label | escape }}</span>
-            </a>
-          </li>
-        </ul>
+            {%- else -%}
+              <span class="icpdp-price-meta">
+                <span class="icpdp-price-tag">Incl. VAT · <span class="icpdp-nowrap">2-year</span> warranty</span>
+                <span class="icpdp-price-note">Klarna &amp; PayPal <span class="icpdp-nowrap">Pay in 3</span></span>
+              </span>
+            {%- endif -%}
+          </div>
+
+          <dl class="icpdp-spec-list">
+            <div class="icpdp-spec-row">
+              <dt>{{ fit_label | escape }}</dt>
+              <dd>{{ fit_val | escape }}</dd>
+            </div>
+            <div class="icpdp-spec-row">
+              <dt>What stays yours</dt>
+              <dd>{{ keep_val | escape }}</dd>
+            </div>
+            <div class="icpdp-spec-row">
+              <dt>Collection &amp; cover</dt>
+              <dd>{{ cover_val | escape }}</dd>
+            </div>
+          </dl>
+
+          <div class="icpdp-panel-actions" id="icpdp-hero-actions">
+            <a class="icpdp-btn-dark icpdp-btn-block" href="#quote-section">{{ cta_label | escape }}</a>
+            <button type="button" class="icpdp-btn-ghost icpdp-btn-block" data-icpdp-open aria-haspopup="dialog" aria-controls="icpdp-modal-{{ section.id }}">See 4-step repair breakdown</button>
+          </div>
+
+          <a class="icpdp-trust-strip" href="#google-reviews">
+            <svg class="icpdp-g-mark" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.29v3.1A12 12 0 0 0 12 24z"/>
+              <path fill="#FBBC05" d="M5.29 14.29a7.2 7.2 0 0 1 0-4.58v-3.1H1.29a12 12 0 0 0 0 10.78l4-3.1z"/>
+              <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.61l4 3.1C6.23 6.87 8.88 4.76 12 4.76z"/>
+            </svg>
+            <span class="icpdp-trust-text">
+              <strong>4.8 from 750+ Google reviews</strong>
+              <span>Fitzrovia workshop · 12 Margaret Street</span>
+            </span>
+          </a>
+        </aside>
       </div>
     </div>
+
+    <dialog class="icpdp-modal" id="icpdp-modal-{{ section.id }}" aria-labelledby="icpdp-modal-title-{{ section.id }}" data-icpdp-modal>
+      <div class="icpdp-modal-shell">
+        <div class="icpdp-modal-head">
+          <div class="icpdp-modal-head-text">
+            <p class="icpdp-modal-kicker">4-step repair breakdown<span class="icpdp-modal-kicker-place"> · Fitzrovia bench</span></p>
+            {%- liquid
+              assign m_html = ''
+              assign m_words = m | escape | split: ' '
+              for w in m_words
+                if w contains '-'
+                  assign m_html = m_html | append: '<span class="icpdp-nowrap">' | append: w | append: '</span> '
+                else
+                  assign m_html = m_html | append: w | append: ' '
+                endif
+              endfor
+            -%}
+            <h2 class="icpdp-modal-title" id="icpdp-modal-title-{{ section.id }}">How we do your {{ m_html }}{{ ref | escape }}</h2>
+          </div>
+          <button type="button" class="icpdp-modal-close" data-icpdp-close aria-label="Close the repair breakdown">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div class="icpdp-modal-body">
+          <figure class="icpdp-modal-figure">
+            <img
+              class="icpdp-modal-img"
+              data-icpdp-modal-img
+              src="{{ visual_asset | asset_url }}"
+              alt="{{ visual_alt | escape }}"
+              width="1200"
+              height="750"
+              loading="lazy"
+              decoding="async"
+            >
+            <span class="icpdp-modal-count" aria-hidden="true"><span data-icpdp-modal-num>0{{ start_step }}</span> / 04</span>
+          </figure>
+          <div class="icpdp-modal-copy">
+            <ol class="icpdp-modal-steps" aria-label="Repair steps">
+              {%- for step in g_steps -%}
+                {%- assign gs = step | split: '^' -%}
+                <li>
+                  <button type="button" class="icpdp-modal-step{% if forloop.index == start_step %} is-active{% endif %}" data-icpdp-goto="{{ forloop.index }}" aria-label="Step 0{{ forloop.index }}: {{ gs[2] | escape }}"{% if forloop.index == start_step %} aria-current="step"{% endif %}>
+                    <span class="icpdp-modal-step-num">0{{ forloop.index }}</span>
+                    <span class="icpdp-modal-step-name">{{ gs[2] | escape }}</span>
+                  </button>
+                </li>
+              {%- endfor -%}
+            </ol>
+            <div class="icpdp-modal-detail" aria-live="polite">
+              <p class="icpdp-modal-step-label" data-icpdp-modal-label>Step 0{{ start_step }} of 04</p>
+              <h3 class="icpdp-modal-step-title" data-icpdp-modal-title>{{ g_start[2] | escape }}</h3>
+              <p class="icpdp-modal-step-cap" data-icpdp-modal-cap>{{ g_start[3] | escape }}</p>
+              <p class="icpdp-modal-step-body" data-icpdp-modal-body>{{ g_start[4] | escape }}</p>
+            </div>
+            <div class="icpdp-modal-nav">
+              <button type="button" class="icpdp-modal-arrow" data-icpdp-prev aria-label="Previous step">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+              </button>
+              <button type="button" class="icpdp-modal-arrow" data-icpdp-next aria-label="Next step">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+              </button>
+              <a class="icpdp-btn-dark icpdp-modal-cta" href="#quote-section" data-icpdp-close>{{ cta_label | escape }} · {{ p }}</a>
+            </div>
+            <p class="icpdp-modal-hint" aria-hidden="true">Use ← → to move between steps, Esc to close.</p>
+          </div>
+        </div>
+      </div>
+    </dialog>
   </section>
 
   {%- comment -%} Product + BreadcrumbList JSON-LD. The only Product JSON-LD on this template (main-product is removed). No review rating markup. {%- endcomment -%}
@@ -577,8 +673,6 @@
     assign ld_price = ld_whole | append: '.' | append: ld_frac
     if product.featured_image
       assign ld_image = product.featured_image | image_url: width: 1200
-    elsif visual == 'diagram'
-      assign ld_image = 'ico-11-display-assembly-clean.svg' | asset_url
     else
       assign ld_image = visual_asset | asset_url
     endif
@@ -627,9 +721,119 @@
       { "@type": "ListItem", "position": 1, "name": "Home", "item": {{ ld_base | append: '/' | json }} },
       { "@type": "ListItem", "position": 2, "name": "MacBook repairs", "item": {{ ld_base | append: '/pages/macbook-repairs' | json }} },
       { "@type": "ListItem", "position": 3, "name": {{ parent_label | json }}, "item": {{ ld_base | append: parent_url | json }} },
-      { "@type": "ListItem", "position": 4, "name": {{ crumb_current | json }}, "item": {{ ld_url | json }} }
+      { "@type": "ListItem", "position": 4, "name": {{ m | json }}, "item": {{ ld_url | json }} }
     ]
   }
+  </script>
+
+  <script>
+    (function () {
+      /* Bench gallery + 4-step repair breakdown modal. One instance per section render. */
+      var root = document.getElementById("icpdp-page-{{ section.id }}");
+      if (!root || root.__icpdpGallery) return;
+      root.__icpdpGallery = true;
+      var thumbs = Array.prototype.slice.call(root.querySelectorAll("[data-icpdp-thumb]"));
+      var modal = root.querySelector("[data-icpdp-modal]");
+      if (!thumbs.length) return;
+      var q = function (sel, scope) { return (scope || root).querySelector(sel); };
+      var stageImg = q("[data-icpdp-stage-img]");
+      var stageNum = q("[data-icpdp-stage-num]");
+      var capNum = q("[data-icpdp-cap-num]");
+      var capTitle = q("[data-icpdp-cap-title]");
+      var capText = q("[data-icpdp-cap-text]");
+      var gallery = q("[data-icpdp-gallery]");
+      var current = parseInt(gallery.getAttribute("data-icpdp-start"), 10) || 1;
+      var total = thumbs.length;
+      var lastTrigger = null;
+      var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+      var data = function (n) { return thumbs[n - 1].dataset; };
+
+      function showStage(n) {
+        current = n;
+        var d = data(n);
+        stageImg.src = d.src;
+        stageImg.alt = d.alt;
+        stageNum.textContent = pad(n);
+        capNum.textContent = "Step " + pad(n);
+        capTitle.textContent = d.title + ".";
+        capText.textContent = d.caption;
+        thumbs.forEach(function (t, i) {
+          var on = i + 1 === n;
+          t.classList.toggle("is-active", on);
+          t.setAttribute("aria-pressed", String(on));
+        });
+      }
+
+      function showModalStep(n) {
+        if (!modal) return;
+        if (n < 1) n = total;
+        if (n > total) n = 1;
+        showStage(n);
+        var d = data(n);
+        var img = q("[data-icpdp-modal-img]", modal);
+        img.src = d.src;
+        img.alt = d.alt;
+        q("[data-icpdp-modal-num]", modal).textContent = pad(n);
+        q("[data-icpdp-modal-label]", modal).textContent = "Step " + pad(n) + " of " + pad(total);
+        q("[data-icpdp-modal-title]", modal).textContent = d.title;
+        q("[data-icpdp-modal-cap]", modal).textContent = d.caption;
+        q("[data-icpdp-modal-body]", modal).textContent = d.detail;
+        modal.querySelectorAll("[data-icpdp-goto]").forEach(function (b) {
+          var on = parseInt(b.getAttribute("data-icpdp-goto"), 10) === n;
+          b.classList.toggle("is-active", on);
+          if (on) b.setAttribute("aria-current", "step");
+          else b.removeAttribute("aria-current");
+        });
+      }
+
+      function openModal(trigger) {
+        if (!modal) return;
+        lastTrigger = trigger || document.activeElement;
+        showModalStep(current);
+        if (typeof modal.showModal === "function") {
+          if (!modal.open) modal.showModal();
+        } else {
+          modal.setAttribute("open", "");
+        }
+        document.documentElement.classList.add("icpdp-modal-lock");
+        var closeBtn = q("[data-icpdp-close]", modal);
+        if (closeBtn) closeBtn.focus();
+      }
+
+      function closeModal() {
+        if (!modal) return;
+        if (typeof modal.close === "function" && modal.open) modal.close();
+        else modal.removeAttribute("open");
+      }
+
+      thumbs.forEach(function (t) {
+        t.addEventListener("click", function () { showStage(parseInt(t.dataset.step, 10)); });
+      });
+      root.querySelectorAll("[data-icpdp-open]").forEach(function (el) {
+        el.addEventListener("click", function () { openModal(el); });
+      });
+
+      if (modal) {
+        modal.addEventListener("close", function () {
+          document.documentElement.classList.remove("icpdp-modal-lock");
+          if (lastTrigger && lastTrigger.focus && lastTrigger.tagName === "BUTTON") lastTrigger.focus();
+        });
+        modal.addEventListener("click", function (e) {
+          if (e.target === modal) { closeModal(); return; }
+          var closer = e.target.closest("[data-icpdp-close]");
+          if (closer) { closeModal(); return; }
+          var go = e.target.closest("[data-icpdp-goto]");
+          if (go) { showModalStep(parseInt(go.getAttribute("data-icpdp-goto"), 10)); return; }
+          if (e.target.closest("[data-icpdp-prev]")) { showModalStep(current - 1); return; }
+          if (e.target.closest("[data-icpdp-next]")) { showModalStep(current + 1); }
+        });
+        modal.addEventListener("keydown", function (e) {
+          if (e.key === "ArrowLeft") { e.preventDefault(); showModalStep(current - 1); }
+          else if (e.key === "ArrowRight") { e.preventDefault(); showModalStep(current + 1); }
+          else if (e.key === "Escape" && typeof modal.showModal !== "function") { closeModal(); }
+        });
+      }
+    })();
   </script>
 
   <!-- BAND 2: QUOTE WIZARD ANCHOR (#f4f4f5). The untouched quote-wizard section renders next. -->
@@ -639,34 +843,75 @@
 
   {%- if render_part == 'all' or render_part == 'bottom' -%}
 
-  <!-- BAND 3: WHY WE FIT WHAT WE FIT + SPECIALIST ADVISORY (#ffffff) -->
+  <!-- BAND 3: WHY WE FIT WHAT WE FIT: editorial proof split + iCorrect vs Apple Store mini spec (#ffffff) -->
   {%- assign pillar_list = pillars | split: '~' -%}
-  <section class="icpdp-section icpdp-section-compact" id="why-this-repair" data-icpdp-surface="#ffffff">
+  {%- assign cmp_list = cmp_rows | split: '~' -%}
+  <section class="icpdp-section" id="why-this-repair" data-icpdp-surface="#ffffff">
     <div class="icpdp-container">
-      <div class="icpdp-section-head">
-        <h2 class="icpdp-section-title">{{ why_heading | escape }}</h2>
-        <p class="icpdp-section-lead">{{ why_lead | escape }}</p>
-      </div>
-      <ol class="icpdp-authority-grid">
-        {%- for pillar in pillar_list -%}
-          {%- assign pl = pillar | split: '^' -%}
-          <li class="icpdp-authority-cell">
-            <span class="icpdp-authority-num">0{{ forloop.index }}</span>
-            <h3 class="icpdp-authority-title">{%- liquid
+      <div class="icpdp-proof-split">
+        <div class="icpdp-proof-copy">
+          <p class="icpdp-kicker">Why we repair it this way</p>
+          <h2 class="icpdp-section-title">{{ why_heading | escape }}</h2>
+          <p class="icpdp-proof-statement">{%- liquid
+  assign nw_text = lead | escape
+  for i in (0..nw_last)
+    assign nw_text = nw_text | replace: nw_from[i], nw_to[i]
+  endfor
+-%}{{ nw_text }}</p>
+          <ol class="icpdp-proof-list">
+            {%- for pillar in pillar_list limit: 3 -%}
+              {%- assign pl = pillar | split: '^' -%}
+              <li>
+                <span class="icpdp-proof-num">0{{ forloop.index }}</span>
+                <div>
+                  <h3 class="icpdp-proof-title">{%- liquid
   assign nw_text = pl[0] | escape
   for i in (0..nw_last)
     assign nw_text = nw_text | replace: nw_from[i], nw_to[i]
   endfor
 -%}{{ nw_text }}</h3>
-            <p class="icpdp-authority-body">{%- liquid
+                  <p class="icpdp-proof-body">{%- liquid
   assign nw_text = pl[1] | escape
   for i in (0..nw_last)
     assign nw_text = nw_text | replace: nw_from[i], nw_to[i]
   endfor
 -%}{{ nw_text }}</p>
-          </li>
-        {%- endfor -%}
-      </ol>
+                </div>
+              </li>
+            {%- endfor -%}
+          </ol>
+        </div>
+
+        <div class="icpdp-vs-card">
+          <p class="icpdp-kicker">This exact repair, compared</p>
+          <table class="icpdp-vs-table">
+            <caption class="icpdp-visually-hidden">{{ cmp_heading | escape }}</caption>
+            <thead>
+              <tr>
+                <td class="icpdp-vs-corner"></td>
+                <th scope="col" class="icpdp-vs-th is-win">iCorrect</th>
+                <th scope="col" class="icpdp-vs-th">Apple Store</th>
+              </tr>
+            </thead>
+            <tbody>
+              {%- for row in cmp_list limit: 4 -%}
+                {%- assign r = row | split: '^' -%}
+                <tr>
+                  <th scope="row" class="icpdp-vs-label">{{ r[0] | escape }}</th>
+                  <td class="icpdp-vs-td is-win">
+                    <span class="icpdp-vs-val">{{ r[1] | escape }}</span>
+                    <span class="icpdp-vs-sub">{{ r[2] | escape }}</span>
+                  </td>
+                  <td class="icpdp-vs-td">
+                    <span class="icpdp-vs-val">{{ r[3] | escape }}</span>
+                    <span class="icpdp-vs-sub">{{ r[4] | escape }}</span>
+                  </td>
+                </tr>
+              {%- endfor -%}
+            </tbody>
+          </table>
+        </div>
+      </div>
 
       {%- if adv_title != blank -%}
         {%- assign adv_list = adv_links | split: '~' -%}
@@ -718,131 +963,19 @@
     </div>
   </section>
 
-  <!-- BAND 5: PROCESS RAIL (#ffffff) -->
-  {%- assign step_list = steps | split: '~' -%}
-  <section class="icpdp-section icpdp-section-compact" id="process-strip" data-icpdp-surface="#ffffff">
+  <!-- BAND 5: FITZROVIA WORKSHOP AND 2-YEAR WARRANTY (#ffffff) -->
+  {%- assign covered_list = covered | split: '~' -%}
+  {%- assign excluded_list = excluded | split: '~' -%}
+  <section class="icpdp-section icpdp-section-compact" id="workshop" data-icpdp-surface="#ffffff">
     <div class="icpdp-container">
-      <div class="icpdp-timeline-head">
-        <h2 class="icpdp-timeline-title">{{ process_heading | escape }}</h2>
+      <div class="icpdp-workshop-head">
+        <h2 class="icpdp-section-title">Our Fitzrovia workshop and <span class="icpdp-nowrap">2-year</span> warranty</h2>
         {%- if express_badge != blank -%}
           <span class="icpdp-express-pill">
             <span class="icpdp-pill-dot" aria-hidden="true"></span>
             <span>{{ express_badge | escape }}</span>
           </span>
         {%- endif -%}
-      </div>
-      <div class="icpdp-timeline-rail-wrap">
-        <div class="icpdp-timeline-bracket-grid" aria-hidden="true">
-          <div class="icpdp-timeline-bracket">
-            <div class="icpdp-timeline-bracket-label">
-              <span class="icpdp-timeline-bracket-val">{{ bracket_value | escape }}</span>
-              <span class="icpdp-timeline-bracket-sub">{{ bracket_sub | escape }}</span>
-            </div>
-            <span class="icpdp-timeline-bracket-bar"></span>
-          </div>
-        </div>
-        <ol class="icpdp-timeline-steps">
-          {%- for step in step_list -%}
-            {%- assign st = step | split: '^' -%}
-            {%- assign step_index = forloop.index -%}
-            <li class="icpdp-timeline-step{% if step_index == 2 or step_index == 3 %} is-workshop{% endif %}">
-              <span class="icpdp-timeline-node" aria-hidden="true"></span>
-              {%- if step_index == 2 -%}
-                <span class="icpdp-timeline-mobile-badge">{{ bracket_value | escape }}, {{ bracket_sub | escape }}</span>
-              {%- endif -%}
-              <h3 class="icpdp-timeline-step-title">{{ step_index }}. {{ st[0] | escape }}</h3>
-              <p class="icpdp-timeline-step-line">{%- liquid
-  assign nw_text = st[1] | escape
-  for i in (0..nw_last)
-    assign nw_text = nw_text | replace: nw_from[i], nw_to[i]
-  endfor
--%}{{ nw_text }}</p>
-            </li>
-          {%- endfor -%}
-        </ol>
-      </div>
-    </div>
-  </section>
-
-  <!-- BAND 6: HOW ICORRECT COMPARES (#fafafa) -->
-  {%- assign cmp_list = cmp_rows | split: '~' -%}
-  {%- assign cmp_tag = cmp_tags | split: '^' -%}
-  <section class="icpdp-section icpdp-section-soft" id="compare" data-icpdp-surface="#fafafa">
-    <div class="icpdp-container">
-      <div class="icpdp-section-head">
-        <h2 class="icpdp-section-title">{{ cmp_heading | escape }}</h2>
-        <p class="icpdp-section-lead">{{ cmp_lead | escape }}</p>
-      </div>
-      <div class="icpdp-compare-card">
-        <table class="icpdp-compare-table">
-          <thead>
-            <tr>
-              <th class="icpdp-cmp-corner" scope="col">What to compare</th>
-              <th class="icpdp-cmp-th is-win" scope="col">
-                <span class="icpdp-cmp-th-tag">{{ cmp_tag[0] | escape }}</span>
-                <span class="icpdp-cmp-th-name">iCorrect</span>
-              </th>
-              <th class="icpdp-cmp-th" scope="col">
-                <span class="icpdp-cmp-th-tag">{{ cmp_tag[1] | escape }}</span>
-                <span class="icpdp-cmp-th-name">Apple Store</span>
-              </th>
-              <th class="icpdp-cmp-th" scope="col">
-                <span class="icpdp-cmp-th-tag">{{ cmp_tag[2] | escape }}</span>
-                <span class="icpdp-cmp-th-name">
-                  <span class="icpdp-cmp-name-full">High-Street Shops</span>
-                  <span class="icpdp-cmp-name-short">High street</span>
-                </span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {%- for row in cmp_list -%}
-              {%- assign r = row | split: '^' -%}
-              <tr>
-                <th class="icpdp-cmp-row-label" scope="row">{{ r[0] | escape }}</th>
-                <td class="icpdp-cmp-td is-win">
-                  <div class="icpdp-cmp-val-row">
-                    <span class="icpdp-cmp-parts-mark is-win" aria-hidden="true">
-                      <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.5l2.5 2.5 4.5-5"/></svg>
-                    </span>
-                    <span class="icpdp-cmp-val">{{ r[1] | escape }}</span>
-                  </div>
-                  <span class="icpdp-cmp-sub">{{ r[2] | escape }}</span>
-                </td>
-                {%- for col_i in (0..1) -%}
-                  {%- assign v_i = col_i | times: 3 | plus: 3 -%}
-                  {%- assign s_i = v_i | plus: 1 -%}
-                  {%- assign k_i = v_i | plus: 2 -%}
-                  {%- assign mark = r[k_i] | default: 'fair' -%}
-                  <td class="icpdp-cmp-td">
-                    <div class="icpdp-cmp-val-row">
-                      <span class="icpdp-cmp-parts-mark is-{{ mark }}" aria-hidden="true">
-                        {%- if mark == 'no' -%}
-                          <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l6 6M9 3L3 9"/></svg>
-                        {%- else -%}
-                          <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2.5 6h7"/></svg>
-                        {%- endif -%}
-                      </span>
-                      <span class="icpdp-cmp-val">{{ r[v_i] | escape }}</span>
-                    </div>
-                    <span class="icpdp-cmp-sub">{{ r[s_i] | escape }}</span>
-                  </td>
-                {%- endfor -%}
-              </tr>
-            {%- endfor -%}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <!-- BAND 7: FITZROVIA WORKSHOP AND 2-YEAR WARRANTY (#ffffff) -->
-  {%- assign covered_list = covered | split: '~' -%}
-  {%- assign excluded_list = excluded | split: '~' -%}
-  <section class="icpdp-section icpdp-section-compact" id="workshop" data-icpdp-surface="#ffffff">
-    <div class="icpdp-container">
-      <div class="icpdp-section-head">
-        <h2 class="icpdp-section-title">Our Fitzrovia workshop and <span class="icpdp-nowrap">2-year</span> warranty</h2>
       </div>
       <div class="icpdp-workshop-grid">
         <div class="icpdp-workshop-card">
@@ -887,114 +1020,8 @@
     </div>
   </section>
 
-  <!-- BAND 8: OTHER REPAIRS FOR THIS MACBOOK + RELATED MACBOOK LINKS (#fafafa) -->
-  {%- liquid
-    # Model collection: a "repair-prices" collection that is not a service or family hub,
-    # preferring the one whose handle carries this product's A-number.
-    assign svc_handles = 'macbook-screen-repair-prices,macbook-battery-repair-prices,macbook-keyboard-repair-prices,macbook-diagnostic-prices,macbook-charging-port-repair-prices,macbook-trackpad-repair-prices,macbook-flexgate-repair-prices,macbook-dustgate-repair-prices,macbook-touch-bar-repair-prices,macbook-repair-prices' | split: ','
-    assign a_num = ''
-    assign title_tokens = product.title | replace: '(', ' ' | replace: ')', ' ' | replace: '/', ' ' | replace: ',', ' ' | split: ' '
-    for tok in title_tokens
-      assign t1 = tok | slice: 0, 1
-      assign t2 = tok | slice: 1, 1
-      if tok.size == 5 and t1 == 'A'
-        if t2 == '1' or t2 == '2' or t2 == '3' or t2 == '4'
-          assign a_num = tok | downcase
-          break
-        endif
-      endif
-    endfor
-    assign model_col_found = false
-    assign model_col_fallback = false
-    for col in product.collections
-      if col.handle contains 'repair-prices'
-        unless svc_handles contains col.handle
-          if a_num != '' and col.handle contains a_num
-            assign model_col = col
-            assign model_col_found = true
-            break
-          endif
-          if model_col_fallback == false
-            if col.handle contains '-a1' or col.handle contains '-a2' or col.handle contains '-a3'
-              assign model_col_alt = col
-              assign model_col_fallback = true
-            endif
-          endif
-        endunless
-      endif
-    endfor
-    if model_col_found == false and model_col_fallback
-      assign model_col = model_col_alt
-      assign model_col_found = true
-    endif
-
-    assign hubs = 'MacBook screen repair^/collections/macbook-screen-repair-prices~MacBook battery replacement^/collections/macbook-battery-repair-prices~MacBook keyboard repair^/collections/macbook-keyboard-repair-prices~MacBook charging port repair^/collections/macbook-charging-port-repair-prices~MacBook liquid damage repair^/pages/macbook-liquid-damage-repair~MacBook logic board repair^/pages/macbook-logic-board-repair~All MacBook repairs^/pages/macbook-repairs' | split: '~'
-  -%}
-  <section class="icpdp-section icpdp-section-soft icpdp-section-compact" id="other-repairs" data-icpdp-surface="#fafafa">
-    <div class="icpdp-container">
-      {%- if model_col_found -%}
-        <nav class="icpdp-siblings" aria-labelledby="icpdp-siblings-title-{{ section.id }}">
-          <div class="icpdp-related-head">
-            <h2 class="icpdp-related-title" id="icpdp-siblings-title-{{ section.id }}">Other repairs for your {{ m | escape }}</h2>
-            <a class="icpdp-text-link" href="{{ model_col.url }}">All prices for this model</a>
-          </div>
-          <ul class="icpdp-sibling-grid">
-            {%- assign sib_count = 0 -%}
-            {%- for sib in model_col.products -%}
-              {%- if sib.handle == product.handle -%}{%- continue -%}{%- endif -%}
-              {%- if sib_count >= 6 -%}{%- break -%}{%- endif -%}
-              {%- assign sib_count = sib_count | plus: 1 -%}
-              {%- capture sib_meta_raw -%}{%- render 'repair-meta', title: sib.title, repair_tags: sib.tags, repair_context: sib.type -%}{%- endcapture -%}
-              {%- liquid
-                assign sib_meta = sib_meta_raw | strip | split: '|'
-                assign sib_name = sib_meta[4] | strip
-                if sib_name == blank
-                  assign sib_name = sib.title | remove: m | strip
-                endif
-                if sib_name == blank
-                  assign sib_name = sib.title
-                endif
-              -%}
-              <li>
-                <a class="icpdp-sibling-link" href="{{ sib.url }}">
-                  <span class="icpdp-sibling-name">{{ sib_name | escape }}</span>
-                  <span class="icpdp-sibling-right">
-                    <span class="icpdp-sibling-price">{{ sib.price | money_without_trailing_zeros }}</span>
-                    <span class="icpdp-chev-right" aria-hidden="true"></span>
-                  </span>
-                </a>
-              </li>
-            {%- endfor -%}
-          </ul>
-        </nav>
-      {%- endif -%}
-
-      <nav class="icpdp-hubs{% if model_col_found %} has-siblings{% endif %}" aria-labelledby="icpdp-hubs-title-{{ section.id }}">
-        <div class="icpdp-related-head">
-          {%- if model_col_found -%}
-            <h3 class="icpdp-related-title is-sub" id="icpdp-hubs-title-{{ section.id }}">Related MacBook repairs</h3>
-          {%- else -%}
-            <h2 class="icpdp-related-title" id="icpdp-hubs-title-{{ section.id }}">Related MacBook repairs</h2>
-          {%- endif -%}
-        </div>
-        <ul class="icpdp-related-links">
-          {%- for hub in hubs -%}
-            {%- assign hb = hub | split: '^' -%}
-            {%- if hb[1] == parent_url -%}{%- continue -%}{%- endif -%}
-            <li>
-              <a href="{{ hb[1] }}">
-                <span>{{ hb[0] | escape }}</span>
-                <span class="icpdp-chev-right" aria-hidden="true"></span>
-              </a>
-            </li>
-          {%- endfor -%}
-        </ul>
-      </nav>
-    </div>
-  </section>
-
-  <!-- BAND 9: REPAIR-SPECIFIC FAQS + 1:1 SYNCED FAQPage JSON-LD (#ffffff) -->
-  <section class="icpdp-section" id="faqs" data-icpdp-surface="#ffffff">
+  <!-- BAND 6: REPAIR-SPECIFIC FAQS + 1:1 SYNCED FAQPage JSON-LD (#fafafa) -->
+  <section class="icpdp-section icpdp-section-soft" id="faqs" data-icpdp-surface="#fafafa">
     <div class="icpdp-container">
       <div class="icpdp-section-head">
         <h2 class="icpdp-section-title">Questions before you book</h2>
@@ -1054,7 +1081,121 @@
   }
   </script>
 
-  <!-- BAND 10: DARK CLOSING CTA (#111827) -->
+  <!-- BAND 7: OTHER REPAIRS AND PRICES FOR THIS MACBOOK, always under the FAQs (#ffffff), then dark closing CTA -->
+  {%- liquid
+    # Model collection: a "repair-prices" collection that is not a service or family hub,
+    # preferring the one whose handle carries this product's A-number.
+    assign svc_handles = 'macbook-screen-repair-prices,macbook-battery-repair-prices,macbook-keyboard-repair-prices,macbook-diagnostic-prices,macbook-charging-port-repair-prices,macbook-trackpad-repair-prices,macbook-flexgate-repair-prices,macbook-dustgate-repair-prices,macbook-touch-bar-repair-prices,macbook-repair-prices' | split: ','
+    assign a_num = ''
+    assign title_tokens = product.title | replace: '(', ' ' | replace: ')', ' ' | replace: '/', ' ' | replace: ',', ' ' | split: ' '
+    for tok in title_tokens
+      assign t1 = tok | slice: 0, 1
+      assign t2 = tok | slice: 1, 1
+      if tok.size == 5 and t1 == 'A'
+        if t2 == '1' or t2 == '2' or t2 == '3' or t2 == '4'
+          assign a_num = tok | downcase
+          break
+        endif
+      endif
+    endfor
+    assign model_col_found = false
+    assign model_col_fallback = false
+    for col in product.collections
+      if col.handle contains 'repair-prices'
+        unless svc_handles contains col.handle
+          if a_num != '' and col.handle contains a_num
+            assign model_col = col
+            assign model_col_found = true
+            break
+          endif
+          if model_col_fallback == false
+            if col.handle contains '-a1' or col.handle contains '-a2' or col.handle contains '-a3'
+              assign model_col_alt = col
+              assign model_col_fallback = true
+            endif
+          endif
+        endunless
+      endif
+    endfor
+    if model_col_found == false and model_col_fallback
+      assign model_col = model_col_alt
+      assign model_col_found = true
+    endif
+
+    assign hubs = 'MacBook screen repair^/collections/macbook-screen-repair-prices~MacBook battery replacement^/collections/macbook-battery-repair-prices~MacBook keyboard repair^/collections/macbook-keyboard-repair-prices~MacBook charging port repair^/collections/macbook-charging-port-repair-prices~MacBook diagnostic^/collections/macbook-diagnostic-prices~MacBook liquid damage repair^/pages/macbook-liquid-damage-repair~MacBook logic board repair^/pages/macbook-logic-board-repair~All MacBook repairs^/pages/macbook-repairs' | split: '~'
+  -%}
+  <section class="icpdp-section" id="other-repairs" data-icpdp-surface="#ffffff">
+    <div class="icpdp-container">
+      {%- if model_col_found -%}
+        <nav class="icpdp-siblings" aria-labelledby="icpdp-siblings-title-{{ section.id }}">
+          <div class="icpdp-related-head">
+            <div>
+              <p class="icpdp-kicker">Same MacBook, other repairs</p>
+              <h2 class="icpdp-related-title" id="icpdp-siblings-title-{{ section.id }}">Other repairs and prices for your {{ m | escape }}</h2>
+            </div>
+            <a class="icpdp-text-link" href="{{ model_col.url }}">All prices for this model</a>
+          </div>
+          <ul class="icpdp-sibling-grid">
+            {%- assign sib_count = 0 -%}
+            {%- for sib in model_col.products -%}
+              {%- if sib.handle == product.handle -%}{%- continue -%}{%- endif -%}
+              {%- if sib_count >= 12 -%}{%- break -%}{%- endif -%}
+              {%- assign sib_count = sib_count | plus: 1 -%}
+              {%- capture sib_meta_raw -%}{%- render 'repair-meta', title: sib.title, repair_tags: sib.tags, repair_context: sib.type -%}{%- endcapture -%}
+              {%- liquid
+                assign sib_meta = sib_meta_raw | strip | split: '|'
+                assign sib_name = sib_meta[4] | strip
+                if sib_name == blank
+                  assign sib_name = sib.title | remove: m | strip
+                endif
+                if sib_name == blank
+                  assign sib_name = sib.title
+                endif
+              -%}
+              <li>
+                <a class="icpdp-sibling-link" href="{{ sib.url }}">
+                  <span class="icpdp-sibling-name">{{ sib_name | escape }}</span>
+                  <span class="icpdp-sibling-right">
+                    <span class="icpdp-sibling-price">{{ sib.price | money_without_trailing_zeros }}</span>
+                    <span class="icpdp-chev-right" aria-hidden="true"></span>
+                  </span>
+                </a>
+              </li>
+            {%- endfor -%}
+          </ul>
+        </nav>
+      {%- endif -%}
+
+      <nav class="icpdp-hubs{% if model_col_found %} has-siblings{% endif %}" aria-labelledby="icpdp-hubs-title-{{ section.id }}">
+        <div class="icpdp-related-head">
+          {%- if model_col_found -%}
+            <h3 class="icpdp-related-title is-sub" id="icpdp-hubs-title-{{ section.id }}">MacBook repair services</h3>
+          {%- else -%}
+            <h2 class="icpdp-related-title" id="icpdp-hubs-title-{{ section.id }}">MacBook repair services</h2>
+          {%- endif -%}
+        </div>
+        <ul class="icpdp-related-links">
+          <li>
+            <a href="{{ parent_url }}">
+              <span>All {{ parent_label | escape }} prices</span>
+              <span class="icpdp-chev-right" aria-hidden="true"></span>
+            </a>
+          </li>
+          {%- for hub in hubs -%}
+            {%- assign hb = hub | split: '^' -%}
+            {%- if hb[1] == parent_url -%}{%- continue -%}{%- endif -%}
+            <li>
+              <a href="{{ hb[1] }}">
+                <span>{{ hb[0] | escape }}</span>
+                <span class="icpdp-chev-right" aria-hidden="true"></span>
+              </a>
+            </li>
+          {%- endfor -%}
+        </ul>
+      </nav>
+    </div>
+  </section>
+
   {%- assign closing_list = closing_facts | split: '~' -%}
   <section class="icpdp-section icpdp-section-dark icpdp-section-compact" id="closing-cta" data-icpdp-surface="#111827">
     <div class="icpdp-container">
@@ -1081,7 +1222,7 @@
 
   <!-- MOBILE-ONLY DOCKED CTA BAR (<= 768px) -->
   <div class="icpdp-mobile-sticky-bar" id="icpdp-mobile-sticky-bar" aria-hidden="true">
-    <a class="icpdp-btn-dark" id="icpdp-mobile-sticky-cta" href="#quote-section" tabindex="-1">{{ cta_label | escape }}</a>
+    <a class="icpdp-btn-dark" id="icpdp-mobile-sticky-cta" href="#quote-section" tabindex="-1">{{ cta_label | escape }} · {{ p }}</a>
   </div>
 
   <script>
@@ -1089,11 +1230,11 @@
       if (window.__icpdpInit) return;
       window.__icpdpInit = true;
 
-      /* 1. Mobile docked CTA: hidden while the hero CTAs, #quote-section, the quote wizard
-            (#get-free-quote, fallback .qw-section), the closing CTA, or the footer is in view. */
+      /* 1. Mobile docked CTA: hidden while the booking panel (with its CTAs), #quote-section, the
+            quote wizard (#get-free-quote, fallback .qw-section), the closing CTA, or the footer is in view. */
       var mobileBar = document.getElementById("icpdp-mobile-sticky-bar");
       var mobileCta = document.getElementById("icpdp-mobile-sticky-cta");
-      var heroActions = document.getElementById("icpdp-hero-actions");
+      var heroActions = document.getElementById("icpdp-pdp-panel") || document.getElementById("icpdp-hero-actions");
       var quoteSection = document.getElementById("quote-section");
       var wizardSection = document.getElementById("get-free-quote") || document.querySelector(".qw-section");
       var closingCta = document.getElementById("closing-cta");
@@ -1186,15 +1327,13 @@
     },
     {
       "type": "paragraph",
-      "content": "Copy, prices, hero visual, comparison and FAQs are chosen automatically from the product title (screen, battery, keyboard, diagnostic, charging port, trackpad, Flexgate, Dustgate, Touch Bar)."
+      "content": "Copy, prices, the 4-step bench gallery, comparison and FAQs are chosen automatically from the product title (screen, battery, keyboard, diagnostic, charging port, trackpad, Flexgate, Dustgate, Touch Bar)."
     },
     { "type": "header", "content": "Reviews" },
     { "type": "text", "id": "trustindex_default_id", "label": "Trustindex widget ID", "default": "47cc7ef8590e8871fa062160cf7" },
     { "type": "text", "id": "trustindex_screen_id", "label": "Trustindex widget ID for screen repairs", "default": "b831fa386ffa616e7a2620959d0" },
-    { "type": "header", "content": "Process rail" },
-    { "type": "text", "id": "express_badge", "label": "Express pill", "default": "Express turnarounds available" },
-    { "type": "text", "id": "bracket_value", "label": "Bracket over steps 2 and 3, value", "default": "2 working days" },
-    { "type": "text", "id": "bracket_sub", "label": "Bracket over steps 2 and 3, subline", "default": "in our workshop" }
+    { "type": "header", "content": "Workshop" },
+    { "type": "text", "id": "express_badge", "label": "Express pill", "default": "Express turnarounds available" }
   ],
   "presets": [
     {

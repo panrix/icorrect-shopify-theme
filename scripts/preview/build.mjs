@@ -751,6 +751,21 @@ await renderMacbookProductPage(
   'macbook-pro-16-m1-2021-a2485-diagnostic',
   'macbook-diagnostic-prices'
 );
+await renderMacbookProductPage(
+  'macbook-product-keyboard/index.html',
+  'macbook-air-13-m1-2020-a2337-keyboard-repair',
+  'macbook-keyboard-repair-prices'
+);
+await renderMacbookProductPage(
+  'macbook-product-charging-port/index.html',
+  'macbook-air-13-m1-2020-a2337-charging-port-repair',
+  'macbook-charging-port-repair-prices'
+);
+await renderMacbookProductPage(
+  'macbook-product-flexgate/index.html',
+  'macbook-pro-13-2016-a1706-flexgate-repair',
+  'macbook-flexgate-repair-prices'
+);
 
 /* Index */
 write('index.html', `<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
@@ -764,6 +779,9 @@ write('index.html', `<!doctype html><html lang="en-GB"><head><meta charset="utf-
   <a href="/macbook-product-screen/">MacBook product page: Pro 14&quot; A2442 screen repair (ICO-218)</a>
   <a href="/macbook-product-battery/">MacBook product page: Air 13&quot; M1 A2337 battery (ICO-218)</a>
   <a href="/macbook-product-diagnostic/">MacBook product page: Pro 16&quot; A2485 diagnostic (ICO-218)</a>
+  <a href="/macbook-product-keyboard/">MacBook product page: Air 13&quot; M1 A2337 keyboard (ICO-218)</a>
+  <a href="/macbook-product-charging-port/">MacBook product page: Air 13&quot; M1 A2337 charging port (ICO-218)</a>
+  <a href="/macbook-product-flexgate/">MacBook product page: Pro 13&quot; A1706 Flexgate (ICO-218)</a>
   <a href="/macbook-battery/">MacBook Battery Repair Prices (ICO-217a)</a>
   <a href="/macbook-keyboard/">MacBook Keyboard Repair Prices (ICO-217a)</a>
   <a href="/macbook-diagnostic/">MacBook Diagnostic Prices (ICO-217a)</a>
