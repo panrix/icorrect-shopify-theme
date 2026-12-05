@@ -1405,7 +1405,7 @@
             '<div class="qw-tat-lbl" id="qwTatLbl">Standard turnaround time</div>' +
             '<div class="qw-tat-val" id="qwTrustTurnaround">' + esc(turnaround) + '</div>' +
             (faceId && !opts.diagnostic ? '<div class="qw-tat-lbl">Face ID module from Apple</div>' : '') +
-            '<button type="button" class="qw-res-link" id="qwTatMore" hidden></button>' +
+            
           '</div>' +
         '</li>') +
       '</ul>' +
@@ -1703,10 +1703,9 @@
     /* The three steps sit under "Getting it to us", next to the date being picked; the return date stays under the speed choice (Ricky, 5 Dec). */
     var stepsHost = document.getElementById('qwSteps');
     var stepsBlock = '<div class="qw-journey" data-kind="' + esc(kind) + '"><div class="qw-journey-steps">' + stepsHtml + '</div></div>';
-    if (stepsHost) { stepsHost.innerHTML = stepsBlock; stepsHost.hidden = false; }
-    host.innerHTML = stepsHost
-      ? '<div class="qw-journey qw-journey--eta" data-kind="' + esc(kind) + '">' + eta + estNote + '</div>'
-      : '<div class="qw-journey" data-kind="' + esc(kind) + '"><div class="qw-journey-steps">' + stepsHtml + '</div>' + eta + estNote + '</div>';
+    stepsHost.innerHTML = stepsBlock;
+    stepsHost.hidden = false;
+    host.innerHTML = '<div class="qw-journey qw-journey--eta" data-kind="' + esc(kind) + '">' + eta + estNote + '</div>';
     host.hidden = false;
     paintStickyNote();
   }
@@ -2520,16 +2519,12 @@
     paintTatLink();
   }
 
-  /* Turnaround block under the price. The link shows only when a faster option can be picked. */
+  /* Turnaround cell label: "Your" once a paid speed is picked. */
   function paintTatLink() {
     var lbl = document.getElementById('qwTatLbl');
-    var more = document.getElementById('qwTatMore');
-    if (!lbl || !more) return;
+    if (!lbl) return;
     var chosen = document.querySelector('.qw-turn .qw-opt-card.sel[data-opt="speed"]');
-    var faster = document.querySelector('.qw-turn .qw-opt-card[data-opt="speed"]:not([data-speed="standard"]):not([aria-disabled])');
     lbl.textContent = chosen && parseFloat(chosen.dataset.add || 0) > 0 ? 'Your turnaround time' : 'Standard turnaround time';
-    more.textContent = S.route === 'diagnostic' ? 'Faster quote options below' : 'Express options below';
-    more.hidden = !faster;
   }
 
   function onSpeedPicked(card) {
@@ -2834,8 +2829,6 @@
     } catch(e) { _expressCache[handle] = null; return null; }
   }
 
-  function isTodayDate(d) { return isoJourneyDate(d) === isoJourneyDate(londonWall().date); }
-  function dayLabel(d) { return isTodayDate(d) ? 'today' : formatJourneyDate(d); }
 
   /* Standard / Express cards (ICO-214). Same card look as the service choice.
      Dates follow the chosen service and day, so they always match the estimate below. */
@@ -2844,6 +2837,7 @@
     if (!lib || typeof lib.speedOptions !== 'function') return '';
     if (!diagnostic && needsAppleFaceIdModule(S.device)) return '';
     var ex = expressConfig();
+    if (!ex || !ex.variants) return '';
     var kind = _postcodeResolved ? selectedServiceKind() : 'courier';
     var band = _postcodeResolved && _courierQuote ? _courierQuote.band : 'B1';
     var first = _postcodeResolved ? bookableDates(band, kind === 'workshop', 1)[0] : null;
@@ -4680,8 +4674,6 @@
       S.issue = 'Not sure of the fault';
       showResolution({ label: S.issue, route: 'diagnostic', repairType: 'diagnostic', copy: 'We test your device on the bench, find the fault and email you a fixed quote.' });
     };
-    var tatMore = document.getElementById('qwTatMore');
-    if (tatMore) tatMore.onclick = function() { scrollToEl(container.querySelector('.qw-turn'), 0, 'start'); };
     var bookBtn = container.querySelector('#qwBookBtn');
     if (bookBtn) {
       bookBtn.onclick = function() {
@@ -5161,7 +5153,7 @@
     var etaDate = '';
     var etaNote = '';
     if (journeyHost && !journeyHost.hidden) {
-      (document.getElementById('qwSteps') || journeyHost).querySelectorAll('.qw-journey-step').forEach(function(step) {
+      document.getElementById('qwSteps').querySelectorAll('.qw-journey-step').forEach(function(step) {
         var title = qwText(step.querySelector('.qw-journey-title'));
         if (title) journey.push({ title: title, meta: qwText(step.querySelector('.qw-journey-meta')) });
       });

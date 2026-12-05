@@ -112,7 +112,7 @@ describe('price box and turnaround block', () => {
   });
   it('turnaround sits in its own block on the quote card', () => {
     assert.match(block, /id="qwTat"[\s\S]{0,300}Standard turnaround time[\s\S]{0,120}id="qwTrustTurnaround"/);
-    assert.match(js, /Express options below/);
+    assert.equal(js.includes('qwTatMore'), false, 'the hidden Express link is gone');
   });
   it('no collection-included line on £200+ repairs; the £25 warning stays below that', () => {
     assert.equal(js.includes('Central London collection or UK mail-in included'), false);

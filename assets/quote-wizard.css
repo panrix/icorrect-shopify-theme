@@ -2820,8 +2820,6 @@ button.qw-dot.qw-prog-s .qw-prog-lbl {
 .qw-klarna-line.is-waiting{position:absolute;left:0;right:0;visibility:hidden;pointer-events:none}
 .qw-klarna-line klarna-placement{display:block;width:100%;min-width:0;max-width:100%}
 
-/* Drop-off: full-width secondary button under the collection times. */
-.qw-delivery-choice[hidden],.qw-delivery-card[hidden]{display:none!important}
 @media (min-width:720px){
   /* The OSM badge insets its logo 15px, so 3px sides put the Klarna logo on the 18px tile content line. */
   .qw-klarna-line{flex:1 1 100%;width:100%;padding:8px 3px 10px}
@@ -2885,12 +2883,9 @@ button.qw-dot.qw-prog-s .qw-prog-lbl {
 .qw-price-vat{font-size:15px}
 #qwResCard .qw-price-from{margin:6px 0 0}
 :is(#qwResCard,#qwWall) .qw-nofix-title{font-weight:700}
-.qw-tat{display:flex;align-items:center;gap:10px;min-width:0;margin:8px 24px 0;padding:10px 14px;border-radius:12px;box-shadow:inset 0 0 0 1px #e6e6e6}
 .qw-tat-copy{flex:1;min-width:0}
 .qw-tat-lbl{font:400 12px/1.3 var(--font-sans);color:#666}
 .qw-tat-val{font:600 15px/1.3 var(--font-sans);color:#171717}
-.qw-tat .qw-res-link{min-height:28px}
-.qw-tat .qw-res-link[hidden]{display:none}
 .qw-window-strip--times{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
 .qw-window-strip--times .qw-window-btn{min-height:44px!important;padding:10px 6px!important;align-items:center!important;justify-content:center;text-align:center!important}
 .qw-panel-h{font:600 16px/1.3 var(--font-sans);letter-spacing:-.2px;color:#171717}
@@ -2933,7 +2928,6 @@ button.qw-dot.qw-prog-s .qw-prog-lbl {
 .qw-speed-card.qw-opt-disabled{opacity:1;background:#fafafa}
 .qw-speed-card.qw-opt-disabled .qw-opt-name,.qw-speed-card.qw-opt-disabled .qw-opt-price{color:#808080}
 .qw-speed-card.qw-opt-disabled:hover{box-shadow:inset 0 0 0 1px rgba(0,0,0,.1);transform:none}
-.qw-speed-tag{display:block;margin-top:2px;font:500 11px/1.2 var(--font-sans);color:#666}
 .qw-guarantee{margin:8px 0 0;padding:8px 12px;border-radius:8px;background:#eef6f0;color:#1f5c34;font:500 13px/1.35 var(--font-sans);text-align:center;text-wrap:pretty}
 .qw-speed-note{margin:0 0 10px;padding:10px 12px;border-radius:8px;background:#f5f5f5;font:500 13px/1.4 var(--font-sans);color:#171717}
 
@@ -2980,7 +2974,6 @@ button.qw-dot.qw-prog-s .qw-prog-lbl {
 .qw-wall .qw-f-grp{margin:0}
 .qw-wall-fields{display:grid;gap:12px}
 @media (min-width:720px){.qw-wall-fields{grid-template-columns:repeat(3,minmax(0,1fr))}.qw-f-card--last:nth-child(4n+3){grid-column:span 2}}
-.qw-wall .qw-f-err:empty{display:none}
 .qw-res-more{margin:12px 24px 0}
 #qwResCard .qw-estimate{margin:0}
 .qw-wall-consent{display:flex;gap:10px;align-items:center;min-height:44px;font:400 13px/1.45 var(--font-sans);color:#4d4d4d;cursor:pointer}
@@ -3000,27 +2993,23 @@ button.qw-dot.qw-prog-s .qw-prog-lbl {
 @media (min-width:720px){
   /* Price bar, four badges, the two choices, then what applies to the order, then checkout. */
   #qwResCard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"top top" "price price" "cross cross" "proc proc" "side turn" "note klarna" "cta cta" "more more";column-gap:16px;padding:0 24px 20px}
-  /* No dates to pick (mail-in, or not answered yet): both panels go full width. */
-  #qwResCard:has(#qwSlotPanel[hidden]){grid-template-areas:"top top" "price price" "cross cross" "proc proc" "side side" "turn turn" "note klarna" "cta cta" "more more"}
-  #qwResCard:has(#qwSlotPanel[hidden]) .qw-turn:has(.qw-opt-card){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
-  #qwResCard:has(#qwSlotPanel[hidden]) .qw-turn>:is(.qw-panel-h,.qw-speed-note){grid-column:1/-1}
-  #qwResCard .qw-res-top{grid-area:top;padding:20px 0 0!important}
-  #qwResCard .qw-price-trust-price{grid-area:price;margin:8px 0 0!important;padding:16px 0}
+  #qwResCard .qw-res-top{grid-area:top;padding:20px 0 0}
+  #qwResCard .qw-price-trust-price{grid-area:price;margin:8px 0 0;padding:16px 0}
   /* Two equal halves, each centred, in line with the two panels underneath. */
   #qwResCard .qw-price-big-wrap:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;align-items:center;width:100%;max-width:none;margin:0}
   #qwResCard .qw-price-big-wrap:not(:has(.qw-nofix,.qw-feeoff)){grid-template-columns:minmax(0,1fr)}
   #qwResCard :is(.qw-nofix,.qw-feeoff){grid-column:2;grid-row:1/span 3;margin:0}
   #qwResCard :is(.qw-nofix-title,.qw-feeoff-title){font-size:18px}
   #qwResCard :is(.qw-nofix-sub,.qw-feeoff-sub){margin-top:4px;font-size:13px}
-  #qwResCard .qw-trust-cross{grid-area:cross;margin:8px 0 0!important;grid-template-columns:repeat(4,minmax(0,1fr))}
+  #qwResCard .qw-trust-cross{grid-area:cross;margin:8px 0 0;grid-template-columns:repeat(4,minmax(0,1fr))}
   #qwResCard .qw-trust-cross>.qw-trust-cell{grid-column:auto;box-shadow:inset -1px 0 0 #e6e6e6!important}
   #qwResCard :is(.qw-trust-cell,.qw-tat){flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;padding:14px 10px;text-align:center}
   #qwResCard .qw-trust-reviews-meta{align-items:center}
-  #qwResCard .qw-tat-copy{display:flex;flex-direction:column;align-items:center;flex:none}
-  #qwResCard .qw-tat-val{order:-1;font-size:14px;line-height:1.25}
+  #qwResCard .qw-trust-cross>.qw-tat{padding:14px 16px}
+  #qwResCard .qw-tat-copy{align-items:center;flex:none}
+  #qwResCard .qw-tat-val{line-height:1.25}
   #qwResCard :is(.qw-trust-sub,.qw-tat-lbl){font-size:12px}
   /* The faster options are the next thing down, so the jump link is not needed here. */
-  #qwResCard .qw-tat .qw-res-link{display:none}
   #qwResCard>.qw-collect-notice{grid-area:note;margin:16px 0 0;align-items:center}
   #qwResCard .qw-klarna-line{grid-area:klarna;margin:16px 0 0!important;align-self:stretch}
   #qwResCard:not(:has(#qwSlotPanel[hidden])) .qw-delivery-card{padding:14px 8px!important;gap:6px}
@@ -3037,12 +3026,9 @@ button.qw-dot.qw-prog-s .qw-prog-lbl {
   .qw-proc-steps li{flex-direction:column;gap:6px}
   /* Timeline without its own boxes: one hairline, then the date on one line. */
   #qwResCard :is(.qw-turn,.qw-side) .qw-journey{margin-top:2px;padding:16px 0 0;border-radius:0;background:none;box-shadow:inset 0 1px 0 #e6e6e6}
-  #qwResCard :is(.qw-turn,.qw-side) .qw-journey-eta{margin-top:14px;padding:0;background:none;box-shadow:none}
-  #qwResCard :is(.qw-turn,.qw-side) .qw-journey-eta-label{width:auto;font:400 13px/1.3 var(--font-sans);letter-spacing:0;text-transform:none}
-  #qwResCard :is(.qw-turn,.qw-side) .qw-journey-eta-date{font-size:16px}
   #qwResCard .qw-side{grid-area:side;margin:16px 0 0}
   #qwResCard .qw-turn{grid-area:turn;margin:16px 0 0}
-  #qwResCard .qw-res-cta{grid-area:cta;padding:14px 0 0!important;align-self:start}
+  #qwResCard .qw-res-cta{grid-area:cta;padding:14px 0 0;align-self:start}
   #qwResCard .qw-res-more{grid-area:more;margin:12px 0 0}
   #qwWall .qw-price-trust{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);column-gap:16px}
   #qwWall .qw-trust-cross{order:-1}
@@ -3059,9 +3045,14 @@ button.qw-dot.qw-prog-s .qw-prog-lbl {
   #qwResCard .qw-contact-acc,#qwResCard .qw-c-acc{grid-column:1/-1}
   #qwResCard .qw-price-trust-price .qw-price-big{font-size:48px}
   #qwResCard .qw-btn-book{padding:16px 12px}
-  #qwResCard .qw-btn-q{padding:12px}
   #qwResCard .qw-res-links{flex-direction:column;align-items:center}
   .qw-res-link{min-height:32px}
+}
+@media (min-width:720px) and (max-width:1023px){
+  /* No dates to pick (mail-in, or not answered yet): both panels go full width. */
+  #qwResCard:has(#qwSlotPanel[hidden]){grid-template-areas:"top top" "price price" "cross cross" "proc proc" "side side" "turn turn" "note klarna" "cta cta" "more more"}
+  #qwResCard:has(#qwSlotPanel[hidden]) .qw-turn:has(.qw-opt-card){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+  #qwResCard:has(#qwSlotPanel[hidden]) .qw-turn>:is(.qw-panel-h,.qw-speed-note){grid-column:1/-1}
 }
 @media (min-width:720px) and (max-width:899px){#qwResCard .qw-date-dow{font-size:10px!important;letter-spacing:-.3px}}
 @media (max-width:719px){
@@ -3073,13 +3064,10 @@ button.qw-dot.qw-prog-s .qw-prog-lbl {
   #qwResCard :is(.qw-turn,.qw-side) .qw-journey[data-kind="mailin"] .qw-journey-meta{font-size:10px;letter-spacing:-.3px}
   #qwResCard .qw-res-cta{padding-left:16px;padding-right:16px}
   .qw-wall{padding-left:16px;padding-right:16px}
-  #qwResCard .qw-res-h{font-size:17px}
   #qwResCard .qw-res-badge{margin-bottom:6px}
   :is(#qwResCard,#qwWall) .qw-trust-ico{display:none}
-  :is(#qwResCard,#qwWall) .qw-trust-cell{padding:10px 12px}
   :is(#qwResCard,#qwWall) .qw-trust-score{font-size:20px}
   :is(#qwResCard,#qwWall) .qw-trust-reviews{gap:8px}
-  #qwResCard .qw-btn-q{padding:12px}
   #qwResCard .qw-journey-est{font-size:11px}
   .qw-res-link{min-height:44px}
   .qw-res-more{margin:12px 16px 0}
@@ -3090,9 +3078,8 @@ button.qw-dot.qw-prog-s .qw-prog-lbl {
 
 /* The quote is the last step: no page heading, step count or "Your repair quote". Back joins the breadcrumb row. */
 .qw-crumb-back{display:none}
-body:has(.qw-step.on #qwResCard) :is(.qw-head,.qw-prog,#qw-s4t,#qw-back4){display:none!important}
-body:has(.qw-step.on #qwResCard) .qw-crumb{margin-bottom:12px}
-body:has(.qw-step.on #qwResCard) .qw-crumb-back{display:inline-flex;align-items:center;gap:6px;margin-right:12px;padding:4px 4px 4px 0;border:0;background:none;font:500 13px/1.2 var(--font-sans);color:#171717;cursor:pointer}
+.qw-section:has(.qw-step.on #qwResCard) :is(.qw-head,.qw-prog,#qw-s4t,#qw-back4){display:none!important}
+.qw-section:has(.qw-step.on #qwResCard) .qw-crumb-back{display:inline-flex;align-items:center;gap:6px;margin-right:12px;padding:4px 4px 4px 0;border:0;background:none;font:500 13px/1.2 var(--font-sans);color:#171717;cursor:pointer}
 .qw-crumb-back svg{width:14px;height:14px}
 @media (min-width:1024px){
   /* Compact controls: same order and content, shorter buttons. Desktop only; tablet keeps the roomier layout. */
@@ -3116,14 +3103,13 @@ body:has(.qw-step.on #qwResCard) .qw-crumb-back{display:inline-flex;align-items:
   #qwResCard .qw-speed .qw-opt-row{gap:6px}
   #qwResCard .qw-speed-card{min-height:44px;padding:8px 14px}
   #qwResCard .qw-speed-card .qw-opt-price{display:flex;flex-direction:row-reverse;align-items:baseline;gap:10px}
-  #qwResCard .qw-speed-tag{display:inline;margin:0;font-size:12px}
   /* Timeline in one grey box: the three linked steps, then the date, then the guarantee. */
   #qwResCard :is(.qw-turn,.qw-side) .qw-journey{margin-top:12px;padding:14px 14px 12px;border-radius:10px;background:#f6f6f6;box-shadow:none}
-  #qwResCard :is(.qw-turn,.qw-side) .qw-journey-eta{flex-wrap:nowrap;justify-content:center;gap:10px;margin:12px 0 0}
+  #qwResCard :is(.qw-turn,.qw-side) .qw-journey-eta{flex-wrap:nowrap;justify-content:center;gap:10px}
   #qwResCard :is(.qw-turn,.qw-side) .qw-journey-title{font-size:13px}
   #qwResCard .qw-turn .qw-guarantee{margin-top:10px;background:#e6f2e9}
   /* Trust strip: one slim grey bar, icon beside the words. */
-  #qwResCard .qw-trust-cross{margin:12px 0 0!important;padding:12px 8px;border-radius:14px;background:#f7f7f7;box-shadow:inset 0 0 0 1px #ececec;grid-auto-rows:auto}
+  #qwResCard .qw-trust-cross{margin:12px 0 0;padding:12px 8px;border-radius:14px;background:#f7f7f7;box-shadow:inset 0 0 0 1px #ececec;grid-auto-rows:auto}
   #qwResCard :is(.qw-trust-cross>.qw-trust-cell,.qw-tat){position:relative;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:12px!important;padding:4px 12px!important;text-align:left!important;box-shadow:none!important;background:none}
   #qwResCard :is(.qw-trust-cross>.qw-trust-cell+.qw-trust-cell,.qw-tat)::before{content:"";position:absolute;left:0;top:18%;bottom:18%;border-left:1px solid #e0e0e0}
   #qwResCard .qw-trust-ico{display:inline-flex!important;flex:0 0 36px;width:36px;height:36px;border-radius:10px;background:#fff;box-shadow:inset 0 0 0 1px #e6e6e6}
@@ -3137,23 +3123,20 @@ body:has(.qw-step.on #qwResCard) .qw-crumb-back{display:inline-flex;align-items:
 }
 /* One frame, not a box inside a box, and the quote gets the width of a desktop screen. */
 @media (min-width:720px){
-  body:has(.qw-step.on #qwResCard) #qwResCard{padding:0 0 4px;border-radius:0;background:none;box-shadow:none;overflow:visible}
+  #qwResCard{padding:0 0 4px;border-radius:0;background:none;box-shadow:none;overflow:visible}
 }
 @media (min-width:1024px){
-  body:has(.qw-step.on #qwResCard) .qw-wrap--solo{max-width:1120px}
-  body:has(.qw-step.on #qwResCard) #qwResCard{column-gap:32px}
+  .qw-section:has(.qw-step.on #qwResCard) .qw-wrap--solo{max-width:1120px}
+  #qwResCard{column-gap:32px}
   /* Walk-in times on one row, so the steps fit under them like they do for courier. */
   #qwResCard .qw-window-strip--times{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
   #qwResCard .qw-window-strip--times .qw-window-btn{min-width:0;padding-left:0;padding-right:0}
   body:has(.qw-step.on #qwResCard) .qw-sticky-cta{padding-left:max(24px,calc(50% - 532px));padding-right:max(24px,calc(50% - 532px))}
   /* Layout B (Ricky, 4 Dec): title and price share one grey line. */
   #qwResCard{grid-template-areas:"top price" "cross cross" "proc proc" "side turn" "note klarna" "cta cta" "more more"}
-  #qwResCard:has(#qwSlotPanel[hidden]){grid-template-areas:"top price" "cross cross" "proc proc" "side turn" "note klarna" "cta cta" "more more"}
-  #qwResCard:has(#qwSlotPanel[hidden]) .qw-turn:has(.qw-opt-card){display:flex}
   #qwResCard::before{content:"";grid-row:1;grid-column:1/-1;border-radius:14px;background:#f5f5f5}
-  #qwResCard .qw-res-top{align-self:center;padding:24px 0 24px 24px!important}
-  #qwResCard .qw-price-trust-price{align-self:center;margin:0!important;padding:20px 24px 20px 0;background:none}
-  #qwResCard .qw-trust-cross{margin-top:12px!important}
+  #qwResCard .qw-res-top{align-self:center;padding:24px 0 24px 24px}
+  #qwResCard .qw-price-trust-price{align-self:center;margin:0;padding:20px 24px 20px 0;background:none}
   /* Price, then "Inc. VAT", then "All-in total", each on its own line. */
   #qwResCard .qw-price-row{flex-direction:column;align-items:center;gap:2px}
   #qwResCard .qw-price-vat{font:500 15px/1.2 var(--font-sans);color:#171717}
@@ -3166,19 +3149,17 @@ body:has(.qw-step.on #qwResCard) .qw-crumb-back{display:inline-flex;align-items:
 /* Steps under "Getting it to us"; the return date box under the speed choice (Ricky, 5 Dec). */
 #qwResCard .qw-steps-host{margin-top:12px}
 #qwResCard .qw-steps-host .qw-journey{margin-top:0}
-#qwResCard .qw-journey--eta .qw-journey-eta{margin-top:0}
+#qwResCard .qw-journey--eta .qw-journey-eta{margin-top:0;padding:0;background:none;box-shadow:none}
+#qwResCard .qw-journey-eta-label{width:auto;font:400 13px/1.3 var(--font-sans);letter-spacing:0;text-transform:none}
+#qwResCard .qw-journey-eta-date{font-size:16px}
+#qwResCard .qw-btn-q{padding:12px}
 /* "N left today" is a badge on the card's top edge, like Recommended. */
-#qwResCard .qw-speed-card{position:relative}
-#qwResCard .qw-rec.qw-speed-tag{display:block;position:absolute;top:-9px;right:10px;margin:0;padding:3px 8px;font:600 11px/1.1 var(--font-sans);color:#fff;background:#e5600b}
+#qwResCard .qw-speed-tag{margin:0;background:#e5600b}
 #qwResCard .qw-speed .qw-opt-row{row-gap:14px}
 /* Turnaround is the fourth trust cell: no box of its own. Phone: value first, like the other cells, and the link goes (express is right below). */
-#qwResCard .qw-trust-cross>.qw-tat{margin:0;border-radius:0;padding:14px 16px}
 #qwResCard .qw-tat-copy{display:flex;flex-direction:column}
-#qwResCard .qw-tat-val{order:-1}
+#qwResCard .qw-tat-val{order:-1;font-size:14px}
 @media (max-width:719px){
-  #qwResCard .qw-tat .qw-res-link{display:none}
-  #qwResCard .qw-trust-cross>.qw-trust-cell{padding:10px 12px}
-  #qwResCard .qw-tat-val{font-size:14px}
   #qwResCard>.qw-klarna-line{margin-top:16px}
 }
 /* Quote page: Back only, no breadcrumbs, less space above the card. */
@@ -3192,9 +3173,6 @@ body:has(.qw-step.on #qwResCard) .qw-crumb-back{display:inline-flex;align-items:
   .qw-section:has(.qw-step.on #qwResCard) .qw-wizard{padding-top:12px}
   /* Return date on one line with no box, as on desktop; the guarantee sits under it. */
   #qwResCard .qw-turn .qw-journey--eta{margin-top:14px;padding:0;background:none;box-shadow:none}
-  #qwResCard .qw-turn .qw-journey--eta .qw-journey-eta{align-items:baseline;padding:0;background:none;box-shadow:none}
-  #qwResCard .qw-turn .qw-journey--eta .qw-journey-eta-label{width:auto;font:400 13px/1.3 var(--font-sans);letter-spacing:0;text-transform:none}
-  #qwResCard .qw-turn .qw-journey--eta .qw-journey-eta-date{font-size:16px}
   /* Klarna as wide as the boxes above it. */
   #qwResCard>.qw-klarna-line{padding-left:0;padding-right:0}
 }
