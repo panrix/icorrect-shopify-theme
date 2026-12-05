@@ -1422,6 +1422,43 @@
   .ic13-models-table .ic13-num { text-align: right; padding-right: 0; white-space: nowrap; }
   .ic13-models-table td:nth-child(2) { overflow-wrap: anywhere; }
   .ic13-models-table .ic13-th-sub { display: none; }
+  .ic13-model-name-link {
+    color: var(--ic13-fg-1);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .ic13-model-name-link:hover {
+    color: var(--ic13-accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .ic13-price-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 32px;
+    padding: 4px 10px;
+    border-radius: var(--ic13-r-sm);
+    border: 1px solid var(--ic13-line-strong);
+    background: #ffffff;
+    color: var(--ic13-fg-1);
+    font-size: var(--ic13-text-xs);
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+  }
+  .ic13-price-btn:hover {
+    border-color: var(--ic13-accent);
+    background: var(--ic13-accent-soft);
+    color: var(--ic13-accent);
+  }
+  .ic13-price-btn:focus-visible {
+    outline: 2px solid var(--ic13-accent);
+    outline-offset: 2px;
+  }
 
   /* 10. FAQS ACCORDION (#fafafa) */
   .ic13-faq-list {
@@ -1829,9 +1866,9 @@
     .ic13-models-table tbody { display: block; }
     .ic13-models-table tr {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 48px 50px 52px;
-      column-gap: var(--ic13-space-2);
-      align-items: start;
+      grid-template-columns: minmax(0, 1fr) 54px 54px 58px;
+      column-gap: 6px;
+      align-items: center;
     }
     .ic13-models-table th,
     .ic13-models-table td { padding-right: 0; border-top: 0; }
@@ -1843,7 +1880,8 @@
     .ic13-models-table tbody td.ic13-num { grid-row: 1 / span 2; align-self: center; }
     .ic13-models-table .ic13-col-code { display: none; }
     .ic13-models-table .ic13-th-sub { display: inline; }
-    .ic13-models-table .ic13-from { display: block; font-size: 11px; line-height: 14px; color: var(--ic13-fg-3); }
+    .ic13-models-table .ic13-from { display: block; font-size: 10px; line-height: 11px; font-weight: 500; color: var(--ic13-fg-3); }
+    .ic13-price-btn { width: 100%; flex-direction: column; gap: 1px; padding: 4px 4px; font-size: 12px; min-height: 34px; }
 
     .ic13-faq-btn { min-height: 52px; padding: var(--ic13-space-3) 0; }
     .ic13-faq-answer { padding: 0 0 var(--ic13-space-4); }
@@ -2383,219 +2421,10 @@
     </div>
   </section>
 
-  <!-- BAND 9: MODEL FINDER & LIVE COVERAGE TABLE (#ffffff) -->
-  <section class="ic13-section" id="models" aria-labelledby="models-title">
-    <div class="ic13-container">
-      <div class="ic13-identify-card" id="identify">
-        <div class="ic13-identify-grid">
-          <div class="ic13-identify-visual" aria-hidden="true">
-            <div class="ic13-identify-visual-inner">
-              <div class="ic13-identify-plate">
-                <span class="ic13-identify-plate-line muted">Designed by Apple in California</span>
-                <span class="ic13-identify-plate-line highlight">Model <span class="hl">A2442</span> EMC 3650</span>
-                <span class="ic13-identify-plate-line muted">Printed on the underside, near the hinge</span>
-              </div>
-            </div>
-          </div>
-          <div class="ic13-identify-text">
-            <span class="ic13-mono-label">Not sure which MacBook you have?</span>
-            <h2>Find your model number in 5 seconds</h2>
-            <p>Turn your MacBook over. Look for the letter A followed by four digits printed near the hinge. Enter it below to check live screen, battery, and logic board pricing for your exact model.</p>
-            <label class="ic13-field-label" for="ic13-model-input-{{ section.id }}">
-              Model A-number <span class="ic13-field-hint">(for example A2442 or A2681)</span>
-            </label>
-            <form class="ic13-identify-form" data-ic13-identify-form novalidate>
-              <input
-                id="ic13-model-input-{{ section.id }}"
-                type="text"
-                inputmode="text"
-                autocomplete="off"
-                autocapitalize="characters"
-                spellcheck="false"
-                maxlength="12"
-                placeholder="e.g. A2442"
-                aria-describedby="ic13-model-error-{{ section.id }}"
-              >
-              <button class="ic13-btn-dark" type="submit">Check model</button>
-            </form>
-            <p class="ic13-identify-error" id="ic13-model-error-{{ section.id }}" role="alert" hidden></p>
-            <div class="ic13-identify-result" data-ic13-identify-result role="status" aria-live="polite"></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="ic13-section-head">
-        <h2 class="ic13-section-title" id="models-title">MacBook models we repair in London</h2>
-        <p class="ic13-section-lead">MacBook Air and MacBook Pro from M1 to M4 and Intel. Screen and battery prices below are live. Logic board repairs start from £249 on every model after a £49 diagnostic with a written fixed quote in 2 working days.</p>
-      </div>
-
-      <div class="ic13-models-grid">
-        <div class="ic13-models-group">
-          <h3>MacBook Air 13-inch</h3>
-          <table class="ic13-models-table">
-            <caption class="ic13-visually-hidden">MacBook Air 13-inch models, A-numbers and starting prices</caption>
-            <thead>
-              <tr><th scope="col">Model<span class="ic13-th-sub"> / A-number</span></th><th scope="col" class="ic13-col-code">A-number</th><th scope="col" class="ic13-num">Screen</th><th scope="col" class="ic13-num">Battery</th><th scope="col" class="ic13-num">Board</th></tr>
-            </thead>
-            <tbody>
-              <tr data-codes="A2337" data-name="MacBook Air 13-inch M1 (2020)" data-screen="£339" data-battery="£229" data-board="from £249">
-                <th scope="row">M1 (2020)</th><td>A2337</td><td class="ic13-num">£339</td><td class="ic13-num">£229</td><td class="ic13-num"><span class="ic13-from">from </span>£249</td>
-              </tr>
-              <tr data-codes="A2681" data-name="MacBook Air 13-inch M2 (2022)" data-screen="£399" data-battery="£279" data-board="from £249">
-                <th scope="row">M2 (2022)</th><td>A2681</td><td class="ic13-num">£399</td><td class="ic13-num">£279</td><td class="ic13-num"><span class="ic13-from">from </span>£249</td>
-              </tr>
-              <tr data-codes="A3113" data-name="MacBook Air 13-inch M3 (2024)" data-screen="£429" data-battery="£279" data-board="from £249">
-                <th scope="row">M3 (2024)</th><td>A3113</td><td class="ic13-num">£429</td><td class="ic13-num">£279</td><td class="ic13-num"><span class="ic13-from">from </span>£249</td>
-              </tr>
-              <tr data-codes="A3240" data-name="MacBook Air 13-inch M4 (2025)" data-screen="£479" data-battery="£299" data-board="from £249">
-                <th scope="row">M4 (2025)</th><td>A3240</td><td class="ic13-num">£479</td><td class="ic13-num">£299</td><td class="ic13-num"><span class="ic13-from">from </span>£249</td>
-              </tr>
-              <tr data-codes="A1466" data-name="MacBook Air 13-inch Intel, 2012 to 2017" data-screen="£299" data-battery="£159" data-board="from £249">
-                <th scope="row">Intel, 2012 to 2017</th><td>A1466</td><td class="ic13-num">£299</td><td class="ic13-num">£159</td><td class="ic13-num"><span class="ic13-from">from </span>£249</td>
-              </tr>
-              <tr data-codes="A1932" data-name="MacBook Air 13-inch Intel, 2018 to 2019" data-screen="£299" data-battery="£249" data-board="from £249">
-                <th scope="row">Intel, 2018 to 2019</th><td>A1932</td><td class="ic13-num">£299</td><td class="ic13-num">£249</td><td class="ic13-num"><span class="ic13-from">from </span>£249</td>
-              </tr>
-              <tr data-codes="A2179" data-name="MacBook Air 13-inch Intel, 2020" data-screen="£299" data-battery="£229" data-board="from £249">
-                <th scope="row">Intel, 2020</th><td>A2179</td><td class="ic13-num">£299</td><td class="ic13-num">£229</td><td class="ic13-num"><span class="ic13-from">from </span>£249</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="ic13-models-group">
-          <h3>MacBook Air 15-inch</h3>
-          <table class="ic13-models-table">
-            <caption class="ic13-visually-hidden">MacBook Air 15-inch models, A-numbers and starting prices</caption>
-            <thead>
-              <tr><th scope="col">Model<span class="ic13-th-sub"> / A-number</span></th><th scope="col" class="ic13-col-code">A-number</th><th scope="col" class="ic13-num">Screen</th><th scope="col" class="ic13-num">Battery</th><th scope="col" class="ic13-num">Board</th></tr>
-            </thead>
-            <tbody>
-              <tr data-codes="A2941" data-name="MacBook Air 15-inch M2 (2023)" data-screen="£449" data-battery="£279" data-board="from £249">
-                <th scope="row">M2 (2023)</th><td>A2941</td><td class="ic13-num">£449</td><td class="ic13-num">£279</td><td class="ic13-num"><span class="ic13-from">from </span>£249</td>
-              </tr>
-              <tr data-codes="A3114" data-name="MacBook Air 15-inch M3 (2024)" data-screen="£469" data-battery="£279" data-board="from £249">
-                <th scope="row">M3 (2024)</th><td>A3114</td><td class="ic13-num">£469</td><td class="ic13-num">£279</td><td class="ic13-num"><span class="ic13-from">from </span>£249</td>
-              </tr>
-              <tr data-codes="A3241" data-name="MacBook Air 15-inch M4 (2025)" data-screen="£519" data-battery="£299" data-board="from £249">
-                <th scope="row">M4 (2025)</th><td>A3241</td><td class="ic13-num">£519</td><td class="ic13-num">£299</td><td class="ic13-num"><span class="ic13-from">from </span>£249</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="ic13-models-group">
-          <h3>MacBook Pro 13-inch</h3>
-          <table class="ic13-models-table">
-            <caption class="ic13-visually-hidden">MacBook Pro 13-inch models, A-numbers and starting prices</caption>
-            <thead>
-              <tr><th scope="col">Model<span class="ic13-th-sub"> / A-number</span></th><th scope="col" class="ic13-col-code">A-number</th><th scope="col" class="ic13-num">Screen</th><th scope="col" class="ic13-num">Battery</th><th scope="col" class="ic13-num">Board</th></tr>
-            </thead>
-            <tbody>
-              <tr data-codes="A2338" data-name="MacBook Pro 13-inch M1 (2020)" data-screen="£399" data-battery="£249" data-board="from £249">
-                <th scope="row">M1 (2020)</th><td>A2338</td><td class="ic13-num">£399</td><td class="ic13-num">£249</td><td class="ic13-num"><span class="ic13-from">from </span>£249</td>
-              </tr>
-              <tr data-codes="A2338" data-name="MacBook Pro 13-inch M2 (2022)" data-screen="£429" data-battery="£249" data-board="from £249">
-                <th scope="row">M2 (2022)</th><td>A2338</td><td class="ic13-num">£429</td><td class="ic13-num">£249</td><td class="ic13-num"><span class="ic13-from">from </span>£249</td>
-              </tr>
-              <tr data-codes="A1989" data-name="MacBook Pro 13-inch Intel, 2018 to 2019" data-screen="£299" data-battery="£249" data-board="from £249">
-                <th scope="row">Intel, 2018 to 2019</th><td>A1989</td><td class="ic13-num">£299</td><td class="ic13-num">£249</td><td class="ic13-num"><span class="ic13-from">from </span>£249</td>
-              </tr>
-              <tr data-codes="A2159" data-name="MacBook Pro 13-inch Intel, 2019" data-screen="£329" data-battery="£249" data-board="from £249">
-                <th scope="row">Intel, 2019</th><td>A2159</td><td class="ic13-num">£329</td><td class="ic13-num">£249</td><td class="ic13-num"><span class="ic13-from">from </span>£249</td>
-              </tr>
-              <tr data-codes="A2251" data-name="MacBook Pro 13-inch Intel, 2020" data-screen="£329" data-battery="£249" data-board="from £249">
-                <th scope="row">Intel, 2020 (4 ports)</th><td>A2251</td><td class="ic13-num">£329</td><td class="ic13-num">£249</td><td class="ic13-num"><span class="ic13-from">from </span>£249</td>
-              </tr>
-              <tr data-codes="A2289" data-name="MacBook Pro 13-inch Intel, 2020" data-screen="£329" data-battery="£249" data-board="from £249">
-                <th scope="row">Intel, 2020 (2 ports)</th><td>A2289</td><td class="ic13-num">£329</td><td class="ic13-num">£249</td><td class="ic13-num"><span class="ic13-from">from </span>£249</td>
-              </tr>
-              <tr data-codes="A1706" data-name="MacBook Pro 13-inch Intel, 2016 to 2018" data-screen="£399" data-battery="£299" data-board="from £249">
-                <th scope="row">Intel, 2016 to 2018</th><td>A1706</td><td class="ic13-num">£399</td><td class="ic13-num">£299</td><td class="ic13-num"><span class="ic13-from">from </span>£249</td>
-              </tr>
-              <tr data-codes="A1708" data-name="MacBook Pro 13-inch Intel, 2016 to 2017" data-screen="£399" data-battery="£299" data-board="from £249">
-                <th scope="row">Intel, 2016 to 2017</th><td>A1708</td><td class="ic13-num">£399</td><td class="ic13-num">£299</td><td class="ic13-num"><span class="ic13-from">from </span>£249</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="ic13-models-group">
-          <h3>MacBook Pro 14-inch</h3>
-          <table class="ic13-models-table">
-            <caption class="ic13-visually-hidden">MacBook Pro 14-inch models, A-numbers and starting prices</caption>
-            <thead>
-              <tr><th scope="col">Model<span class="ic13-th-sub"> / A-number</span></th><th scope="col" class="ic13-col-code">A-number</th><th scope="col" class="ic13-num">Screen</th><th scope="col" class="ic13-num">Battery</th><th scope="col" class="ic13-num">Board</th></tr>
-            </thead>
-            <tbody>
-              <tr data-codes="A2442" data-name="MacBook Pro 14-inch M1 Pro/Max (2021)" data-screen="£549" data-battery="£279" data-board="from £249">
-                <th scope="row">M1 Pro/Max (2021)</th><td>A2442</td><td class="ic13-num">£549</td><td class="ic13-num">£279</td><td class="ic13-num"><span class="ic13-from">from </span>£249</td>
-              </tr>
-              <tr data-codes="A2779" data-name="MacBook Pro 14-inch M2 Pro/Max (2023)" data-screen="£599" data-battery="£279" data-board="from £249">
-                <th scope="row">M2 Pro/Max (2023)</th><td>A2779</td><td class="ic13-num">£599</td><td class="ic13-num">£279</td><td class="ic13-num"><span class="ic13-from">from </span>£249</td>
-              </tr>
-              <tr data-codes="A2918 A2992" data-name="MacBook Pro 14-inch M3 Pro/Max (2023)" data-screen="£599" data-battery="£279" data-board="from £249">
-                <th scope="row">M3 Pro/Max (2023)</th><td>A2918 / A2992</td><td class="ic13-num">£599</td><td class="ic13-num">£279</td><td class="ic13-num"><span class="ic13-from">from </span>£249</td>
-              </tr>
-              <tr data-codes="A3112 A3185 A3401" data-name="MacBook Pro 14-inch M4 Pro/Max (2024)" data-screen="£649" data-battery="£299" data-board="from £249">
-                <th scope="row">M4 Pro/Max (2024)</th><td>A3112 / A3185 / A3401</td><td class="ic13-num">£649</td><td class="ic13-num">£299</td><td class="ic13-num"><span class="ic13-from">from </span>£249</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="ic13-models-group">
-          <h3>MacBook Pro 15-inch</h3>
-          <table class="ic13-models-table">
-            <caption class="ic13-visually-hidden">MacBook Pro 15-inch models, A-numbers and starting prices</caption>
-            <thead>
-              <tr><th scope="col">Model<span class="ic13-th-sub"> / A-number</span></th><th scope="col" class="ic13-col-code">A-number</th><th scope="col" class="ic13-num">Screen</th><th scope="col" class="ic13-num">Battery</th><th scope="col" class="ic13-num">Board</th></tr>
-            </thead>
-            <tbody>
-              <tr data-codes="A1990" data-name="MacBook Pro 15-inch Intel, 2018 to 2019" data-screen="£649" data-battery="£299" data-board="from £249">
-                <th scope="row">Intel, 2018 to 2019</th><td>A1990</td><td class="ic13-num">£649</td><td class="ic13-num">£299</td><td class="ic13-num"><span class="ic13-from">from </span>£249</td>
-              </tr>
-              <tr data-codes="A1707" data-name="MacBook Pro 15-inch Intel Retina, 2016 to 2017" data-screen="£649" data-battery="£299" data-board="from £249">
-                <th scope="row">Intel Retina, 2016 to 2017</th><td>A1707</td><td class="ic13-num">£649</td><td class="ic13-num">£299</td><td class="ic13-num"><span class="ic13-from">from </span>£249</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="ic13-models-group">
-          <h3>MacBook Pro 16-inch</h3>
-          <table class="ic13-models-table">
-            <caption class="ic13-visually-hidden">MacBook Pro 16-inch models, A-numbers and starting prices</caption>
-            <thead>
-              <tr><th scope="col">Model<span class="ic13-th-sub"> / A-number</span></th><th scope="col" class="ic13-col-code">A-number</th><th scope="col" class="ic13-num">Screen</th><th scope="col" class="ic13-num">Battery</th><th scope="col" class="ic13-num">Board</th></tr>
-            </thead>
-            <tbody>
-              <tr data-codes="A2141" data-name="MacBook Pro 16-inch Intel, 2019" data-screen="£649" data-battery="£299" data-board="from £249">
-                <th scope="row">Intel, 2019</th><td>A2141</td><td class="ic13-num">£649</td><td class="ic13-num">£299</td><td class="ic13-num"><span class="ic13-from">from </span>£249</td>
-              </tr>
-              <tr data-codes="A2485" data-name="MacBook Pro 16-inch M1 Pro/Max (2021)" data-screen="£599" data-battery="£279" data-board="from £249">
-                <th scope="row">M1 Pro/Max (2021)</th><td>A2485</td><td class="ic13-num">£599</td><td class="ic13-num">£279</td><td class="ic13-num"><span class="ic13-from">from </span>£249</td>
-              </tr>
-              <tr data-codes="A2780" data-name="MacBook Pro 16-inch M2 Pro/Max (2023)" data-screen="£639" data-battery="£279" data-board="from £249">
-                <th scope="row">M2 Pro/Max (2023)</th><td>A2780</td><td class="ic13-num">£639</td><td class="ic13-num">£279</td><td class="ic13-num"><span class="ic13-from">from </span>£249</td>
-              </tr>
-              <tr data-codes="A2991" data-name="MacBook Pro 16-inch M3 Pro/Max (2023)" data-screen="£699" data-battery="£279" data-board="from £249">
-                <th scope="row">M3 Pro/Max (2023)</th><td>A2991</td><td class="ic13-num">£699</td><td class="ic13-num">£279</td><td class="ic13-num"><span class="ic13-from">from </span>£249</td>
-              </tr>
-              <tr data-codes="A3186 A3403" data-name="MacBook Pro 16-inch M4 Pro/Max (2024)" data-screen="£799" data-battery="£299" data-board="from £249">
-                <th scope="row">M4 Pro/Max (2024)</th><td>A3186 / A3403</td><td class="ic13-num">£799</td><td class="ic13-num">£299</td><td class="ic13-num"><span class="ic13-from">from </span>£249</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- BAND 10: FAQS (#fafafa) -->
+  <!-- BAND 9: FAQS (#ffffff) -->
   {%- assign faq_blocks = section.blocks | where: 'type', 'faq' -%}
   {%- if faq_blocks.size > 0 -%}
-  <section class="ic13-section ic13-section-soft" id="faqs">
+  <section class="ic13-section" id="faqs">
     <div class="ic13-container">
       <div class="ic13-section-head">
         <h2 class="ic13-section-title">{{ section.settings.faq_heading | default: 'MacBook Repair London FAQs' }}</h2>
@@ -2657,6 +2486,215 @@
   }
   </script>
   {%- endif -%}
+
+  <!-- BAND 10: MODEL FINDER & LIVE COVERAGE TABLE (#fafafa) -->
+  <section class="ic13-section ic13-section-soft" id="models" aria-labelledby="models-title">
+    <div class="ic13-container">
+      <div class="ic13-identify-card" id="identify">
+        <div class="ic13-identify-grid">
+          <div class="ic13-identify-visual" aria-hidden="true">
+            <div class="ic13-identify-visual-inner">
+              <div class="ic13-identify-plate">
+                <span class="ic13-identify-plate-line muted">Designed by Apple in California</span>
+                <span class="ic13-identify-plate-line highlight">Model <span class="hl">A2442</span> EMC 3650</span>
+                <span class="ic13-identify-plate-line muted">Printed on the underside, near the hinge</span>
+              </div>
+            </div>
+          </div>
+          <div class="ic13-identify-text">
+            <span class="ic13-mono-label">Not sure which MacBook you have?</span>
+            <h2>Find your model number in 5 seconds</h2>
+            <p>Turn your MacBook over. Look for the letter A followed by four digits printed near the hinge. Enter it below to check live screen, battery, and logic board pricing for your exact model.</p>
+            <label class="ic13-field-label" for="ic13-model-input-{{ section.id }}">
+              Model A-number <span class="ic13-field-hint">(for example A2442 or A2681)</span>
+            </label>
+            <form class="ic13-identify-form" data-ic13-identify-form novalidate>
+              <input
+                id="ic13-model-input-{{ section.id }}"
+                type="text"
+                inputmode="text"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                maxlength="12"
+                placeholder="e.g. A2442"
+                aria-describedby="ic13-model-error-{{ section.id }}"
+              >
+              <button class="ic13-btn-dark" type="submit">Check model</button>
+            </form>
+            <p class="ic13-identify-error" id="ic13-model-error-{{ section.id }}" role="alert" hidden></p>
+            <div class="ic13-identify-result" data-ic13-identify-result role="status" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ic13-section-head">
+        <h2 class="ic13-section-title" id="models-title">MacBook models we repair in London</h2>
+        <p class="ic13-section-lead">MacBook Air and MacBook Pro from M1 to M4 and Intel. Screen and battery prices below are live. Logic board repairs start from £249 on every model after a £49 diagnostic with a written fixed quote in 2 working days.</p>
+      </div>
+
+      <div class="ic13-models-grid">
+        <div class="ic13-models-group">
+          <h3>MacBook Air 13-inch</h3>
+          <table class="ic13-models-table">
+            <caption class="ic13-visually-hidden">MacBook Air 13-inch models, A-numbers and starting prices</caption>
+            <thead>
+              <tr><th scope="col">Model<span class="ic13-th-sub"> / A-number</span></th><th scope="col" class="ic13-col-code">A-number</th><th scope="col" class="ic13-num">Screen</th><th scope="col" class="ic13-num">Battery</th><th scope="col" class="ic13-num">Board</th></tr>
+            </thead>
+            <tbody>
+              <tr data-codes="A2337" data-name="MacBook Air 13-inch M1 (2020)" data-screen="£339" data-battery="£229" data-board="from £249">
+                <th scope="row"><a class="ic13-model-name-link" href="/collections/macbook-air-13-m1-a2337-2020-repair-prices">M1 (2020)</a></th><td>A2337</td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-air-13-m1-2020-a2337-screen-repair" aria-label="MacBook Air 13-inch M1 (2020) screen repair (£339)">£339</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-air-13-m1-2020-a2337-battery-repair" aria-label="MacBook Air 13-inch M1 (2020) battery replacement (£229)">£229</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-air-13-m1-2020-a2337-diagnostic" aria-label="MacBook Air 13-inch M1 (2020) logic board diagnostic (from £249)"><span class="ic13-from">from </span>£249</a></td>
+              </tr>
+              <tr data-codes="A2681" data-name="MacBook Air 13-inch M2 (2022)" data-screen="£399" data-battery="£279" data-board="from £249">
+                <th scope="row"><a class="ic13-model-name-link" href="/collections/macbook-air-13-m2-a2681-2022-repair-prices">M2 (2022)</a></th><td>A2681</td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-air-13-m2-2022-a2681-screen-repair" aria-label="MacBook Air 13-inch M2 (2022) screen repair (£399)">£399</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-air-13-m2-2022-a2681-battery-repair" aria-label="MacBook Air 13-inch M2 (2022) battery replacement (£279)">£279</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-air-13-m2-2022-a2681-diagnostic" aria-label="MacBook Air 13-inch M2 (2022) logic board diagnostic (from £249)"><span class="ic13-from">from </span>£249</a></td>
+              </tr>
+              <tr data-codes="A3113" data-name="MacBook Air 13-inch M3 (2024)" data-screen="£429" data-battery="£279" data-board="from £249">
+                <th scope="row"><a class="ic13-model-name-link" href="/collections/macbook-air-13-m3-a3113-2024-repair-prices">M3 (2024)</a></th><td>A3113</td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-air-13-m3-2024-a3113-screen-repair" aria-label="MacBook Air 13-inch M3 (2024) screen repair (£429)">£429</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-air-13-m3-2024-a3113-battery-repair" aria-label="MacBook Air 13-inch M3 (2024) battery replacement (£279)">£279</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-air-13-m3-2024-a3113-diagnostic" aria-label="MacBook Air 13-inch M3 (2024) logic board diagnostic (from £249)"><span class="ic13-from">from </span>£249</a></td>
+              </tr>
+              <tr data-codes="A3240" data-name="MacBook Air 13-inch M4 (2025)" data-screen="£479" data-battery="£299" data-board="from £249">
+                <th scope="row"><a class="ic13-model-name-link" href="/collections/macbook-air-13-m4-a3240-2025-repair-prices">M4 (2025)</a></th><td>A3240</td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-air-13-m4-2025-a3240-screen-repair" aria-label="MacBook Air 13-inch M4 (2025) screen repair (£479)">£479</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-air-13-m4-2025-a3240-battery-repair" aria-label="MacBook Air 13-inch M4 (2025) battery replacement (£299)">£299</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-air-13-m4-2025-a3240-diagnostic" aria-label="MacBook Air 13-inch M4 (2025) logic board diagnostic (from £249)"><span class="ic13-from">from </span>£249</a></td>
+              </tr>
+              <tr data-codes="A1466" data-name="MacBook Air 13-inch Intel, 2012 to 2017" data-screen="£299" data-battery="£159" data-board="from £249">
+                <th scope="row">Intel, 2012 to 2017</th><td>A1466</td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-air-13-2012-a1466-screen-repair" aria-label="MacBook Air 13-inch Intel, 2012 to 2017 screen repair (£299)">£299</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-air-13-2012-a1466-battery-repair" aria-label="MacBook Air 13-inch Intel, 2012 to 2017 battery replacement (£159)">£159</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-air-13-2012-a1466-diagnostic" aria-label="MacBook Air 13-inch Intel, 2012 to 2017 logic board diagnostic (from £249)"><span class="ic13-from">from </span>£249</a></td>
+              </tr>
+              <tr data-codes="A1932" data-name="MacBook Air 13-inch Intel, 2018 to 2019" data-screen="£299" data-battery="£249" data-board="from £249">
+                <th scope="row"><a class="ic13-model-name-link" href="/collections/macbook-air-13-a1932-2018-2019-repair-prices">Intel, 2018 to 2019</a></th><td>A1932</td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-air-13-2018-a1932-screen-repair" aria-label="MacBook Air 13-inch Intel, 2018 to 2019 screen repair (£299)">£299</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-air-13-2018-a1932-battery-repair" aria-label="MacBook Air 13-inch Intel, 2018 to 2019 battery replacement (£249)">£249</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-air-13-2018-a1932-diagnostic" aria-label="MacBook Air 13-inch Intel, 2018 to 2019 logic board diagnostic (from £249)"><span class="ic13-from">from </span>£249</a></td>
+              </tr>
+              <tr data-codes="A2179" data-name="MacBook Air 13-inch Intel, 2020" data-screen="£299" data-battery="£229" data-board="from £249">
+                <th scope="row"><a class="ic13-model-name-link" href="/collections/macbook-air-13-a2179-2020-repair-prices">Intel, 2020</a></th><td>A2179</td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-air-13-2020-a2179-screen-repair" aria-label="MacBook Air 13-inch Intel, 2020 screen repair (£299)">£299</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-air-13-2020-a2179-battery-repair" aria-label="MacBook Air 13-inch Intel, 2020 battery replacement (£229)">£229</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-air-13-2020-a2179-diagnostic" aria-label="MacBook Air 13-inch Intel, 2020 logic board diagnostic (from £249)"><span class="ic13-from">from </span>£249</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="ic13-models-group">
+          <h3>MacBook Air 15-inch</h3>
+          <table class="ic13-models-table">
+            <caption class="ic13-visually-hidden">MacBook Air 15-inch models, A-numbers and starting prices</caption>
+            <thead>
+              <tr><th scope="col">Model<span class="ic13-th-sub"> / A-number</span></th><th scope="col" class="ic13-col-code">A-number</th><th scope="col" class="ic13-num">Screen</th><th scope="col" class="ic13-num">Battery</th><th scope="col" class="ic13-num">Board</th></tr>
+            </thead>
+            <tbody>
+              <tr data-codes="A2941" data-name="MacBook Air 15-inch M2 (2023)" data-screen="£449" data-battery="£279" data-board="from £249">
+                <th scope="row"><a class="ic13-model-name-link" href="/collections/macbook-air-15-m2-a2941-2023-repair-prices">M2 (2023)</a></th><td>A2941</td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-air-15-m2-a2941-2023-screen-repair" aria-label="MacBook Air 15-inch M2 (2023) screen repair (£449)">£449</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-air-15-m2-a2941-2023-battery-repair" aria-label="MacBook Air 15-inch M2 (2023) battery replacement (£279)">£279</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-air-15-m2-a2941-2023-diagnostic" aria-label="MacBook Air 15-inch M2 (2023) logic board diagnostic (from £249)"><span class="ic13-from">from </span>£249</a></td>
+              </tr>
+              <tr data-codes="A3114" data-name="MacBook Air 15-inch M3 (2024)" data-screen="£469" data-battery="£279" data-board="from £249">
+                <th scope="row"><a class="ic13-model-name-link" href="/collections/macbook-air-15-m3-a3114-2024-repair-prices">M3 (2024)</a></th><td>A3114</td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-air-15-m3-a3114-2024-screen-repair" aria-label="MacBook Air 15-inch M3 (2024) screen repair (£469)">£469</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-air-15-m3-a3114-2024-battery-repair" aria-label="MacBook Air 15-inch M3 (2024) battery replacement (£279)">£279</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-air-15-m3-a3114-2024-diagnostic" aria-label="MacBook Air 15-inch M3 (2024) logic board diagnostic (from £249)"><span class="ic13-from">from </span>£249</a></td>
+              </tr>
+              <tr data-codes="A3241" data-name="MacBook Air 15-inch M4 (2025)" data-screen="£519" data-battery="£299" data-board="from £249">
+                <th scope="row"><a class="ic13-model-name-link" href="/collections/macbook-air-15-m4-a3241-2025-repair-prices">M4 (2025)</a></th><td>A3241</td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-air-15-m4-2025-a3241-screen-repair" aria-label="MacBook Air 15-inch M4 (2025) screen repair (£519)">£519</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-air-15-m4-2025-a3241-battery-repair" aria-label="MacBook Air 15-inch M4 (2025) battery replacement (£299)">£299</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-air-15-m4-2025-a3241-diagnostic" aria-label="MacBook Air 15-inch M4 (2025) logic board diagnostic (from £249)"><span class="ic13-from">from </span>£249</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="ic13-models-group">
+          <h3>MacBook Pro 13-inch</h3>
+          <table class="ic13-models-table">
+            <caption class="ic13-visually-hidden">MacBook Pro 13-inch models, A-numbers and starting prices</caption>
+            <thead>
+              <tr><th scope="col">Model<span class="ic13-th-sub"> / A-number</span></th><th scope="col" class="ic13-col-code">A-number</th><th scope="col" class="ic13-num">Screen</th><th scope="col" class="ic13-num">Battery</th><th scope="col" class="ic13-num">Board</th></tr>
+            </thead>
+            <tbody>
+              <tr data-codes="A2338" data-name="MacBook Pro 13-inch M1 (2020)" data-screen="£399" data-battery="£249" data-board="from £249">
+                <th scope="row"><a class="ic13-model-name-link" href="/collections/macbook-pro-13-m1-a2338-2020-repair-prices">M1 (2020)</a></th><td>A2338</td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-13-m1-2020-a2338-screen-repair" aria-label="MacBook Pro 13-inch M1 (2020) screen repair (£399)">£399</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-13-m1-2020-a2338-battery-repair" aria-label="MacBook Pro 13-inch M1 (2020) battery replacement (£249)">£249</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-13-m1-2020-a2338-diagnostic" aria-label="MacBook Pro 13-inch M1 (2020) logic board diagnostic (from £249)"><span class="ic13-from">from </span>£249</a></td>
+              </tr>
+              <tr data-codes="A2338" data-name="MacBook Pro 13-inch M2 (2022)" data-screen="£429" data-battery="£249" data-board="from £249">
+                <th scope="row"><a class="ic13-model-name-link" href="/collections/macbook-pro-13-m2-a2338-2022-repair-prices">M2 (2022)</a></th><td>A2338</td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-13-m2-2022-a2338-screen-repair" aria-label="MacBook Pro 13-inch M2 (2022) screen repair (£429)">£429</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-13-m2-2022-a2338-battery-repair" aria-label="MacBook Pro 13-inch M2 (2022) battery replacement (£249)">£249</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-13-m2-2022-a2338-diagnostic" aria-label="MacBook Pro 13-inch M2 (2022) logic board diagnostic (from £249)"><span class="ic13-from">from </span>£249</a></td>
+              </tr>
+              <tr data-codes="A1989" data-name="MacBook Pro 13-inch Intel, 2018 to 2019" data-screen="£299" data-battery="£249" data-board="from £249">
+                <th scope="row"><a class="ic13-model-name-link" href="/collections/macbook-pro-13-touch-bar-a1989-2018-2019-repair-prices">Intel, 2018 to 2019</a></th><td>A1989</td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-13-2018-a1989-screen-repair" aria-label="MacBook Pro 13-inch Intel, 2018 to 2019 screen repair (£299)">£299</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-13-2018-a1989-battery-repair" aria-label="MacBook Pro 13-inch Intel, 2018 to 2019 battery replacement (£249)">£249</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-13-2018-a1989-diagnostic" aria-label="MacBook Pro 13-inch Intel, 2018 to 2019 logic board diagnostic (from £249)"><span class="ic13-from">from </span>£249</a></td>
+              </tr>
+              <tr data-codes="A2159" data-name="MacBook Pro 13-inch Intel, 2019" data-screen="£329" data-battery="£249" data-board="from £249">
+                <th scope="row"><a class="ic13-model-name-link" href="/collections/macbook-pro-13-2tb-3-a2159-2019-repair-prices">Intel, 2019</a></th><td>A2159</td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-13-2019-a2159-screen-repair" aria-label="MacBook Pro 13-inch Intel, 2019 screen repair (£329)">£329</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-13-2019-a2159-battery-repair" aria-label="MacBook Pro 13-inch Intel, 2019 battery replacement (£249)">£249</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-13-2019-a2159-diagnostic" aria-label="MacBook Pro 13-inch Intel, 2019 logic board diagnostic (from £249)"><span class="ic13-from">from </span>£249</a></td>
+              </tr>
+              <tr data-codes="A2251" data-name="MacBook Pro 13-inch Intel, 2020" data-screen="£329" data-battery="£249" data-board="from £249">
+                <th scope="row"><a class="ic13-model-name-link" href="/collections/macbook-pro-13-4tb-3-a2251-2020-repair-prices">Intel, 2020 (4 ports)</a></th><td>A2251</td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-13-2020-a2251-screen-repair" aria-label="MacBook Pro 13-inch Intel, 2020 screen repair (£329)">£329</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-13-2020-a2251-battery-repair" aria-label="MacBook Pro 13-inch Intel, 2020 battery replacement (£249)">£249</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-13-2020-a2251-diagnostic" aria-label="MacBook Pro 13-inch Intel, 2020 logic board diagnostic (from £249)"><span class="ic13-from">from </span>£249</a></td>
+              </tr>
+              <tr data-codes="A2289" data-name="MacBook Pro 13-inch Intel, 2020" data-screen="£329" data-battery="£249" data-board="from £249">
+                <th scope="row"><a class="ic13-model-name-link" href="/collections/macbook-pro-13-2tb-3-a2289-2020-repair-prices">Intel, 2020 (2 ports)</a></th><td>A2289</td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-13-2020-a2289-screen-repair" aria-label="MacBook Pro 13-inch Intel, 2020 screen repair (£329)">£329</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-13-2020-a2289-battery-repair" aria-label="MacBook Pro 13-inch Intel, 2020 battery replacement (£249)">£249</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-13-2020-a2289-diagnostic" aria-label="MacBook Pro 13-inch Intel, 2020 logic board diagnostic (from £249)"><span class="ic13-from">from </span>£249</a></td>
+              </tr>
+              <tr data-codes="A1706" data-name="MacBook Pro 13-inch Intel, 2016 to 2018" data-screen="£399" data-battery="£299" data-board="from £249">
+                <th scope="row"><a class="ic13-model-name-link" href="/collections/macbook-pro-13-touch-bar-a1706-2016-2018-repair-prices">Intel, 2016 to 2018</a></th><td>A1706</td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-13-2016-a1706-screen-repair" aria-label="MacBook Pro 13-inch Intel, 2016 to 2018 screen repair (£399)">£399</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-13-2016-a1706-battery-repair" aria-label="MacBook Pro 13-inch Intel, 2016 to 2018 battery replacement (£299)">£299</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-13-2016-a1706-diagnostic" aria-label="MacBook Pro 13-inch Intel, 2016 to 2018 logic board diagnostic (from £249)"><span class="ic13-from">from </span>£249</a></td>
+              </tr>
+              <tr data-codes="A1708" data-name="MacBook Pro 13-inch Intel, 2016 to 2017" data-screen="£399" data-battery="£299" data-board="from £249">
+                <th scope="row"><a class="ic13-model-name-link" href="/collections/macbook-pro-13-a1708-2016-2017-repair-prices">Intel, 2016 to 2017</a></th><td>A1708</td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-13-2016-a1708-screen-repair" aria-label="MacBook Pro 13-inch Intel, 2016 to 2017 screen repair (£399)">£399</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-13-2016-a1708-battery-repair" aria-label="MacBook Pro 13-inch Intel, 2016 to 2017 battery replacement (£299)">£299</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-13-2016-a1708-diagnostic" aria-label="MacBook Pro 13-inch Intel, 2016 to 2017 logic board diagnostic (from £249)"><span class="ic13-from">from </span>£249</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="ic13-models-group">
+          <h3>MacBook Pro 14-inch</h3>
+          <table class="ic13-models-table">
+            <caption class="ic13-visually-hidden">MacBook Pro 14-inch models, A-numbers and starting prices</caption>
+            <thead>
+              <tr><th scope="col">Model<span class="ic13-th-sub"> / A-number</span></th><th scope="col" class="ic13-col-code">A-number</th><th scope="col" class="ic13-num">Screen</th><th scope="col" class="ic13-num">Battery</th><th scope="col" class="ic13-num">Board</th></tr>
+            </thead>
+            <tbody>
+              <tr data-codes="A2442" data-name="MacBook Pro 14-inch M1 Pro/Max (2021)" data-screen="£549" data-battery="£279" data-board="from £249">
+                <th scope="row"><a class="ic13-model-name-link" href="/collections/macbook-pro-14-m1-pro-max-a2442-2021-repair-prices">M1 Pro/Max (2021)</a></th><td>A2442</td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-14-m1-2021-a2442-screen-repair" aria-label="MacBook Pro 14-inch M1 Pro/Max (2021) screen repair (£549)">£549</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-14-m1-2021-a2442-battery-repair" aria-label="MacBook Pro 14-inch M1 Pro/Max (2021) battery replacement (£279)">£279</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-14-m1-2021-a2442-diagnostic" aria-label="MacBook Pro 14-inch M1 Pro/Max (2021) logic board diagnostic (from £249)"><span class="ic13-from">from </span>£249</a></td>
+              </tr>
+              <tr data-codes="A2779" data-name="MacBook Pro 14-inch M2 Pro/Max (2023)" data-screen="£599" data-battery="£279" data-board="from £249">
+                <th scope="row"><a class="ic13-model-name-link" href="/collections/macbook-pro-14-m2-pro-max-a2779-2023-repair-prices">M2 Pro/Max (2023)</a></th><td>A2779</td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-14-m2-2023-a2779-screen-repair" aria-label="MacBook Pro 14-inch M2 Pro/Max (2023) screen repair (£599)">£599</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-14-m2-2023-a2779-battery-repair" aria-label="MacBook Pro 14-inch M2 Pro/Max (2023) battery replacement (£279)">£279</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-14-m2-2023-a2779-diagnostic" aria-label="MacBook Pro 14-inch M2 Pro/Max (2023) logic board diagnostic (from £249)"><span class="ic13-from">from </span>£249</a></td>
+              </tr>
+              <tr data-codes="A2918 A2992" data-name="MacBook Pro 14-inch M3 Pro/Max (2023)" data-screen="£599" data-battery="£279" data-board="from £249">
+                <th scope="row"><a class="ic13-model-name-link" href="/collections/macbook-pro-14-m3-m3-pro-max-a2918-a2992-2023-repair-prices">M3 Pro/Max (2023)</a></th><td>A2918 / A2992</td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-14-m3-2023-a2918-a2992-screen-repair" aria-label="MacBook Pro 14-inch M3 Pro/Max (2023) screen repair (£599)">£599</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-14-m3-2023-a2918-a2992-battery-repair" aria-label="MacBook Pro 14-inch M3 Pro/Max (2023) battery replacement (£279)">£279</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-14-m3-2023-a2918-a2992-diagnostic" aria-label="MacBook Pro 14-inch M3 Pro/Max (2023) logic board diagnostic (from £249)"><span class="ic13-from">from </span>£249</a></td>
+              </tr>
+              <tr data-codes="A3112 A3185 A3401" data-name="MacBook Pro 14-inch M4 Pro/Max (2024)" data-screen="£649" data-battery="£299" data-board="from £249">
+                <th scope="row">M4 Pro/Max (2024)</th><td>A3112 / A3185 / A3401</td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-14-m4-2024-a3112-a3185-a3401-screen-repair" aria-label="MacBook Pro 14-inch M4 Pro/Max (2024) screen repair (£649)">£649</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-14-m4-2024-a3112-a3185-a3401-battery-repair" aria-label="MacBook Pro 14-inch M4 Pro/Max (2024) battery replacement (£299)">£299</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-14-m4-2024-a3112-a3185-a3401-diagnostic" aria-label="MacBook Pro 14-inch M4 Pro/Max (2024) logic board diagnostic (from £249)"><span class="ic13-from">from </span>£249</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="ic13-models-group">
+          <h3>MacBook Pro 15-inch</h3>
+          <table class="ic13-models-table">
+            <caption class="ic13-visually-hidden">MacBook Pro 15-inch models, A-numbers and starting prices</caption>
+            <thead>
+              <tr><th scope="col">Model<span class="ic13-th-sub"> / A-number</span></th><th scope="col" class="ic13-col-code">A-number</th><th scope="col" class="ic13-num">Screen</th><th scope="col" class="ic13-num">Battery</th><th scope="col" class="ic13-num">Board</th></tr>
+            </thead>
+            <tbody>
+              <tr data-codes="A1990" data-name="MacBook Pro 15-inch Intel, 2018 to 2019" data-screen="£649" data-battery="£299" data-board="from £249">
+                <th scope="row"><a class="ic13-model-name-link" href="/collections/macbook-pro-15-a1990-2018-2019-repair-prices">Intel, 2018 to 2019</a></th><td>A1990</td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-15-2018-a1990-screen-repair" aria-label="MacBook Pro 15-inch Intel, 2018 to 2019 screen repair (£649)">£649</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-15-2018-a1990-battery-repair" aria-label="MacBook Pro 15-inch Intel, 2018 to 2019 battery replacement (£299)">£299</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-15-2018-a1990-diagnostic" aria-label="MacBook Pro 15-inch Intel, 2018 to 2019 logic board diagnostic (from £249)"><span class="ic13-from">from </span>£249</a></td>
+              </tr>
+              <tr data-codes="A1707" data-name="MacBook Pro 15-inch Intel Retina, 2016 to 2017" data-screen="£649" data-battery="£299" data-board="from £249">
+                <th scope="row"><a class="ic13-model-name-link" href="/collections/macbook-pro-15-retina-a1707-2016-2017-repair-prices">Intel Retina, 2016 to 2017</a></th><td>A1707</td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-15-2016-a1707-screen-repair" aria-label="MacBook Pro 15-inch Intel Retina, 2016 to 2017 screen repair (£649)">£649</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-15-2016-a1707-battery-repair" aria-label="MacBook Pro 15-inch Intel Retina, 2016 to 2017 battery replacement (£299)">£299</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-15-2016-a1707-diagnostic" aria-label="MacBook Pro 15-inch Intel Retina, 2016 to 2017 logic board diagnostic (from £249)"><span class="ic13-from">from </span>£249</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="ic13-models-group">
+          <h3>MacBook Pro 16-inch</h3>
+          <table class="ic13-models-table">
+            <caption class="ic13-visually-hidden">MacBook Pro 16-inch models, A-numbers and starting prices</caption>
+            <thead>
+              <tr><th scope="col">Model<span class="ic13-th-sub"> / A-number</span></th><th scope="col" class="ic13-col-code">A-number</th><th scope="col" class="ic13-num">Screen</th><th scope="col" class="ic13-num">Battery</th><th scope="col" class="ic13-num">Board</th></tr>
+            </thead>
+            <tbody>
+              <tr data-codes="A2141" data-name="MacBook Pro 16-inch Intel, 2019" data-screen="£649" data-battery="£299" data-board="from £249">
+                <th scope="row"><a class="ic13-model-name-link" href="/collections/macbook-pro-16-a2141-2019-repair-prices">Intel, 2019</a></th><td>A2141</td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-16-2019-a2141-screen-repair" aria-label="MacBook Pro 16-inch Intel, 2019 screen repair (£649)">£649</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-16-2019-a2141-battery-repair" aria-label="MacBook Pro 16-inch Intel, 2019 battery replacement (£299)">£299</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-16-2019-a2141-diagnostic" aria-label="MacBook Pro 16-inch Intel, 2019 logic board diagnostic (from £249)"><span class="ic13-from">from </span>£249</a></td>
+              </tr>
+              <tr data-codes="A2485" data-name="MacBook Pro 16-inch M1 Pro/Max (2021)" data-screen="£599" data-battery="£279" data-board="from £249">
+                <th scope="row"><a class="ic13-model-name-link" href="/collections/macbook-pro-16-m1-pro-max-a2485-2021-repair-prices">M1 Pro/Max (2021)</a></th><td>A2485</td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-16-m1-2021-a2485-screen-repair" aria-label="MacBook Pro 16-inch M1 Pro/Max (2021) screen repair (£599)">£599</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-16-m1-2021-a2485-battery-repair" aria-label="MacBook Pro 16-inch M1 Pro/Max (2021) battery replacement (£279)">£279</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-16-m1-2021-a2485-diagnostic" aria-label="MacBook Pro 16-inch M1 Pro/Max (2021) logic board diagnostic (from £249)"><span class="ic13-from">from </span>£249</a></td>
+              </tr>
+              <tr data-codes="A2780" data-name="MacBook Pro 16-inch M2 Pro/Max (2023)" data-screen="£639" data-battery="£279" data-board="from £249">
+                <th scope="row"><a class="ic13-model-name-link" href="/collections/macbook-pro-16-m2-pro-max-a2780-2023-repair-prices">M2 Pro/Max (2023)</a></th><td>A2780</td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-16-m2-pro-max-a2780-2023-screen-repair" aria-label="MacBook Pro 16-inch M2 Pro/Max (2023) screen repair (£639)">£639</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-16-m2-2023-a2780-battery-repair" aria-label="MacBook Pro 16-inch M2 Pro/Max (2023) battery replacement (£279)">£279</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-16-m2-pro-max-a2780-2023-diagnostic" aria-label="MacBook Pro 16-inch M2 Pro/Max (2023) logic board diagnostic (from £249)"><span class="ic13-from">from </span>£249</a></td>
+              </tr>
+              <tr data-codes="A2991" data-name="MacBook Pro 16-inch M3 Pro/Max (2023)" data-screen="£699" data-battery="£279" data-board="from £249">
+                <th scope="row"><a class="ic13-model-name-link" href="/collections/macbook-pro-16-m3-pro-max-a2991-2023-repair-prices">M3 Pro/Max (2023)</a></th><td>A2991</td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-16-m3-2023-a2991-screen-repair" aria-label="MacBook Pro 16-inch M3 Pro/Max (2023) screen repair (£699)">£699</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-16-m3-2023-a2991-battery-repair" aria-label="MacBook Pro 16-inch M3 Pro/Max (2023) battery replacement (£279)">£279</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-16-m3-2023-a2991-diagnostic" aria-label="MacBook Pro 16-inch M3 Pro/Max (2023) logic board diagnostic (from £249)"><span class="ic13-from">from </span>£249</a></td>
+              </tr>
+              <tr data-codes="A3186 A3403" data-name="MacBook Pro 16-inch M4 Pro/Max (2024)" data-screen="£799" data-battery="£299" data-board="from £249">
+                <th scope="row"><a class="ic13-model-name-link" href="/collections/macbook-pro-16-m4-max-a3186-2024-repair-prices">M4 Pro/Max (2024)</a></th><td>A3186 / A3403</td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-16-m4-2024-a3186-a3403-screen-repair" aria-label="MacBook Pro 16-inch M4 Pro/Max (2024) screen repair (£799)">£799</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-16-m4-2024-a3186-a3403-battery-repair" aria-label="MacBook Pro 16-inch M4 Pro/Max (2024) battery replacement (£299)">£299</a></td><td class="ic13-num"><a class="ic13-price-btn" href="/products/macbook-pro-16-m4-2024-a3186-a3403-diagnostic" aria-label="MacBook Pro 16-inch M4 Pro/Max (2024) logic board diagnostic (from £249)"><span class="ic13-from">from </span>£249</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <!-- BAND 11: RELATED MACBOOK REPAIRS (#ffffff, compact) -->
   {%- assign related_blocks = section.blocks | where: 'type', 'related_link' -%}
