@@ -1,0 +1,91 @@
+{%- comment -%}
+  ic-why-icorrect: "Why iCorrect is the right team for you". Dark trade-referral authority plate
+  LEFT + 4 numbered (01 to 04) microelectronics USP rows with proof chips RIGHT.
+  Placement law: high on hubs, after Google Reviews and above the Quote Wizard.
+  Styles: assets/ic-components.css (05).
+
+  Verbatim source: sections/ic-macbook-hub.liquid BAND 3 (#why-icorrect) + ic-macbook-hub.css.
+  Default copy is the live hub template (templates/page.macbook-repairs.json, hub_top).
+
+  Usage:
+    {% render 'ic-why-icorrect' %}
+    {% render 'ic-why-icorrect',
+      eyebrow: 'Fitzrovia microelectronics lab',
+      heading: 'Why iCorrect is the right team for you',
+      lead: 'Every MacBook repair is carried out in-house ...',
+      plate_kicker: 'Referred in by the trade',
+      plate_text: 'The MacBooks other repair shops and Apple write off are the ones that come to our bench.',
+      plate_link_label: 'See completed repairs from our bench', plate_link_href: '#bench-cases',
+      rows: 'Title^Body^Chip|Chip|Chip~Title^Body^Chip|Chip',
+      surface: 'white' %}
+
+  rows: up to 4 rows joined by ~, each title^body^chips, chips joined by |.
+  surface: 'white' (default) or 'soft'.
+{%- endcomment -%}
+{%- liquid
+  assign wi_eyebrow = eyebrow | default: 'Fitzrovia microelectronics lab'
+  assign wi_heading = heading | default: 'Why iCorrect is the right team for you'
+  assign wi_lead = lead | default: 'Every MacBook repair is carried out in-house by our microelectronics technicians at our workshop in Fitzrovia.'
+  assign wi_plate_kicker = plate_kicker | default: 'Referred in by the trade'
+  assign wi_plate_text = plate_text | default: 'The MacBooks other repair shops and Apple write off are the ones that come to our bench.'
+  assign wi_link_label = plate_link_label | default: 'See completed repairs from our bench'
+  assign wi_link_href = plate_link_href | default: '#bench-cases'
+  assign wi_surface = surface | default: 'white'
+  assign wi_rows_raw = rows | default: 'Microelectronics lab other repair shops send work to^High-street shops and corporate IT teams send us the MacBooks Apple writes off. We repair them at component level on the original board.^High-street repair shops|Corporate IT teams|Component-level repair~Original Apple parts, component-level precision^We replace only the part that failed, so you never pay for a whole assembly you do not need.^Panel-only displays in our clean bench|Battery-only|Keyboard-only|Microchip-level logic board work~Every diagnostic tool in-house in Fitzrovia^Every fault is found and fixed under one roof at our workshop in Fitzrovia. Never outsourced.^Trinocular microscopes|Thermal imaging|Apple boardviews|Ultrasonic recovery~Your data stays yours, backed by 2-year cover^Your original SSD is preserved with no routine wipe, and you get transparent fixed pricing before any repair begins.^Original SSD preserved|Transparent fixed pricing|2-year warranty'
+  assign wi_rows = wi_rows_raw | split: '~'
+-%}
+<div class="icc icc-why-icorrect">
+  <section class="icc-section icc-why-band{% if wi_surface == 'soft' %} icc-section-soft{% endif %}" id="why-icorrect">
+    <div class="icc-container">
+      <div class="icc-why-layout">
+        <div class="icc-why-intro">
+          {%- if wi_eyebrow != blank -%}
+            <p class="icc-why-kicker">{{ wi_eyebrow | escape }}</p>
+          {%- endif -%}
+          <h2 class="icc-why-heading">{{ wi_heading | escape }}</h2>
+          {%- if wi_lead != blank -%}
+            <p class="icc-why-lead">{{ wi_lead | escape | replace: 'in-house', '<span class="icc-nowrap">in-house</span>' }}</p>
+          {%- endif -%}
+          {%- if wi_plate_text != blank -%}
+          <div class="icc-why-plate">
+            <p class="icc-why-plate-label">{{ wi_plate_kicker | escape }}</p>
+            <p class="icc-why-quote">{{ wi_plate_text | escape }}</p>
+            {%- if wi_link_label != blank -%}
+            <a class="icc-why-plate-link" href="{{ wi_link_href | escape }}">
+              <span>{{ wi_link_label | escape }}</span>
+              <span class="icc-chev-right" aria-hidden="true"></span>
+            </a>
+            {%- endif -%}
+          </div>
+          {%- endif -%}
+        </div>
+
+        <ol class="icc-why-list">
+          {%- for row in wi_rows limit: 4 -%}
+            {%- assign wi_parts = row | split: '^' -%}
+            <li class="icc-why-row">
+              <span class="icc-why-num" aria-hidden="true">0{{ forloop.index }}</span>
+              <div class="icc-why-copy">
+                <h3 class="icc-why-title">{{ wi_parts[0] | strip | escape }}</h3>
+                {%- if wi_parts[1] != blank -%}
+                <p class="icc-why-body">{{ wi_parts[1] | strip | escape | replace: 'in-house', '<span class="icc-nowrap">in-house</span>' | replace: '2-year', '<span class="icc-nowrap">2-year</span>' }}</p>
+                {%- endif -%}
+                {%- assign wi_tags = wi_parts[2] | split: '|' -%}
+                {%- if wi_tags.size > 0 -%}
+                <ul class="icc-why-tags">
+                  {%- for tag in wi_tags -%}
+                    {%- assign wi_tag = tag | strip -%}
+                    {%- if wi_tag != blank -%}
+                      <li class="icc-why-tag">{{ wi_tag | escape }}</li>
+                    {%- endif -%}
+                  {%- endfor -%}
+                </ul>
+                {%- endif -%}
+              </div>
+            </li>
+          {%- endfor -%}
+        </ol>
+      </div>
+    </div>
+  </section>
+</div>

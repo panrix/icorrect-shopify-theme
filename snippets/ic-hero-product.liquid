@@ -1,0 +1,128 @@
+{%- comment -%}
+  ic-hero-product: Product Hero (flipped). One real bench photo + 2 dark-glass pills LEFT,
+  elevated spec + fixed price + single dark CTA panel RIGHT. Styles: assets/ic-components.css (02).
+
+  Verbatim source: sections/ic-macbook-product.liquid BAND 1 (.icpdp-pdp-band) + ic-macbook-product.css.
+  No thumbnail strip, no inspect overlay on the hero.
+
+  Usage:
+    {% render 'ic-hero-product',
+      kicker: 'Panel-only screen repair',
+      title: 'MacBook Pro 14-inch M1 Pro/Max (2021) Screen Repair',
+      price: '£549',
+      price_sub: 'Incl. VAT · 2-year warranty',
+      payment_note: 'Klarna & PayPal Pay in 3',
+      spec_1_label: 'What we fit', spec_1_val: '...',
+      spec_2_label: 'What stays yours', spec_2_val: '...',
+      spec_3_label: 'Collection & cover', spec_3_val: '...',
+      cta_label: 'Customise & book', cta_href: '#quote-section',
+      image_asset: 'macbook-v3-screen-4.webp', image_alt: '...',
+      badge_1: 'Microelectronics specialists', badge_2: 'Original Apple parts' %}
+
+  Optional: title_tag ('h1' default), reviews_href ('#google-reviews' default).
+{%- endcomment -%}
+{%- liquid
+  assign hp_title_tag = title_tag | default: 'h1'
+  assign hp_kicker = kicker | default: 'Fixed-price MacBook repair'
+  assign hp_price_sub = price_sub | default: 'Incl. VAT · 2-year warranty'
+  assign hp_payment_note = payment_note | default: 'Klarna & PayPal Pay in 3'
+  assign hp_cta_label = cta_label | default: 'Customise & book'
+  assign hp_cta_href = cta_href | default: '#quote-section'
+  assign hp_badge_1 = badge_1 | default: 'Microelectronics specialists'
+  assign hp_badge_2 = badge_2 | default: 'Original Apple parts'
+  assign hp_reviews_href = reviews_href | default: '#google-reviews'
+  assign hp_spec_1_label = spec_1_label | default: 'What we fit'
+  assign hp_spec_2_label = spec_2_label | default: 'What stays yours'
+  assign hp_spec_3_label = spec_3_label | default: 'Collection & cover'
+  assign hp_spec_3_val = spec_3_val | default: 'Free tracked UK mail-in, or London courier in selected zones. 2-year warranty.'
+
+  # Hyphenated tokens ("14-inch", "2-year") never split across lines. Text is unchanged.
+  assign hp_title_html = ''
+  assign hp_words = title | escape | split: ' '
+  for w in hp_words
+    if w contains '-'
+      assign hp_title_html = hp_title_html | append: '<span class="icc-nowrap">' | append: w | append: '</span> '
+    else
+      assign hp_title_html = hp_title_html | append: w | append: ' '
+    endif
+  endfor
+  assign hp_title_html = hp_title_html | strip
+  assign hp_price_sub_html = hp_price_sub | escape | replace: '2-year', '<span class="icc-nowrap">2-year</span>'
+  assign hp_payment_html = hp_payment_note | escape | replace: 'Pay in 3', '<span class="icc-nowrap">Pay in 3</span>'
+-%}
+<div class="icc icc-hero-product">
+  <section class="icc-pdp-band">
+    <div class="icc-container">
+      <div class="icc-pdp-grid">
+        <div class="icc-pdp-media">
+          <div class="icc-stage">
+            <img
+              class="icc-stage-img"
+              src="{{ image_asset | asset_url }}"
+              alt="{{ image_alt | escape }}"
+              width="1200"
+              height="750"
+              fetchpriority="high"
+              decoding="async"
+            >
+            <ul class="icc-stage-badges" aria-label="Workshop proof">
+              {%- if hp_badge_1 != blank -%}<li>{{ hp_badge_1 | escape }}</li>{%- endif -%}
+              {%- if hp_badge_2 != blank -%}<li>{{ hp_badge_2 | escape }}</li>{%- endif -%}
+            </ul>
+          </div>
+        </div>
+
+        <aside class="icc-pdp-panel" aria-label="Repair summary and booking">
+          <p class="icc-panel-kicker">{{ hp_kicker | escape }}</p>
+          <{{ hp_title_tag }} class="icc-panel-title">{{ hp_title_html }}</{{ hp_title_tag }}>
+
+          <div class="icc-price-bar">
+            <span class="icc-price">{{ price | escape }}</span>
+            <span class="icc-price-meta">
+              <span class="icc-price-tag">{{ hp_price_sub_html }}</span>
+              {%- if hp_payment_note != blank -%}
+                <span class="icc-price-note">{{ hp_payment_html }}</span>
+              {%- endif -%}
+            </span>
+          </div>
+
+          <dl class="icc-spec-list">
+            {%- if spec_1_val != blank -%}
+            <div class="icc-spec-row">
+              <dt>{{ hp_spec_1_label | escape }}</dt>
+              <dd>{{ spec_1_val | escape }}</dd>
+            </div>
+            {%- endif -%}
+            {%- if spec_2_val != blank -%}
+            <div class="icc-spec-row">
+              <dt>{{ hp_spec_2_label | escape }}</dt>
+              <dd>{{ spec_2_val | escape }}</dd>
+            </div>
+            {%- endif -%}
+            <div class="icc-spec-row">
+              <dt>{{ hp_spec_3_label | escape }}</dt>
+              <dd>{{ hp_spec_3_val | escape }}</dd>
+            </div>
+          </dl>
+
+          <div class="icc-panel-actions">
+            <a class="icc-btn-dark icc-btn-block" href="{{ hp_cta_href | escape }}">{{ hp_cta_label | escape }}{% if price != blank %} · {{ price | escape }}{% endif %}</a>
+          </div>
+
+          <a class="icc-trust-strip" href="{{ hp_reviews_href | escape }}">
+            <svg class="icc-g-mark" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.29v3.1A12 12 0 0 0 12 24z"/>
+              <path fill="#FBBC05" d="M5.29 14.29a7.2 7.2 0 0 1 0-4.58v-3.1H1.29a12 12 0 0 0 0 10.78l4-3.1z"/>
+              <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.61l4 3.1C6.23 6.87 8.88 4.76 12 4.76z"/>
+            </svg>
+            <span class="icc-trust-text">
+              <strong>4.8 from 750+ Google reviews</strong>
+              <span>Fitzrovia workshop · Central London</span>
+            </span>
+          </a>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>

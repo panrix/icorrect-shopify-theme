@@ -1,0 +1,87 @@
+{%- comment -%}
+  ic-workshop-warranty: Fitzrovia workshop card + 2-year warranty plate, 2 columns (stacked on mobile).
+  Styles: assets/ic-components.css (07).
+
+  Verbatim source: sections/ic-repair-collection.liquid BAND 8 (#workshop) + assets/ic-repair-kit.css.
+  Default covered / not covered lists are the live hub template (templates/page.macbook-repairs.json).
+  This is one of the three places 12 Margaret Street may appear (Workshop card, footer, schema).
+
+  Usage:
+    {% render 'ic-workshop-warranty' %}
+    {% render 'ic-workshop-warranty',
+      heading: 'Our Fitzrovia workshop and 2-year warranty',
+      address: '12 Margaret Street, Fitzrovia, London W1W 8JQ',
+      note: 'Every MacBook repair is carried out in-house ...',
+      covered: 'Item one|Item two', excluded: 'Item one|Item two',
+      surface: 'white' %}
+
+  surface: 'white' (default) or 'soft'. slot_id sets the anchor (default 'workshop').
+{%- endcomment -%}
+{%- liquid
+  assign ww_heading = heading | default: 'Our Fitzrovia workshop and 2-year warranty'
+  assign ww_address = address | default: '12 Margaret Street, Fitzrovia, London W1W 8JQ'
+  assign ww_note = note | default: 'Every MacBook repair is carried out in-house by our Fitzrovia technicians. Walk-in drop-off at the workshop, free tracked UK mail-in and courier collection, or same-day London courier in selected zones.'
+  assign ww_covered = covered | default: 'Screens, batteries, keyboards and other parts we fit|Repaired circuits on your logic board|Our Fitzrovia workmanship' | split: '|'
+  assign ww_excluded = excluded | default: 'New liquid, drop or physical impact damage|Normal battery wear from charge cycles over time|Unrelated faults on a different circuit later' | split: '|'
+  assign ww_slot = slot_id | default: 'workshop'
+  assign ww_surface = surface | default: 'white'
+  assign ww_heading_html = ww_heading | escape | replace: '2-year', '<span class="icc-nowrap">2-year</span>'
+  assign ww_note_html = ww_note | escape | replace: 'in-house', '<span class="icc-nowrap">in-house</span>' | replace: 'mail-in', '<span class="icc-nowrap">mail-in</span>' | replace: 'Walk-in', '<span class="icc-nowrap">Walk-in</span>'
+-%}
+<div class="icc icc-workshop-warranty">
+  <section class="icc-section icc-section-compact icc-workshop-band{% if ww_surface == 'soft' %} icc-section-soft{% endif %}" id="{{ ww_slot | escape }}">
+    <div class="icc-container">
+      <div class="icc-section-head">
+        <h2 class="icc-section-title">{{ ww_heading_html }}</h2>
+      </div>
+      <div class="icc-workshop-grid">
+        <div class="icc-workshop-card">
+          <div class="icc-workshop-card-head">
+            <span class="icc-mono-label">Fitzrovia workshop, central London</span>
+            <h3 class="icc-workshop-address">{{ ww_address | escape }}</h3>
+          </div>
+          <div class="icc-hours-grid">
+            <strong>Mon to Fri</strong><span>9am to 6pm</span>
+            <strong>Sat &amp; Sun</strong><span>Closed</span>
+            <strong>Phone</strong><span><a class="icc-text-link" href="tel:+442070998517">020 7099 8517</a></span>
+            <strong>Email</strong><span><a class="icc-text-link" href="mailto:support@icorrect.co.uk">support@icorrect.co.uk</a></span>
+          </div>
+          {%- if ww_note != blank -%}
+            <p class="icc-workshop-card-note">{{ ww_note_html }}</p>
+          {%- endif -%}
+        </div>
+
+        <div class="icc-warranty-plate" id="warranty">
+          <div class="icc-warranty-plate-head">
+            <span class="icc-mono-label">Written warranty on every completed repair</span>
+            <h3 class="icc-warranty-stamp">2-year warranty</h3>
+          </div>
+          <div class="icc-warranty-groups">
+            <div>
+              <p class="icc-warranty-group-label">Covered</p>
+              <ul class="icc-warranty-list">
+                {%- for item in ww_covered -%}
+                  {%- assign ww_t = item | strip -%}
+                  {%- if ww_t != blank -%}
+                    <li><span class="icc-check-mark" aria-hidden="true"></span><span>{{ ww_t | escape }}</span></li>
+                  {%- endif -%}
+                {%- endfor -%}
+              </ul>
+            </div>
+            <div>
+              <p class="icc-warranty-group-label">Not covered</p>
+              <ul class="icc-warranty-list is-excluded">
+                {%- for item in ww_excluded -%}
+                  {%- assign ww_t = item | strip -%}
+                  {%- if ww_t != blank -%}
+                    <li><span class="icc-cross-mark" aria-hidden="true"></span><span>{{ ww_t | escape }}</span></li>
+                  {%- endif -%}
+                {%- endfor -%}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

@@ -1,0 +1,178 @@
+{%- comment -%}
+  ic-model-finder: Find your MacBook model A-number. The signed-off compact band: engraved
+  underside plate (left, "Model A2442" ringed) + kicker, heading, lead and an A-number input that
+  matches the code and shows the model and its repair price, with a link into the quote tool.
+  Stacks at <= 960px; full-width button at <= 600px.
+  Styles: assets/ic-components.css (15).
+
+  Verbatim source: sections/ico-11-model-finder.liquid + assets/ico-11-screen-repair.css
+  ("7. COMPACT FIND YOUR MODEL" and its <= 960px / <= 600px rules) + the initModelFinder /
+  matchModelCode behaviour and MODELS list from assets/ico-11-screen-repair.js.
+  Live defaults from templates/collection.macbook-screen-repair.json (ico_11_model_finder).
+  The live band draws the underside plate in HTML; the standalone drawing of the same
+  A-number location is assets/macbook-model-number.svg (see 17 Isometrics).
+
+  Usage (all optional; defaults are the live screen repair page):
+    {% render 'ic-model-finder',
+      kicker: 'Not sure which model you have?',
+      heading: 'Find your model number in 5 seconds', lead: '...',
+      button_label: 'Find my model', repair_label: 'screen repair',
+      models: 'A2442^MacBook Pro 14" M1 Pro/Max (2021)^£549~...',
+      quote_href: '#quote-section', slot_id: 'identify' %}
+{%- endcomment -%}
+{%- liquid
+  assign mf_slot = slot_id | default: 'identify'
+  assign mf_kicker = kicker | default: 'Not sure which model you have?'
+  assign mf_heading = heading | default: 'Find your model number in 5 seconds'
+  assign mf_lead = lead | default: 'Flip your MacBook over and look for the code starting with "A" near the hinge. Enter it below to confirm your exact repair price.'
+  assign mf_button = button_label | default: 'Find my model'
+  assign mf_repair = repair_label | default: 'screen repair'
+  assign mf_quote = quote_href | default: '#quote-section'
+  assign mf_models_src = models
+  if mf_models_src == blank
+    assign mf_models_src = 'A3240^MacBook Air 13" M4 (2025)^£479~A3113^MacBook Air 13" M3 (2024)^£429~A2681^MacBook Air 13" M2 (2022)^£399~A2337^MacBook Air 13" M1 (2020)^£339~A2179^MacBook Air 13" (2020)^£299~A1932^MacBook Air 13" (2018 to 2019)^£299~A1466^MacBook Air 13" (2012 to 2017)^£299~A3241^MacBook Air 15" M4 (2025)^£519~A3114^MacBook Air 15" M3 (2024)^£469~A2941^MacBook Air 15" M2 (2023)^£449~A2338^MacBook Pro 13" M1 / M2 (2020 to 2022)^from £399~A2289^MacBook Pro 13" (2020)^£329~A2251^MacBook Pro 13" (2020)^£329~A2159^MacBook Pro 13" (2019)^£329~A1989^MacBook Pro 13" (2018 to 2019)^£299~A1706^MacBook Pro 13" (2016 to 2018)^£399~A1708^MacBook Pro 13" (2016 to 2017)^£399~A3112^MacBook Pro 14" M4 (2024)^£649~A3185^MacBook Pro 14" M4 Max (2024)^£649~A3401^MacBook Pro 14" M4 Pro (2024)^£649~A2992^MacBook Pro 14" M3 Pro/Max (2023)^£599~A2918^MacBook Pro 14" M3 (2023)^£599~A2779^MacBook Pro 14" M2 Pro/Max (2023)^£599~A2442^MacBook Pro 14" M1 Pro/Max (2021)^£549~A1990^MacBook Pro 15" (2018 to 2019)^£649~A1707^MacBook Pro 15" Retina (2016 to 2017)^£649~A3403^MacBook Pro 16" M4 Pro/Max (2024)^£799~A3186^MacBook Pro 16" M4 Pro/Max (2024)^£799~A2991^MacBook Pro 16" M3 Pro/Max (2023)^£699~A2780^MacBook Pro 16" M2 Pro/Max (2023)^£639~A2485^MacBook Pro 16" M1 Pro/Max (2021)^£599~A2141^MacBook Pro 16" (2019)^£649'
+  endif
+  assign mf_models = mf_models_src | split: '~'
+-%}
+<div class="icc icc-identify-wrap">
+  <section id="{{ mf_slot | escape }}" class="icc-identify">
+    <div class="icc-container icc-identify-grid">
+      <div class="icc-identify-visual">
+        <div class="icc-identify-visual-inner">
+          <div class="icc-identify-plate">
+            <div class="icc-identify-plate-line">Designed by Apple in California.</div>
+            <div class="icc-identify-plate-line is-muted">Assembled in China</div>
+            <div class="icc-identify-plate-line is-highlight">Model <span class="icc-identify-hl">A2442</span></div>
+            <div class="icc-identify-plate-line is-muted">EMC 3650 &middot; 61W USB-C</div>
+          </div>
+          <div class="icc-mono-label icc-identify-hint">Printed on the underside, near the hinge</div>
+        </div>
+      </div>
+
+      <div class="icc-identify-text">
+        <div class="icc-mono-label">{{ mf_kicker | escape }}</div>
+        <h2>{{ mf_heading | escape }}</h2>
+        <p>{{ mf_lead | escape }}</p>
+
+        <form class="icc-identify-form-wrap" id="{{ mf_slot | escape }}-form" data-icc-identify-form data-icc-repair="{{ mf_repair | escape }}" data-icc-quote="{{ mf_quote | escape }}" novalidate>
+          <label class="icc-field-label" for="{{ mf_slot | escape }}-input">Model number <span class="icc-field-hint">(for example A2442)</span></label>
+          <div class="icc-identify-form">
+            <input
+              id="{{ mf_slot | escape }}-input"
+              name="model"
+              type="text"
+              inputmode="text"
+              autocapitalize="characters"
+              spellcheck="false"
+              autocomplete="off"
+              maxlength="12"
+              aria-describedby="{{ mf_slot | escape }}-error"
+              data-icc-identify-input
+            >
+            <button type="submit" class="icc-btn-dark">{{ mf_button | escape }}</button>
+          </div>
+          <p class="icc-identify-error" id="{{ mf_slot | escape }}-error" data-icc-identify-error hidden>Enter the model number from the underside of your MacBook, for example A2442.</p>
+        </form>
+
+        <div class="icc-identify-result" id="{{ mf_slot | escape }}-result" data-icc-identify-result role="status" aria-live="polite"></div>
+        <div class="icc-identify-foot">Or <a class="icc-text-link" href="{{ mf_quote | escape }}">browse every model in the quote tool below</a></div>
+      </div>
+    </div>
+    <script type="application/json" data-icc-identify-models>[
+      {%- for mf_row in mf_models -%}
+        {%- assign mf_f = mf_row | split: '^' -%}
+        {"code":{{ mf_f[0] | strip | json }},"name":{{ mf_f[1] | strip | json }},"price":{{ mf_f[2] | strip | json }}}{% unless forloop.last %},{% endunless %}
+      {%- endfor -%}
+    ]</script>
+  </section>
+  <script>
+    (function () {
+      function matchModelCode(models, rawInput) {
+        var raw = (rawInput || "").trim().toUpperCase();
+        var codeMatch = raw.match(/(?:^|[^A-Z0-9])(A\d{4})(?=$|[^A-Z0-9])/);
+        if (!codeMatch) return null;
+        var extractedCode = codeMatch[1];
+        for (var i = 0; i < models.length; i++) {
+          if (models[i].code === extractedCode) return models[i];
+        }
+        return null;
+      }
+
+      function initModelFinder(form) {
+        if (form.dataset.iccBound === "true") return;
+        form.dataset.iccBound = "true";
+
+        var section = form.closest(".icc-identify");
+        var input = form.querySelector("[data-icc-identify-input]");
+        var error = form.querySelector("[data-icc-identify-error]");
+        var out = section ? section.querySelector("[data-icc-identify-result]") : null;
+        var dataEl = section ? section.querySelector("[data-icc-identify-models]") : null;
+        if (!input || !error || !out) return;
+        var models = [];
+        try { models = JSON.parse(dataEl ? dataEl.textContent : "[]"); } catch (err) {}
+        var repair = form.getAttribute("data-icc-repair") || "repair";
+        var quote = form.getAttribute("data-icc-quote") || "#quote-section";
+
+        form.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var raw = (input.value || "").trim().toUpperCase();
+          if (!raw) {
+            input.setAttribute("aria-invalid", "true");
+            error.hidden = false;
+            out.classList.remove("is-visible");
+            out.textContent = "";
+            input.focus();
+            return;
+          }
+
+          input.removeAttribute("aria-invalid");
+          error.hidden = true;
+
+          var match = matchModelCode(models, raw);
+
+          out.textContent = "";
+          out.classList.add("is-visible");
+
+          if (match) {
+            var span = document.createElement("span");
+            var strong = document.createElement("strong");
+            strong.textContent = match.name + " (" + match.code + ")";
+            span.appendChild(strong);
+            span.appendChild(document.createTextNode(", " + repair + " " + match.price));
+
+            var link = document.createElement("a");
+            link.className = "icc-btn-ghost";
+            link.href = quote;
+            link.textContent = "Open in quote tool";
+
+            out.appendChild(span);
+            out.appendChild(link);
+          } else {
+            var notFoundSpan = document.createElement("span");
+            notFoundSpan.appendChild(document.createTextNode("We could not match "));
+            var codeStrong = document.createElement("strong");
+            codeStrong.textContent = raw.replace(/[<>&"]/g, "");
+            notFoundSpan.appendChild(codeStrong);
+            notFoundSpan.appendChild(document.createTextNode(". Check the code on the underside, or choose your MacBook in the "));
+            var quoteLink = document.createElement("a");
+            quoteLink.className = "icc-text-link";
+            quoteLink.href = quote;
+            quoteLink.textContent = "quote tool below";
+            notFoundSpan.appendChild(quoteLink);
+            notFoundSpan.appendChild(document.createTextNode("."));
+            out.appendChild(notFoundSpan);
+          }
+        });
+      }
+
+      function initAll() {
+        document.querySelectorAll("[data-icc-identify-form]").forEach(initModelFinder);
+      }
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initAll);
+      } else {
+        initAll();
+      }
+    })();
+  </script>
+</div>

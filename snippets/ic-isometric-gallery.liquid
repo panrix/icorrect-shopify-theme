@@ -1,0 +1,80 @@
+{%- comment -%}
+  ic-isometric-gallery: Isometric Drawings & Technical Diagrams Library. A specimen grid of the
+  signed-off line drawings in assets/: each drawing on a clean #fafafa stage with a hairline
+  border (height auto, never clipped), its title, the exact Shopify filename, the source path,
+  and the copy-paste Liquid reference. 2 columns on desktop, 1 column at <= 768px.
+  Styles: assets/ic-components.css (17).
+
+  Sources: panrix/icorrect-design-system diagrams/svg/*-transparent.svg (synced into assets/ as
+  ic-iso-*.svg, byte-identical) + the three Shopify-native diagrams already live in assets/.
+  Always reference a drawing as an asset ({{ 'file.svg' | asset_url }}); never inline its paths.
+
+  Usage (all optional; defaults are the full 8-drawing library):
+    {% render 'ic-isometric-gallery',
+      heading: 'Isometric drawings and technical diagrams', lead: '...',
+      drawings: 'file.svg^Title^Source path^Subject^width^height~...',
+      slot_id: 'isometrics' %}
+{%- endcomment -%}
+{%- liquid
+  assign ig_slot = slot_id | default: 'isometrics'
+  assign ig_heading = heading | default: 'Isometric drawings and technical diagrams'
+  assign ig_lead = lead | default: 'Every line drawing in the theme, rendered from its real asset file. Copy the Liquid reference to place a drawing; update the design system source and re-sync to change it everywhere.'
+  assign ig_src = drawings
+  if ig_src == blank
+    assign ig_src = 'ic-iso-display-assembly.svg^MacBook display assembly^panrix/icorrect-design-system/diagrams/svg/macbook-display-assembly-transparent.svg^Exploded MacBook display assembly: panel-only repair versus a full lid swap^700^880~ic-iso-courier-route.svg^Courier route^panrix/icorrect-design-system/diagrams/svg/courier-route-transparent.svg^London courier collection and insured return route^720^420~ic-iso-repair-bench.svg^Repair bench^panrix/icorrect-design-system/diagrams/svg/repair-bench-transparent.svg^Fitzrovia ESD microelectronics repair bench^760^480~ic-iso-quote-card.svg^Quote card^panrix/icorrect-design-system/diagrams/svg/quote-card-transparent.svg^Fixed upfront quote card illustration^720^500~ic-iso-warranty-seal.svg^Warranty seal^panrix/icorrect-design-system/diagrams/svg/warranty-seal-transparent.svg^2-year warranty seal illustration^700^600~macbook-liquid-board-diagram.svg^Liquid damage board diagram^panrix/icorrect-shopify-theme/assets/macbook-liquid-board-diagram.svg^MacBook logic board liquid damage zones^420^265~macbook-nopower-board-diagram.svg^No-power board diagram^panrix/icorrect-shopify-theme/assets/macbook-nopower-board-diagram.svg^MacBook no-power logic board diagnostic zones^420^290~macbook-model-number.svg^Model number location^panrix/icorrect-shopify-theme/assets/macbook-model-number.svg^MacBook underside A-number location diagram^640^360'
+  endif
+  assign ig_items = ig_src | split: '~'
+-%}
+<div class="icc icc-iso-wrap">
+  <section class="icc-section icc-section-soft" id="{{ ig_slot | escape }}">
+    <div class="icc-container">
+      <div class="icc-section-head">
+        <h2 class="icc-section-title">{{ ig_heading | escape }}</h2>
+        {%- if ig_lead != blank -%}
+          <p class="icc-section-lead">{{ ig_lead | escape }}</p>
+        {%- endif -%}
+      </div>
+      <ul class="icc-iso-grid" aria-label="Isometric drawings library">
+        {%- for ig_item in ig_items -%}
+          {%- liquid
+            assign ig_f = ig_item | split: '^'
+            assign ig_file = ig_f[0] | strip
+            assign ig_title = ig_f[1] | strip
+            assign ig_source = ig_f[2] | strip
+            assign ig_subject = ig_f[3] | strip
+            assign ig_w = ig_f[4] | strip | default: 720
+            assign ig_h = ig_f[5] | strip | default: 480
+            assign ig_num = forloop.index | prepend: '0'
+          -%}
+          <li class="icc-iso-card" data-icc-iso="{{ ig_file | escape }}">
+            <div class="icc-iso-stage">
+              <img
+                src="{{ ig_file | asset_url }}"
+                width="{{ ig_w }}"
+                height="{{ ig_h }}"
+                loading="lazy"
+                decoding="async"
+                alt="{{ ig_subject | escape }}"
+              >
+            </div>
+            <div class="icc-iso-meta">
+              <div class="icc-iso-title-row">
+                <span class="icc-iso-num">{{ ig_num }}</span>
+                <h3 class="icc-iso-title">{{ ig_title | escape }}</h3>
+              </div>
+              <p class="icc-iso-subject">{{ ig_subject | escape }}</p>
+              <dl class="icc-iso-specs">
+                <dt>File</dt>
+                <dd><code>{{ ig_file | escape }}</code></dd>
+                <dt>Source</dt>
+                <dd><code>{{ ig_source | escape }}</code></dd>
+                <dt>Liquid</dt>
+                <dd><code class="icc-iso-ref">&#123;&#123; '{{ ig_file | escape }}' | asset_url &#125;&#125;</code></dd>
+              </dl>
+            </div>
+          </li>
+        {%- endfor -%}
+      </ul>
+    </div>
+  </section>
+</div>

@@ -628,6 +628,235 @@ await renderRepairCollectionPage(
   'templates/collection.macbook-diagnostic.json'
 );
 
+/* ---- Component gallery (/components/): every snippets/ic-*.liquid rendered through LiquidJS,
+        with the exact two stylesheets Shopify loads (ic-brand.css + ic-components.css). ---- */
+{
+  const hubFaqs = [
+    ['How much does a MacBook repair cost?', 'Prices start from £149 for a charging port or trackpad repair, £159 for a battery, £199 for a keyboard and £299 for a screen, depending on your model. Liquid damage, logic board and unknown faults start with a £49 diagnostic, credited in full towards your repair. Choose your MacBook in the quote tool for the exact price.'],
+    ['How long do MacBook repairs take?', 'Most battery and keyboard replacements are completed within 2 working days of your MacBook reaching our workshop in Fitzrovia. Screen repair timing depends on your model and part availability, and we confirm it when you book. Liquid damage, logic board and unknown faults get a written fixed quote within 2 working days, then the repair once you approve. Express turnarounds are available. Our workshop is open Mon to Fri 9am to 6pm. Sat & Sun Closed.'],
+    ['Do you use Original Apple parts?', 'Wherever possible, yes. Screens and keyboards are Original Apple parts, and batteries are Original Apple or original-specification cells depending on your model. For older models where Original Apple parts are no longer available in good condition, we use high-quality original-specification alternatives and tell you which part we are fitting.'],
+    ['Will I lose my data?', 'Data is prioritised. Your original SSD is kept and there is no routine wipe. Screen, battery and keyboard repairs do not touch your storage, and we repair your original logic board where we can rather than swapping it for a blank one. No workshop can guarantee data where the storage circuit itself has failed, so back up if your MacBook still works.'],
+    ['Can you repair my logic board instead of replacing it?', 'Often, yes. Most dead MacBooks have a single failed component on the logic board, such as a shorted capacitor or a damaged charging chip. Our £49 diagnostic finds it, and our MacBook logic board repair service replaces that component rather than the whole board.'],
+    ['What does the 2-year warranty cover?', 'Every completed repair comes with our 2-year warranty on the parts we fit, the circuits we repair and our workmanship. It does not cover new liquid, drop or physical impact damage, normal battery wear from charge cycles, or unrelated faults on a different circuit later.'],
+    ['Can you collect my MacBook in London, or do I post it?', 'Both. Anywhere in the UK we send a free tracked mail-in pack and return your MacBook insured. In London we offer same-day courier collection in selected zones, or you can pre-book a drop-off at our workshop in Fitzrovia.'],
+  ];
+  const join = (a) => a.join('|');
+  const ctx = {
+    battery_products: buildCollectionProducts('macbook', 'battery'),
+    faqs: hubFaqs.map(([q, a]) => `${q}^${a}`).join('~'),
+    pdp_title: "MacBook Pro 14-inch 'M1 Pro/Max' A2442 (2021) Screen Repair (Genuine Display)",
+    case_1_images: join([1, 2, 3, 4].map((n) => `macbook-v3-screen-${n}.webp`)),
+    case_1_alts: join([
+      'MacBook Pro 14-inch with a cracked LCD panel showing coloured lines, on intake at our workshop in Fitzrovia',
+      'Technician removing the hinge screws on a MacBook Pro 14-inch with a precision driver to free the display assembly',
+      'Technician fitting an Original Apple display panel under green inspection light at our dust-free clean bench',
+      'Repaired MacBook Pro 14-inch showing a clear, colour calibrated display after the panel-only repair',
+    ]),
+    case_1_captions: join(['Cracked LCD intake', 'Precision hinge disassembly', 'Clean-bench Original Apple panel fitment', 'True Tone and colour calibrated']),
+    case_1_notes: join([
+      'Cracked panel logged and the board power checked before any part is ordered.',
+      'Battery disconnected first, then the display assembly released.',
+      'Original Apple panel fitted into the original lid under the green inspection light.',
+      'Brightness, True Tone and the webcam checked at every lid angle.',
+    ]),
+    case_2_images: join([1, 2, 3, 4].map((n) => `macbook-v1-liquid-${n}.webp`)),
+    case_2_alts: join([
+      'Close-up of liquid corrosion around surface-mount components on a MacBook Pro M3 logic board',
+      'Removed MacBook Pro M3 logic board held in front of its Apple boardview at our workshop in Fitzrovia',
+      'Technician performing hot-air micro-soldering and component rework under a stereo microscope',
+      'Repaired MacBook Pro M3 powered on to the macOS login screen on the Fitzrovia workshop bench',
+    ]),
+    case_2_captions: join(['Liquid corrosion on board', 'Logic board removed at bench', 'Micro-soldering under microscope', 'Booted after board repair']),
+    case_2_notes: join([
+      'Liquid residue shorting the power rails, found under magnification.',
+      'Board removed, cleaned, and each fault mapped on the boardview.',
+      'Corroded components replaced one at a time on the original board.',
+      'Booted to its own account and run under load before return.',
+    ]),
+  };
+
+  const items = [
+    {
+      n: '01', id: 'ic-hero-collection', status: 'review', name: 'Collection Hero',
+      law: 'Top of every collection page. Text left, one bench photo + 2 glass pills right. Trust Bar follows.',
+      src: `{% render 'ic-hero-collection',
+        title: 'Specialist MacBook Battery Replacement',
+        lead: 'Our Apple microelectronics technicians in Fitzrovia replace only the worn battery, from £159, with Original Apple or original-specification cells. No top-case swap: your keyboard, trackpad and data stay untouched, with a 2-year warranty.',
+        cta_label: 'Book your repair', cta_href: '#quote-section',
+        secondary_label: 'See prices by model', secondary_href: '#prices-by-model',
+        image_asset: 'macbook-battery-hero.webp',
+        image_alt: 'Open MacBook Pro 16-inch A2485 on the iCorrect Fitzrovia ESD bench showing the Apple A2527 six-cell lithium-ion battery pack, twin cooling fans and logic board',
+        caption: 'MACBOOK PRO 16-INCH (A2485) · 6-CELL BATTERY PACK ON OUR FITZROVIA BENCH · 12 MARGARET STREET' %}`,
+    },
+    {
+      n: '02', id: 'ic-hero-product', status: 'review', name: 'Product Hero (flipped)',
+      law: 'Top of every product page. Photo + 2 glass pills left, spec + fixed price + 1 dark CTA right. Trust Bar follows.',
+      src: `{% render 'ic-hero-product',
+        title_tag: 'h2',
+        kicker: 'Panel-only screen repair',
+        title: pdp_title,
+        price: '£549',
+        price_sub: 'Incl. VAT · 2-year warranty',
+        payment_note: 'Klarna & PayPal Pay in 3',
+        spec_1_label: 'What we fit', spec_1_val: 'Original Apple display panel, calibrated in-house',
+        spec_2_label: 'What stays yours', spec_2_val: 'Your aluminium lid, hinges, webcam, True Tone and data',
+        spec_3_label: 'Collection & cover', spec_3_val: 'Free tracked UK mail-in, or London courier in selected zones. 2-year warranty.',
+        cta_label: 'Customise & book', cta_href: '#quote-section',
+        image_asset: 'macbook-v3-screen-4.webp',
+        image_alt: 'Repaired MacBook Pro powered on with a clear macOS display on the iCorrect Fitzrovia bench',
+        badge_1: 'Microelectronics specialists', badge_2: 'Original Apple parts' %}`,
+    },
+    {
+      n: '03', id: 'ic-stamp-strip', status: 'live', name: 'Trust Bar',
+      law: 'Always directly below Hero, above Google Reviews.',
+      src: `{% render 'ic-stamp-strip' %}`,
+    },
+    {
+      n: '04', id: 'ic-google-reviews', status: 'live', name: 'Google Reviews',
+      law: 'Always directly below Trust Bar. Live Trustindex on Shopify; neutral stand-in cards here.',
+      src: `{% render 'ic-google-reviews', surface: 'soft', slot_id: 'google-reviews', preview_placeholder: true %}`,
+    },
+    {
+      n: '05', id: 'ic-why-icorrect', status: 'review', name: 'Why iCorrect',
+      law: 'Hubs: after Google Reviews, above the Quote Wizard.',
+      src: `{% render 'ic-why-icorrect' %}`,
+    },
+    {
+      n: '06', id: 'ic-fitzrovia-bench', status: 'live', name: 'From our Fitzrovia bench',
+      law: 'Proof band, mid-page. Case strip signed off; click-to-inspect lightbox (enable_modal) ready for review.',
+      src: `{% render 'ic-fitzrovia-bench',
+        lead: 'Two recent repairs at our workshop in Fitzrovia, photographed from intake to sign-off.',
+        case_1_title: 'MacBook Pro 14" Screen (Panel Only)', case_1_outcome: 'True Tone & original lid kept',
+        case_1_images: case_1_images, case_1_alts: case_1_alts, case_1_captions: case_1_captions, case_1_notes: case_1_notes,
+        case_2_title: 'MacBook Pro M3 · Liquid corrosion on power rails', case_2_outcome: 'Original board and SSD recovered',
+        case_2_images: case_2_images, case_2_alts: case_2_alts, case_2_captions: case_2_captions, case_2_notes: case_2_notes,
+        enable_modal: true %}`,
+    },
+    {
+      n: '07', id: 'ic-workshop-warranty', status: 'live', name: 'Workshop & Warranty',
+      law: 'Lower page, above the FAQs. Only place 12 Margaret Street appears in body copy.',
+      src: `{% render 'ic-workshop-warranty' %}`,
+    },
+    {
+      n: '08', id: 'ic-faq-accordion', status: 'live', name: 'FAQ Accordion',
+      law: 'Above the Model Price Table. One FAQPage JSON-LD per page (emit_schema).',
+      src: `{% render 'ic-faq-accordion', heading: 'MacBook repair questions', faqs: faqs, emit_schema: true, surface: 'soft' %}`,
+    },
+    {
+      n: '09', id: 'ic-model-price-table', status: 'live', name: "Model Price Table · variant 'collection'",
+      law: 'HARD LAW: always UNDER the FAQs.',
+      src: `{% render 'ic-model-price-table', variant: 'collection', products: battery_products,
+        heading: 'MacBook battery replacement prices by model',
+        lead: 'Every MacBook Air and MacBook Pro we cover, with its fixed battery price. Filter by the A-number on the underside of your MacBook.' %}`,
+    },
+    {
+      n: '09b', id: 'ic-model-price-table', status: 'review', name: "Model Price Table · variant 'london-buttons'",
+      law: 'HARD LAW: always UNDER the FAQs.',
+      src: `{% render 'ic-model-price-table', variant: 'london-buttons', slot_id: 'london-prices', surface: 'soft' %}`,
+    },
+    {
+      n: '10', id: 'ic-process-timeline', status: 'live', name: 'Turnaround Timeline Rail',
+      law: 'Directly below the Quote Wizard. 4 steps; the 2 working days bracket spans Steps 2 and 3 (badge on mobile).',
+      src: `{% render 'ic-process-timeline',
+        continue_cue: 'Want more detail before booking? Keep scrolling for our 2-working-day process, Apple comparison, 2-year warranty, common faults, and full model prices.' %}`,
+    },
+    {
+      n: '11', id: 'ic-compare-table', status: 'live', name: 'Apple Comparison Table',
+      law: 'After the Timeline. iCorrect column always first and tinted; parallel 3-column grid on mobile, zero page scroll.',
+      src: `{% render 'ic-compare-table' %}`,
+    },
+    {
+      n: '12', id: 'ic-workshop-videos', status: 'live', name: 'Workshop Videos Panel',
+      law: 'Proof band, mid-page. Click-to-play: zero YouTube load until a card is clicked, then youtube-nocookie.com plays in place.',
+      src: `{% render 'ic-workshop-videos' %}`,
+    },
+    {
+      n: '13', id: 'ic-starting-prices', status: 'live', name: 'Starting Prices Strip + £49 advisory',
+      law: 'Collection pages, above the Quote Wizard. 6 family cards preselect the wizard; advisory routes no-power and liquid to the £49 diagnostic.',
+      src: `{% render 'ic-starting-prices' %}`,
+    },
+    {
+      n: '14', id: 'ic-fault-cards', status: 'live', name: 'Common Faults Photo Cards',
+      law: 'Real Fitzrovia bench photos only. 4-up desktop, 2x2 on mobile (symptom line hidden).',
+      src: `{% render 'ic-fault-cards' %}`,
+    },
+    {
+      n: '15', id: 'ic-model-finder', status: 'live', name: 'Model A-Number Finder',
+      law: 'Next to the faults / above the FAQs. Try A2442 or A1990 in the field.',
+      src: `{% render 'ic-model-finder' %}`,
+    },
+    {
+      n: '16', id: 'ic-closing-cta', status: 'live', name: 'Closing Dark CTA',
+      law: 'Always the last band above the Shopify footer. #111827.',
+      src: `{% render 'ic-closing-cta' %}`,
+    },
+    {
+      n: '17', id: 'ic-isometric-gallery', status: 'live', name: 'Isometric Drawings Library',
+      nav: '17 · Isometrics', anchor: 'isometrics',
+      law: 'All 8 line drawings from assets/. Reference with asset_url; never inline the SVG paths. Real bench photos stay first for heroes.',
+      src: `{% render 'ic-isometric-gallery', slot_id: 'isometrics-library' %}`,
+    },
+  ];
+
+  const statusLabel = { live: 'SIGNED OFF LIVE', review: 'READY FOR REVIEW' };
+  const blocks = [];
+  for (const it of items) {
+    const html = await engine.parseAndRender(it.src, ctx);
+    blocks.push(`<section class="gal-item" id="${it.anchor || 'c' + it.n}" data-gal-item="${it.n}">
+<div class="gal-spec"><div class="gal-spec-in">
+  <span class="gal-spec-id"><b>${it.n}</b> · ${it.id}</span>
+  <span class="gal-pill is-${it.status}">${statusLabel[it.status]}</span>
+  <span class="gal-spec-name">${it.name}</span>
+  <code class="gal-spec-path">snippets/${it.id}.liquid</code>
+  <span class="gal-spec-law">${it.law}</span>
+</div></div>
+<div class="gal-stage">${html}</div>
+</section>`);
+  }
+  const navLinks = items.map((it) => `<a href="#${it.anchor || 'c' + it.n}" title="${it.name.replace(/"/g, '&quot;')}">${it.nav || it.n}</a>`).join('');
+
+  write('components/index.html', `<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Component Library · iCorrect Preview</title>
+<link rel="stylesheet" href="/assets/ic-brand.css">
+<link rel="stylesheet" href="/assets/ic-components.css">
+${pageCss}
+<style>
+body{margin:0;background:#f5f5f5;color:#171717;font-family:"Geist",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+.gal-top{position:sticky;top:0;z-index:70}
+.gal-top .pv-bar{position:static}
+.gal-nav{display:flex;align-items:center;gap:4px;padding:6px 16px;background:#ffffff;box-shadow:0 1px 0 rgba(0,0,0,.08);overflow-x:auto;scrollbar-width:none}
+.gal-nav::-webkit-scrollbar{display:none}
+.gal-nav a{flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:36px;padding:0 8px;border-radius:8px;color:#4d4d4d;font:500 12px "Geist Mono",ui-monospace,monospace;letter-spacing:.04em;text-decoration:none}
+.gal-nav a:hover{background:#f4f4f5;color:#171717}
+.gal-nav a[href="#isometrics"]{padding:0 12px;white-space:nowrap}
+.gal-nav .gal-nav-home{margin-right:8px;padding:0 12px;color:#171717;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
+.gal-intro{max-width:1120px;margin:0 auto;padding:32px 24px 24px}
+.gal-intro h1{margin:0 0 8px;font-size:30px;font-weight:600;line-height:1.1;letter-spacing:-.04em;color:#171717}
+.gal-intro p{margin:0;max-width:72ch;font-size:15px;line-height:1.55;color:#4d4d4d}
+.gal-item{scroll-margin-top:84px;margin:0 0 32px}
+.gal-spec{background:#1e293b;color:#cbd5e1}
+.gal-spec-in{max-width:1120px;margin:0 auto;padding:10px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font:400 11px/1.45 "Geist Mono",ui-monospace,monospace;letter-spacing:.04em}
+.gal-spec-id{color:#ffffff;text-transform:uppercase}
+.gal-spec-id b{font-weight:600}
+.gal-spec-name{color:#e2e8f0}
+.gal-spec-path{font:inherit;color:#94a3b8}
+.gal-spec-law{flex-basis:100%;color:#cbd5e1}
+.gal-pill{display:inline-flex;align-items:center;min-height:20px;padding:0 8px;border-radius:4px;font-weight:500;letter-spacing:.06em}
+.gal-pill.is-live{background:#dcfce7;color:#14532d}
+.gal-pill.is-review{background:#e5e7eb;color:#1e293b}
+.gal-stage{background:#ffffff}
+@media (max-width:600px){.gal-intro{padding:24px 16px 16px}.gal-intro h1{font-size:24px}.gal-spec-in{padding:10px 16px}}
+</style>
+</head><body>
+<div class="gal-top">${banner('Component library')}<nav class="gal-nav" aria-label="Components"><a class="gal-nav-home" href="/">Preview index</a>${navLinks}</nav></div>
+<div class="gal-intro"><h1>iCorrect component library</h1>
+<p>Every block below is rendered live from its real Liquid snippet in <code>snippets/ic-*.liquid</code>, styled only by <code>assets/ic-brand.css</code> and <code>assets/ic-components.css</code>, the same files Shopify loads. Reuse these verbatim with <code>{% render %}</code>; never rebuild them.</p></div>
+${blocks.join('\n')}
+</body></html>`);
+}
+
 /* Index */
 write('index.html', `<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
@@ -637,6 +866,7 @@ write('index.html', `<!doctype html><html lang="en-GB"><head><meta charset="utf-
 <body>${banner('Start')}<div class="pv-wrap"><h1>iCorrect Preview</h1>
 <p>Branch <b>${branch}</b>${sha ? ' at ' + sha : ''}.</p>
 <div class="pv-links">
+  <a href="/components/">Component library: all 17 reusable ic-* snippets + 8 isometric drawings</a>
   <a href="/macbook-battery/">MacBook Battery Repair Prices (ICO-217a)</a>
   <a href="/macbook-keyboard/">MacBook Keyboard Repair Prices (ICO-217a)</a>
   <a href="/macbook-diagnostic/">MacBook Diagnostic Prices (ICO-217a)</a>

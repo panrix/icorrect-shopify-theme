@@ -1,0 +1,164 @@
+{%- comment -%}
+  ic-fault-cards: Common Faults photo cards. The signed-off 4-up grid of real Fitzrovia bench
+  photos (4:3), each with title + chevron, accent tag pill, symptom line and a mono model
+  caption. 2 columns at <= 1024px; 2x2 with the symptom line hidden at <= 600px.
+  Styles: assets/ic-components.css (14).
+
+  Verbatim source: sections/ico-11-faults.liquid + assets/ico-11-screen-repair.css
+  ("6. REAL FAULT SYMPTOM TILES" and its <= 1024px / <= 600px rules).
+  Live defaults from templates/collection.macbook-screen-repair.json (ico_11_faults).
+
+  Usage (all optional; defaults are the live screen repair page):
+    {% render 'ic-fault-cards',
+      heading: 'Is your MacBook screen cracked, flickering, or dark?', lead: '...',
+      fault_1_image: 'ico-11-fault-cracked-lcd.webp', fault_1_alt: '...', fault_1_title: '...',
+      fault_1_tag: '...', fault_1_body: '...', fault_1_caption: '...',
+      ... fault_2_* to fault_4_*,
+      href: '#quote-section', show_sublinks: true, surface: 'white' | 'soft', slot_id: 'common-faults' %}
+
+  fault_N_image takes a theme asset filename (assets/). Image width/height default to the
+  bundled photos (1280x960, backlight 720x540) and can be set with fault_N_width / fault_N_height.
+{%- endcomment -%}
+{%- liquid
+  assign fc_slot = slot_id | default: 'common-faults'
+  assign fc_heading = heading | default: 'Is your MacBook screen cracked, flickering, or dark?'
+  assign fc_lead = lead | default: 'Recognise your fault below, then select your model in the quote tool for a fixed upfront price.'
+  assign fc_href = href | default: '#quote-section'
+  assign fc_surface_class = ''
+  if surface == 'soft'
+    assign fc_surface_class = ' icc-section-soft'
+  endif
+  assign fc_show_sublinks = true
+  if show_sublinks == false
+    assign fc_show_sublinks = false
+  endif
+
+  assign fc_1_image = fault_1_image | default: 'ico-11-fault-cracked-lcd.webp'
+  assign fc_1_w = fault_1_width | default: 1280
+  assign fc_1_h = fault_1_height | default: 960
+  assign fc_1_slot = 'fault-cracked-lcd'
+  assign fc_1_alt = fault_1_alt | default: 'MacBook Pro 14-inch M2 A2779 on the iCorrect Fitzrovia bench showing impact cracks, black liquid-crystal bleed, and vertical colour lines'
+  assign fc_1_title = fault_1_title | default: 'Cracked glass or bleeding LCD'
+  assign fc_1_tag = fault_1_tag | default: 'Panel replacement'
+  assign fc_1_body = fault_1_body | default: 'Spiderweb cracks, spreading black ink patches, or vertical lines after impact.'
+  assign fc_1_caption = fault_1_caption | default: 'MacBook Pro 14" (M2, A2779)'
+
+  assign fc_2_image = fault_2_image | default: 'ico-11-fault-flexgate.webp'
+  assign fc_2_w = fault_2_width | default: 1280
+  assign fc_2_h = fault_2_height | default: 960
+  assign fc_2_slot = 'fault-flexgate'
+  assign fc_2_alt = fault_2_alt | default: 'MacBook Pro 13-inch Touch Bar A1706 on the iCorrect Fitzrovia bench showing classic Flexgate stage-light glow cones along the bottom display edge'
+  assign fc_2_title = fault_2_title | default: 'Flickering, lines and Flexgate'
+  assign fc_2_tag = fault_2_tag | default: 'Cable or panel'
+  assign fc_2_body = fault_2_body | default: 'Stage-light glow along the bottom edge or screen blanking past an angle.'
+  assign fc_2_caption = fault_2_caption | default: 'MacBook Pro 13" (Intel, A1706)'
+
+  assign fc_3_image = fault_3_image | default: 'ico-11-fault-dustgate.webp'
+  assign fc_3_w = fault_3_width | default: 1280
+  assign fc_3_h = fault_3_height | default: 960
+  assign fc_3_slot = 'fault-dustgate'
+  assign fc_3_alt = fault_3_alt | default: 'MacBook Pro 16-inch A2141 on the iCorrect Fitzrovia bench showing repeating vertical grey and colour Dustgate columns on an uncracked screen'
+  assign fc_3_title = fault_3_title | default: 'Dustgate bars and distortion'
+  assign fc_3_tag = fault_3_tag | default: 'Micro-soldering'
+  assign fc_3_body = fault_3_body | default: 'Vertical bars or colour distortion across an uncracked screen from hinge cable wear.'
+  assign fc_3_caption = fault_3_caption | default: 'MacBook Pro 16" (Intel, A2141)'
+
+  assign fc_4_image = fault_4_image | default: 'ico-11-fault-backlight.webp'
+  assign fc_4_w = fault_4_width | default: 720
+  assign fc_4_h = fault_4_height | default: 540
+  assign fc_4_slot = 'fault-backlight'
+  assign fc_4_alt = fault_4_alt | default: 'MacBook Pro 16-inch M1 A2485 on the iCorrect Fitzrovia bench with a dead backlight, faint image revealed under a technician LED ring light'
+  assign fc_4_title = fault_4_title | default: 'Dark or black backlight'
+  assign fc_4_tag = fault_4_tag | default: 'Intake check'
+  assign fc_4_body = fault_4_body | default: 'MacBook chimes or shows a faint image under torchlight while the panel stays dark.'
+  assign fc_4_caption = fault_4_caption | default: 'MacBook Pro 16" (M1, A2485)'
+-%}
+<div class="icc icc-faults-wrap">
+  <section class="icc-section{{ fc_surface_class }}" id="{{ fc_slot | escape }}">
+    <div class="icc-container">
+      <div class="icc-section-head icc-section-head-compact">
+        <h2 class="icc-section-title">{{ fc_heading | escape }}</h2>
+        {%- if fc_lead != blank -%}
+          <p class="icc-section-lead">{{ fc_lead | escape }}</p>
+        {%- endif -%}
+      </div>
+
+      <div class="icc-flt-grid">
+        {%- for fc_n in (1..4) -%}
+          {%- liquid
+            case fc_n
+              when 1
+                assign fc_image = fc_1_image
+                assign fc_w = fc_1_w
+                assign fc_h = fc_1_h
+                assign fc_ps = fc_1_slot
+                assign fc_alt = fc_1_alt
+                assign fc_title = fc_1_title
+                assign fc_tag = fc_1_tag
+                assign fc_body = fc_1_body
+                assign fc_caption = fc_1_caption
+              when 2
+                assign fc_image = fc_2_image
+                assign fc_w = fc_2_w
+                assign fc_h = fc_2_h
+                assign fc_ps = fc_2_slot
+                assign fc_alt = fc_2_alt
+                assign fc_title = fc_2_title
+                assign fc_tag = fc_2_tag
+                assign fc_body = fc_2_body
+                assign fc_caption = fc_2_caption
+              when 3
+                assign fc_image = fc_3_image
+                assign fc_w = fc_3_w
+                assign fc_h = fc_3_h
+                assign fc_ps = fc_3_slot
+                assign fc_alt = fc_3_alt
+                assign fc_title = fc_3_title
+                assign fc_tag = fc_3_tag
+                assign fc_body = fc_3_body
+                assign fc_caption = fc_3_caption
+              else
+                assign fc_image = fc_4_image
+                assign fc_w = fc_4_w
+                assign fc_h = fc_4_h
+                assign fc_ps = fc_4_slot
+                assign fc_alt = fc_4_alt
+                assign fc_title = fc_4_title
+                assign fc_tag = fc_4_tag
+                assign fc_body = fc_4_body
+                assign fc_caption = fc_4_caption
+            endcase
+          -%}
+          <a class="icc-flt-tile" href="{{ fc_href | escape }}" data-photo-slot="{{ fc_ps }}">
+            <div class="icc-flt-visual">
+              <img
+                src="{{ fc_image | asset_url }}"
+                width="{{ fc_w }}"
+                height="{{ fc_h }}"
+                loading="lazy"
+                alt="{{ fc_alt | escape }}"
+              >
+            </div>
+            <div class="icc-flt-body">
+              <div class="icc-flt-title-row">
+                <h3>{{ fc_title | escape }}</h3>
+                <span class="icc-chev-right" aria-hidden="true"></span>
+              </div>
+              <span class="icc-flt-tag">{{ fc_tag | escape }}</span>
+              <p>{{ fc_body | escape }}</p>
+              <span class="icc-flt-cap">{{ fc_caption | escape }}</span>
+            </div>
+          </a>
+        {%- endfor -%}
+      </div>
+
+      {%- if fc_show_sublinks -%}
+        <div class="icc-flt-sublinks">
+          <span>Specialist cable repairs:</span>
+          <a class="icc-text-link" href="{{ routes.collections_url | default: '/collections' }}/macbook-flexgate-repair-prices">Flexgate repair options</a>
+          <a class="icc-text-link" href="{{ routes.collections_url | default: '/collections' }}/macbook-dustgate-repair-prices">Dustgate repair options</a>
+        </div>
+      {%- endif -%}
+    </div>
+  </section>
+</div>

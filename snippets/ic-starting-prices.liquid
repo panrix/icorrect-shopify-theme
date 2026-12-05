@@ -1,0 +1,147 @@
+{%- comment -%}
+  ic-starting-prices: Starting prices by MacBook family. The signed-off 3-column grid of six
+  family price cards (model, chevron, price, generation line), 2 columns on mobile, plus the
+  optional specialist advisory callout (accent left rule) that routes no-power, charging and
+  liquid faults to the £49 diagnostic.
+  Styles: assets/ic-components.css (13).
+
+  Verbatim source: sections/ic-repair-collection.liquid ("BAND 4: STARTING PRICES BY MACBOOK
+  FAMILY + SPECIALIST ADVISORY", #starting-prices) + assets/ic-repair-kit.css (.icr-price-*,
+  .icr-advisory*). Same chip pattern as sections/ico-11-starting-prices.liquid.
+  Live defaults from templates/collection.macbook-battery-repairs.json (price_chip blocks + advisory).
+
+  Usage (all optional; defaults are the live battery page):
+    {% render 'ic-starting-prices',
+      heading: 'MacBook battery replacement cost by model', lead: '...',
+      chips: 'MacBook Air 13"^from £159^Intel and M1 to M4^MacBook Air 13"~...',
+      wizard_repair: 'battery',
+      advisory_heading: '...', advisory_body: '<p>...</p>',
+      advisory_link_1_label: 'Book a £49 MacBook diagnostic', advisory_link_1_url: '/collections/macbook-diagnostic-prices',
+      advisory_link_2_label: '', advisory_link_2_url: '',
+      surface: 'soft' | 'white', slot_id: 'starting-prices' %}
+
+  chips: one string, cards split by "~", fields split by "^":
+    model label ^ price label ^ sub label (optional) ^ quote wizard series (optional)
+  advisory: false hides the advisory callout.
+{%- endcomment -%}
+{%- liquid
+  assign sp_slot = slot_id | default: 'starting-prices'
+  assign sp_heading = heading | default: 'MacBook battery replacement cost by model'
+  assign sp_lead_src = lead | default: 'Fixed prices from our live catalogue. Each price includes the battery, safe removal and fitting, a full charge and rundown test, free UK mail-in and a 2-year warranty. Choose your MacBook to start your booking.'
+  if lead == false
+    assign sp_lead_src = ''
+  endif
+  assign sp_chips_src = chips
+  if sp_chips_src == blank
+    assign sp_chips_src = 'MacBook Air 13"^from £159^Intel and M1 to M4^MacBook Air 13"~MacBook Air 15"^from £279^M2, M3 and M4^MacBook Air 15"~MacBook Pro 13"^from £249^Intel, M1 and M2^MacBook Pro 13"~MacBook Pro 14"^from £279^M1 to M4 Pro and Max^MacBook Pro 14"~MacBook Pro 15"^£299^Intel, 2016 to 2019^MacBook Pro 15"~MacBook Pro 16"^from £279^Intel 2019, M1 to M4^MacBook Pro 16"'
+  endif
+  assign sp_chips = sp_chips_src | split: '~'
+  assign sp_repair = wizard_repair | default: 'battery'
+  assign sp_show_advisory = true
+  if advisory == false
+    assign sp_show_advisory = false
+  endif
+  assign sp_adv_heading = advisory_heading | default: 'Not turning on at all, or suspect liquid or charging damage?'
+  assign sp_adv_body_src = advisory_body | default: '<p>If your MacBook has no power at all, will not charge from any USB-C or MagSafe port, or may have been exposed to liquid, a battery replacement alone will not fix an underlying board or power-circuit fault. In those cases it is better to book our <strong>£49 specialist diagnostic</strong> first, credited in full towards your repair, so our technicians can pinpoint the exact fault under a microscope before you spend money on a battery you may not need. See <a href="/pages/macbook-logic-board-repair">MacBook logic board and no-power repair</a> or <a href="/pages/macbook-liquid-damage-repair">MacBook liquid damage repair</a>.</p>'
+  assign sp_adv_1_label = advisory_link_1_label | default: 'Book a £49 MacBook diagnostic'
+  assign sp_adv_1_url = advisory_link_1_url | default: '/collections/macbook-diagnostic-prices'
+  assign sp_adv_2_label = advisory_link_2_label
+  assign sp_adv_2_url = advisory_link_2_url
+  assign sp_surface_class = ' icc-section-soft'
+  if surface == 'white'
+    assign sp_surface_class = ''
+  endif
+
+  assign nw_from = 'in-house|USB-C|2-year|£49|£159|£199|mail-in|A-number|top-case|no-power' | split: '|'
+  assign nw_last = nw_from.size | minus: 1
+  assign sp_lead = sp_lead_src | escape
+  assign sp_adv_body = sp_adv_body_src
+  for i in (0..nw_last)
+    assign sp_tok = nw_from[i]
+    assign sp_wrapped = '<span class="icc-nowrap">' | append: sp_tok | append: '</span>'
+    assign sp_lead = sp_lead | replace: sp_tok, sp_wrapped
+    assign sp_adv_body = sp_adv_body | replace: sp_tok, sp_wrapped
+  endfor
+-%}
+<div class="icc icc-starting-prices-wrap">
+  <section class="icc-section{{ sp_surface_class }} icc-section-compact" id="{{ sp_slot | escape }}">
+    <div class="icc-container">
+      <div class="icc-section-head">
+        <h2 class="icc-section-title">{{ sp_heading | escape }}</h2>
+        {%- if sp_lead != blank -%}
+          <p class="icc-section-lead">{{ sp_lead }}</p>
+        {%- endif -%}
+      </div>
+
+      {%- if sp_chips.size > 0 -%}
+        <ul class="icc-price-strip" aria-label="Starting prices by MacBook family">
+          {%- for sp_chip in sp_chips -%}
+            {%- liquid
+              assign sp_f = sp_chip | split: '^'
+              assign sp_model = sp_f[0] | strip
+              assign sp_price = sp_f[1] | strip
+              assign sp_sub = sp_f[2] | strip
+              assign sp_series = sp_f[3] | strip
+            -%}
+            <li>
+              <a
+                class="icc-price-chip"
+                href="#quote-section"
+                {%- if sp_series != blank %}
+                data-icc-wizard-series="{{ sp_series | escape }}"
+                data-icc-wizard-repair="{{ sp_repair | escape }}"
+                {%- endif %}
+              >
+                <span class="icc-price-chip-top">
+                  <span class="icc-price-chip-model">{{ sp_model | escape }}</span>
+                  <span class="icc-chev-right" aria-hidden="true"></span>
+                </span>
+                <span class="icc-price-chip-val">{{ sp_price | escape }}</span>
+                {%- if sp_sub != blank -%}
+                  <span class="icc-price-chip-sub">{{ sp_sub | escape }}</span>
+                {%- endif -%}
+              </a>
+            </li>
+          {%- endfor -%}
+        </ul>
+      {%- endif -%}
+
+      {%- if sp_show_advisory and sp_adv_heading != blank -%}
+        <aside class="icc-advisory" aria-labelledby="icc-advisory-title-{{ sp_slot | escape }}">
+          <div class="icc-advisory-copy">
+            <h3 class="icc-advisory-title" id="icc-advisory-title-{{ sp_slot | escape }}">{{ sp_adv_heading | escape }}</h3>
+            {%- if sp_adv_body != blank -%}
+              <div class="icc-advisory-body">{{ sp_adv_body }}</div>
+            {%- endif -%}
+          </div>
+          {%- if sp_adv_1_label != blank or sp_adv_2_label != blank -%}
+            <div class="icc-advisory-actions">
+              {%- if sp_adv_1_label != blank and sp_adv_1_url != blank -%}
+                <a class="icc-btn-ghost" href="{{ sp_adv_1_url | escape }}">{{ sp_adv_1_label | escape }}</a>
+              {%- endif -%}
+              {%- if sp_adv_2_label != blank and sp_adv_2_url != blank -%}
+                <a class="icc-btn-ghost" href="{{ sp_adv_2_url | escape }}">{{ sp_adv_2_label | escape }}</a>
+              {%- endif -%}
+            </div>
+          {%- endif -%}
+        </aside>
+      {%- endif -%}
+    </div>
+  </section>
+  <script>
+    (function () {
+      if (window.__iccStartingPricesInit) return;
+      window.__iccStartingPricesInit = true;
+      /* Family price chips preselect the series and repair in the quote wizard (verbatim from ic-repair-collection) */
+      document.addEventListener('click', function (e) {
+        var chip = e.target && e.target.closest ? e.target.closest('[data-icc-wizard-series]') : null;
+        if (!chip) return;
+        var qw = window.ICorrectQuoteWizard;
+        if (!qw || typeof qw.openSeries !== 'function') return;
+        try {
+          qw.openSeries('macbook', chip.getAttribute('data-icc-wizard-series'), chip.getAttribute('data-icc-wizard-repair') || null);
+        } catch (err) {}
+      });
+    })();
+  </script>
+</div>

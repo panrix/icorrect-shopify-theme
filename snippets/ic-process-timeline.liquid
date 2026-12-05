@@ -1,0 +1,93 @@
+{%- comment -%}
+  ic-process-timeline: Turnaround Timeline Rail. The signed-off 4-step spatial rail with the
+  "2 working days in our workshop" bracket spanning Steps 2 and 3 (desktop), which becomes a
+  vertical track with a filled badge on the workshop steps on mobile.
+  Styles: assets/ic-components.css (10).
+
+  Verbatim source: sections/ico-11-process-timeline.liquid + assets/ico-11-screen-repair.css
+  ("3. SINGLE SPATIAL TURNAROUND TIMELINE RAIL" and its <= 768px rules).
+  Live defaults from templates/collection.macbook-screen-repair.json (ico_11_process_timeline).
+
+  Usage (all optional):
+    {% render 'ic-process-timeline',
+      heading: 'Collected from your door, repaired in Fitzrovia in 2 working days, returned insured.',
+      bracket_value: '2 working days', bracket_sub: 'in our workshop',
+      mobile_badge: '2 working days in our workshop',
+      step_1_title: 'We collect', step_1_body: '...',
+      step_2_title: 'On the bench', step_2_body: '...',
+      step_3_title: 'Calibrated and tested', step_3_body: '...',
+      step_4_title: 'Returned insured', step_4_body: '...',
+      continue_cue: 'Optional scroll cue line shown above the heading (below the quote wizard)',
+      surface: 'soft' | 'white', slot_id: 'process-strip' %}
+{%- endcomment -%}
+{%- liquid
+  assign tl_slot = slot_id | default: 'process-strip'
+  assign tl_heading = heading | default: 'Collected from your door, repaired in Fitzrovia in 2 working days, returned insured.'
+  assign tl_bracket_value = bracket_value | default: '2 working days'
+  assign tl_bracket_sub = bracket_sub | default: 'in our workshop'
+  assign tl_badge = mobile_badge | default: '2 working days in our workshop'
+  assign tl_1_title = step_1_title | default: 'We collect'
+  assign tl_1_body = step_1_body | default: 'London courier collection in selected zones, or free insured UK mail-in pack.'
+  assign tl_2_title = step_2_title | default: 'On the bench'
+  assign tl_2_body = step_2_body | default: 'Genuine Apple display panel fitted inside your original lid in Fitzrovia.'
+  assign tl_3_title = step_3_title | default: 'Calibrated and tested'
+  assign tl_3_body = step_3_body | default: 'True Tone, peak brightness, colour accuracy, and hinge alignment verified.'
+  assign tl_4_title = step_4_title | default: 'Returned insured'
+  assign tl_4_body = step_4_body | default: 'Sent back tracked and insured with your data untouched and 2-year cover.'
+  assign tl_surface_class = ' icc-section-soft'
+  if surface == 'white'
+    assign tl_surface_class = ''
+  endif
+-%}
+<div class="icc icc-timeline-wrap">
+  <section class="icc-section icc-section-compact{{ tl_surface_class }} icc-tl-band" id="{{ tl_slot | escape }}">
+    <div class="icc-container">
+      {%- if continue_cue != blank -%}
+        <p class="icc-tl-continue-cue">{{ continue_cue | escape }}</p>
+      {%- endif -%}
+      <div class="icc-tl-head">
+        <h2>{{ tl_heading | escape }}</h2>
+      </div>
+
+      <div class="icc-tl-rail-wrap">
+        <div class="icc-tl-bracket-grid" aria-hidden="true">
+          <div class="icc-tl-bracket">
+            <div class="icc-tl-bracket-label">
+              <span class="icc-tl-bracket-val">{{ tl_bracket_value | escape }}</span>
+              <span class="icc-tl-bracket-sub">{{ tl_bracket_sub | escape }}</span>
+            </div>
+            <div class="icc-tl-bracket-bar"></div>
+          </div>
+        </div>
+
+        <ol class="icc-tl-steps">
+          <li class="icc-tl-step">
+            <span class="icc-tl-node" aria-hidden="true"></span>
+            <span class="icc-mono-label">Step 1</span>
+            <h3 class="icc-tl-step-title">{{ tl_1_title | escape }}</h3>
+            <p>{{ tl_1_body | escape }}</p>
+          </li>
+          <li class="icc-tl-step is-workshop">
+            <span class="icc-tl-node" aria-hidden="true"></span>
+            <span class="icc-tl-mobile-badge">{{ tl_badge | escape }}</span>
+            <span class="icc-mono-label">Step 2</span>
+            <h3 class="icc-tl-step-title">{{ tl_2_title | escape }}</h3>
+            <p>{{ tl_2_body | escape }}</p>
+          </li>
+          <li class="icc-tl-step is-workshop">
+            <span class="icc-tl-node" aria-hidden="true"></span>
+            <span class="icc-mono-label">Step 3</span>
+            <h3 class="icc-tl-step-title">{{ tl_3_title | escape }}</h3>
+            <p>{{ tl_3_body | escape }}</p>
+          </li>
+          <li class="icc-tl-step">
+            <span class="icc-tl-node" aria-hidden="true"></span>
+            <span class="icc-mono-label">Step 4</span>
+            <h3 class="icc-tl-step-title">{{ tl_4_title | escape }}</h3>
+            <p>{{ tl_4_body | escape }}</p>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </section>
+</div>

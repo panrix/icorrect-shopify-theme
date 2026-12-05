@@ -1,0 +1,145 @@
+{%- comment -%}
+  ic-workshop-videos: "Watch real board-level repairs from our bench". The signed-off 3-video
+  bench panel: mono kicker, heading, lead, accent badge, and three 4:5 click-to-play cards
+  (thumbnail, "Fitzrovia bench · 0N" tag, round play button). Nothing loads from YouTube until a
+  card is clicked or activated with Enter / Space; then a youtube-nocookie.com player replaces
+  the thumbnail inside the card. If the thumbnail cannot load, the card falls back to a clean
+  dark poster with the tag and play button.
+  Styles: assets/ic-components.css (12).
+
+  Verbatim source: sections/macbook-pillar-page.liquid ("BAND 7: CLICK-TO-PLAY FITZROVIA BENCH
+  VIDEOS", .icp-videos-*, .icp-video-*) + assets/icorrect-video-panel.js (click-to-play facade).
+  Live defaults from templates/page.macbook-liquid-damage-repair.json (video_card blocks).
+
+  Usage (all optional; defaults are the live liquid damage page):
+    {% render 'ic-workshop-videos',
+      kicker: 'Inside our Fitzrovia workshop · Never outsourced',
+      heading: 'Watch real board-level repairs from our bench',
+      lead: '...', badge: 'Click to play · In-house lab',
+      videos: 'YOUTUBE_ID^Title^Description^Tag~YOUTUBE_ID^Title^Description^Tag~...',
+      surface: 'white' | 'soft', slot_id: 'workshop-videos' %}
+{%- endcomment -%}
+{%- liquid
+  assign wv_slot = slot_id | default: 'workshop-videos'
+  assign wv_kicker = kicker | default: 'Inside our Fitzrovia workshop · Never outsourced'
+  assign wv_heading = heading | default: 'Watch real board-level repairs from our bench'
+  assign wv_lead = lead | default: 'See how our central London microelectronics team diagnoses and repairs original Apple logic boards that others quote for full replacement.'
+  assign wv_badge = badge | default: 'Click to play · In-house lab'
+  assign wv_src = videos
+  if wv_src == blank
+    assign wv_src = '6j_C-4PejV4^Liquid damaged M1 MacBook Pro repair vs full Apple Store logic board replacement^How diagnosing the failed circuit on your original Apple logic board avoids a £700+ full board swap.^Fitzrovia bench~SdkVy0q5XsQ^Too broken for the Apple Store? Just right for us^How our Fitzrovia bench recovers liquid-damaged and dead MacBooks quoted for full replacement.^Fitzrovia bench~9Wemn_gR5IE^Microelectronics repair at specialist level^Why our technicians repair original-specification board circuits under the microscope instead of swapping whole assemblies.^Fitzrovia bench'
+  endif
+  assign wv_items = wv_src | split: '~'
+  assign wv_surface_class = ''
+  if surface == 'soft'
+    assign wv_surface_class = ' icc-section-soft'
+  endif
+-%}
+<div class="icc icc-videos-wrap">
+  <section class="icc-section icc-section-compact{{ wv_surface_class }} icc-videos-band" id="{{ wv_slot | escape }}">
+    <div class="icc-container">
+      <div class="icc-videos-head">
+        <div class="icc-videos-head-copy">
+          {%- if wv_kicker != blank -%}
+            <span class="icc-videos-kicker">{{ wv_kicker | escape }}</span>
+          {%- endif -%}
+          <h2 class="icc-section-title">{{ wv_heading | escape }}</h2>
+          {%- if wv_lead != blank -%}
+            <p class="icc-section-lead">{{ wv_lead | escape }}</p>
+          {%- endif -%}
+        </div>
+        {%- if wv_badge != blank -%}
+          <span class="icc-videos-badge">
+            <span class="icc-videos-badge-dot" aria-hidden="true"></span>
+            <span>{{ wv_badge | escape }}</span>
+          </span>
+        {%- endif -%}
+      </div>
+      <div class="icc-videos-grid">
+        {%- for wv_item in wv_items -%}
+          {%- liquid
+            assign wv_f = wv_item | split: '^'
+            assign wv_id = wv_f[0] | strip
+            assign wv_title = wv_f[1] | strip
+            assign wv_desc = wv_f[2] | strip
+            assign wv_tag = wv_f[3] | strip | default: 'Fitzrovia bench'
+            assign wv_num = forloop.index | prepend: '0'
+          -%}
+          <article class="icc-video-card">
+            <div
+              class="icc-video-media"
+              data-icc-yt="{{ wv_id | escape }}"
+              data-icc-yt-title="{{ wv_title | escape }}"
+              role="button"
+              tabindex="0"
+              aria-label="Play video: {{ wv_title | escape }}"
+            >
+              <img
+                src="https://i.ytimg.com/vi/{{ wv_id | escape }}/oar2.jpg"
+                onerror="if(this.dataset.iccFb){this.onerror=null;this.style.display='none';}else{this.dataset.iccFb='1';this.src='https://i.ytimg.com/vi/{{ wv_id | escape }}/hqdefault.jpg';}"
+                alt="{{ wv_title | escape }}"
+                loading="lazy"
+                decoding="async"
+                width="405"
+                height="506"
+              >
+              <span class="icc-video-tag">{{ wv_tag | escape }} &middot; {{ wv_num }}</span>
+              <span class="icc-video-play" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                  <path d="M6 4l11 6-11 6z"/>
+                </svg>
+              </span>
+            </div>
+            <div class="icc-video-body">
+              <h3 class="icc-video-title">{{ wv_title | escape }}</h3>
+              {%- if wv_desc != blank -%}
+                <p class="icc-video-desc">{{ wv_desc | escape }}</p>
+              {%- endif -%}
+            </div>
+          </article>
+        {%- endfor -%}
+      </div>
+    </div>
+  </section>
+  <script>
+    (function () {
+      if (window.__iccVideoPanelInit) return;
+      window.__iccVideoPanelInit = true;
+
+      function activateVideo(el) {
+        var id = el.getAttribute('data-icc-yt');
+        if (!id) return;
+        var title = el.getAttribute('data-icc-yt-title') || 'iCorrect repair video';
+        var iframe = document.createElement('iframe');
+        iframe.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?autoplay=1&rel=0';
+        iframe.title = title;
+        iframe.tabIndex = 0;
+        iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+        iframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
+        iframe.setAttribute('allowfullscreen', '');
+        el.removeAttribute('role');
+        el.removeAttribute('tabindex');
+        el.removeAttribute('aria-label');
+        el.removeAttribute('data-icc-yt');
+        el.classList.add('is-playing');
+        el.innerHTML = '';
+        el.appendChild(iframe);
+        try { iframe.focus(); } catch (err) {}
+      }
+
+      document.addEventListener('click', function (e) {
+        var target = e.target && e.target.closest ? e.target.closest('[data-icc-yt]') : null;
+        if (target) activateVideo(target);
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        var target = e.target && e.target.closest ? e.target.closest('[data-icc-yt]') : null;
+        if (target) {
+          e.preventDefault();
+          activateVideo(target);
+        }
+      });
+    })();
+  </script>
+</div>
