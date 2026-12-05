@@ -132,6 +132,12 @@
 .ichub-page .ichub-mono-label,
 .ichub-page .ichub-hero-caption,
 .ichub-page .ichub-authority-num,
+.ichub-page .ichub-authority-kicker,
+.ichub-page .ichub-authority-plate-label,
+.ichub-page .ichub-authority-tag,
+.ichub-page .ichub-case-tab-num,
+.ichub-page .ichub-case-cap-num,
+.ichub-page .ichub-case-outcome,
 .ichub-page .ichub-timeline-bracket-sub,
 .ichub-page .ichub-timeline-mobile-badge,
 .ichub-page .ichub-warranty-group-label,
@@ -401,6 +407,7 @@
   box-shadow: var(--ichub-shadow-card);
 }
 .ichub-page .ichub-hero-photo {
+  position: relative;
   display: block;
   aspect-ratio: 16 / 10;
   background: var(--ichub-bg-3);
@@ -410,6 +417,51 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+/* Floating credential pills: one row in the clear top strip of the photo, above the board and hands */
+.ichub-page .ichub-hero-badges {
+  position: absolute;
+  top: var(--ichub-space-4);
+  left: var(--ichub-space-4);
+  right: var(--ichub-space-4);
+  z-index: 1;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--ichub-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+.ichub-page .ichub-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  min-height: 28px;
+  padding: 0 var(--ichub-space-3) 0 10px;
+  border-radius: var(--ichub-r-pill);
+  background: rgba(17, 24, 39, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 2px 10px rgba(17, 24, 39, 0.18);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  backdrop-filter: blur(10px) saturate(140%);
+  color: #ffffff;
+  font-size: var(--ichub-text-xs);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.ichub-page .ichub-hero-badge-dot,
+.ichub-page .ichub-hero-badge-dot:empty {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #a9bddb;
 }
 .ichub-page .ichub-hero-caption {
   display: block;
@@ -546,7 +598,7 @@
 
 
 /* ==========================================================================
-   BAND 3: ALL MACBOOK REPAIR SERVICES (#ffffff). 4x2 desktop, 2x4 tablet, 1 column mobile.
+   BAND 5: ALL MACBOOK REPAIR SERVICES (#ffffff). 4x2 desktop, 2x4 tablet, 1 column mobile.
    Every card is a real <a>: hover lifts the border to the accent and nudges the chevron.
    ========================================================================== */
 .ichub-page .ichub-service-grid {
@@ -617,7 +669,7 @@
 .ichub-page .ichub-service-card:hover .ichub-chev-right { color: var(--ichub-accent); transform: translateX(2px); }
 
 /* ==========================================================================
-   BAND 4: MACBOOK FAMILY QUICK SELECTOR (#fafafa). 6 across desktop, 3x2 tablet, 2x3 mobile.
+   BAND 6: MACBOOK FAMILY QUICK SELECTOR (#fafafa). 6 across desktop, 3x2 tablet, 2x3 mobile.
    ========================================================================== */
 .ichub-page .ichub-models-head {
   display: flex;
@@ -682,74 +734,328 @@
 .ichub-page .ichub-model-card:hover .ichub-chev-right { transform: translateX(2px); }
 
 /* ==========================================================================
-   BAND 6: WHY ICORRECT IS THE RIGHT TEAM FOR YOU (#ffffff, 2x2 pillars + bench videos)
+   BAND 3: WHY ICORRECT IS THE RIGHT TEAM FOR YOU (#ffffff). Editorial authority band:
+   statement column (kicker, heading, lead, dark trade plate) + 4 numbered proof rows with tags.
    ========================================================================== */
-.ichub-page .ichub-authority-grid {
+.ichub-page .ichub-authority-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--ichub-space-12);
+  align-items: start;
+}
+.ichub-page .ichub-authority-intro {
+  position: sticky;
+  top: 96px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ichub-space-4);
+  min-width: 0;
+}
+.ichub-page .ichub-authority-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ichub-space-2);
+  margin: 0;
+  font-size: var(--ichub-text-xs);
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.02em;
+  color: var(--ichub-accent);
+}
+.ichub-page .ichub-authority-kicker::before {
+  content: "";
+  display: inline-block;
+  width: 24px;
+  height: 1px;
+  background: var(--ichub-accent);
+}
+.ichub-page .ichub-authority-heading {
+  margin: 0;
+  font-size: var(--ichub-text-3xl);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  color: var(--ichub-fg-1);
+  max-width: 16ch;
+}
+.ichub-page .ichub-authority-lead {
+  margin: 0;
+  max-width: 46ch;
+  font-size: var(--ichub-text-md);
+  line-height: 1.55;
+  color: var(--ichub-fg-2);
+  text-wrap: pretty;
+}
+.ichub-page .ichub-authority-plate {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ichub-space-3);
+  margin-top: var(--ichub-space-2);
+  padding: var(--ichub-space-6);
+  border-radius: var(--ichub-r-lg);
+  background: var(--ichub-dark);
+  color: #ffffff;
+  box-shadow: 0 12px 32px -16px rgba(17, 24, 39, 0.45);
+}
+.ichub-page .ichub-authority-plate-label {
+  margin: 0;
+  font-size: var(--ichub-text-xs);
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.02em;
+  color: #a9bddb;
+}
+.ichub-page .ichub-authority-quote {
+  margin: 0;
+  font-size: var(--ichub-text-lg);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  text-wrap: pretty;
+}
+.ichub-page a.ichub-authority-plate-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--ichub-space-1);
+  min-height: 44px;
+  margin-bottom: calc(var(--ichub-space-3) * -1);
+  font-size: var(--ichub-text-sm);
+  font-weight: 500;
+  color: #ffffff;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.4);
+  text-underline-offset: 4px;
+  transition: text-decoration-color 140ms ease;
+}
+.ichub-page a.ichub-authority-plate-link:hover { text-decoration-color: #ffffff; }
+.ichub-page .ichub-authority-plate-link .ichub-chev-right { color: #ffffff; }
+.ichub-page .ichub-authority-plate-link:hover .ichub-chev-right { transform: translateX(2px); }
+.ichub-page .ichub-authority-plate :focus-visible { outline-color: #ffffff; }
+
+.ichub-page .ichub-authority-list {
   margin: 0;
   padding: 0;
   list-style: none;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1px;
-  background: var(--ichub-line);
-  border: 1px solid var(--ichub-line);
-  border-radius: var(--ichub-r-lg);
-  overflow: hidden;
-  box-shadow: var(--ichub-shadow-card);
+  border-top: 1px solid var(--ichub-fg-1);
 }
-.ichub-page .ichub-authority-cell {
+.ichub-page .ichub-authority-row {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: var(--ichub-space-4);
+  padding: var(--ichub-space-6) 0;
+  border-bottom: 1px solid var(--ichub-line);
+}
+.ichub-page .ichub-authority-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.ichub-page .ichub-authority-num {
+  font-size: var(--ichub-text-3xl);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--ichub-accent);
+  font-variant-numeric: tabular-nums;
+}
+.ichub-page .ichub-authority-copy {
   display: flex;
   flex-direction: column;
   gap: var(--ichub-space-2);
   min-width: 0;
-  padding: var(--ichub-space-6);
-  background: var(--ichub-bg-1);
-}
-.ichub-page .ichub-authority-num {
-  font-size: var(--ichub-text-xs);
-  font-weight: 500;
-  line-height: 16px;
-  color: var(--ichub-accent);
-  font-variant-numeric: tabular-nums;
 }
 .ichub-page .ichub-authority-title {
   margin: 0;
-  font-size: var(--ichub-text-md);
-  font-weight: 600;
-  line-height: 1.3;
-  letter-spacing: -0.015em;
-  color: var(--ichub-fg-1);
-}
-.ichub-page .ichub-authority-body {
-  margin: 0;
-  max-width: 56ch;
-  font-size: var(--ichub-text-sm);
-  line-height: 1.5;
-  color: var(--ichub-fg-2);
-}
-
-
-/* Fitzrovia bench videos (click-to-play via assets/icorrect-video-panel.js) */
-.ichub-page .ichub-videos {
-  margin-top: var(--ichub-space-10);
-  padding-top: var(--ichub-space-8);
-  border-top: 1px solid var(--ichub-line);
-}
-.ichub-page .ichub-videos-head { max-width: 680px; margin-bottom: var(--ichub-space-5); }
-.ichub-page .ichub-videos-title {
-  margin: 0 0 var(--ichub-space-2);
   font-size: var(--ichub-text-lg);
   font-weight: 600;
   line-height: 1.3;
   letter-spacing: -0.02em;
   color: var(--ichub-fg-1);
 }
-.ichub-page .ichub-videos-lead {
+.ichub-page .ichub-authority-body {
   margin: 0;
-  font-size: var(--ichub-text-sm);
+  max-width: 60ch;
+  font-size: var(--ichub-text-md);
   line-height: 1.55;
   color: var(--ichub-fg-2);
+  text-wrap: pretty;
 }
+.ichub-page .ichub-authority-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ichub-space-2);
+  margin: var(--ichub-space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ichub-page .ichub-authority-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: var(--ichub-space-1) var(--ichub-space-3);
+  border-radius: var(--ichub-r-pill);
+  background: var(--ichub-accent-soft);
+  border: 1px solid var(--ichub-accent-line);
+  font-size: var(--ichub-text-xs);
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--ichub-accent);
+}
+
+/* ==========================================================================
+   BAND 4: REAL COMPLETED REPAIRS (#fafafa). Segmented tabs + 4-frame real photo breakdown.
+   ========================================================================== */
+.ichub-page .ichub-case-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ichub-space-1);
+  max-width: 760px;
+  margin-bottom: var(--ichub-space-6);
+  padding: var(--ichub-space-1);
+  background: var(--ichub-bg-3);
+  border: 1px solid var(--ichub-line);
+  border-radius: var(--ichub-r-lg);
+}
+.ichub-page .ichub-case-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ichub-space-2);
+  min-width: 0;
+  min-height: 48px;
+  margin: 0;
+  padding: var(--ichub-space-2) var(--ichub-space-3);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--ichub-r-md);
+  color: var(--ichub-fg-2);
+  font-size: var(--ichub-text-sm);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.005em;
+  text-align: center;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+.ichub-page .ichub-case-tab:hover { color: var(--ichub-fg-1); background: rgba(255, 255, 255, 0.6); }
+.ichub-page .ichub-case-tab[aria-selected="true"] {
+  background: #ffffff;
+  border-color: var(--ichub-line);
+  color: var(--ichub-fg-1);
+  box-shadow: 0 1px 3px rgba(17, 24, 39, 0.08);
+}
+.ichub-page .ichub-case-tab-num {
+  font-size: var(--ichub-text-xs);
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--ichub-fg-3);
+  font-variant-numeric: tabular-nums;
+}
+.ichub-page .ichub-case-tab[aria-selected="true"] .ichub-case-tab-num { color: var(--ichub-accent); }
+.ichub-page .ichub-case-tab-label { min-width: 0; text-wrap: balance; }
+
+.ichub-page .ichub-case-panel {
+  padding: var(--ichub-space-6);
+  background: #ffffff;
+  border: 1px solid var(--ichub-line);
+  border-radius: var(--ichub-r-lg);
+  box-shadow: var(--ichub-shadow-card);
+}
+.ichub-page .ichub-case-panel[hidden] { display: none; }
+.ichub-page .ichub-case-panel:focus-visible { outline-offset: 4px; }
+.ichub-page .ichub-case-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--ichub-space-3) var(--ichub-space-6);
+  margin-bottom: var(--ichub-space-5);
+}
+.ichub-page .ichub-case-panel-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ichub-space-2) var(--ichub-space-4);
+  min-width: 0;
+}
+.ichub-page .ichub-case-title {
+  margin: 0;
+  font-size: var(--ichub-text-xl);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  color: var(--ichub-fg-1);
+  text-wrap: pretty;
+}
+.ichub-page .ichub-case-outcome {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ichub-space-2);
+  padding: var(--ichub-space-1) var(--ichub-space-3);
+  border-radius: var(--ichub-r-pill);
+  background: var(--ichub-accent-soft);
+  border: 1px solid var(--ichub-accent-line);
+  color: var(--ichub-accent);
+  font-size: var(--ichub-text-xs);
+  font-weight: 500;
+  line-height: 16px;
+}
+.ichub-page .ichub-case-link .ichub-chev-right { color: var(--ichub-fg-3); }
+.ichub-page .ichub-case-link:hover .ichub-chev-right { color: var(--ichub-accent); transform: translateX(2px); }
+.ichub-page .ichub-case-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--ichub-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ichub-page .ichub-case-frame { display: flex; min-width: 0; }
+.ichub-page .ichub-case-figure {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--ichub-line);
+  border-radius: var(--ichub-r-md);
+  background: var(--ichub-bg-2);
+}
+.ichub-page .ichub-case-photo {
+  aspect-ratio: 4 / 3;
+  background: var(--ichub-bg-3);
+  overflow: hidden;
+}
+.ichub-page .ichub-case-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ichub-page .ichub-case-cap {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: var(--ichub-space-2);
+  margin: 0;
+  padding: var(--ichub-space-2) var(--ichub-space-3);
+  border-top: 1px solid var(--ichub-line);
+  font-size: var(--ichub-text-sm);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--ichub-fg-1);
+}
+.ichub-page .ichub-case-cap-num {
+  flex-shrink: 0;
+  font-size: var(--ichub-text-xs);
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--ichub-accent);
+  font-variant-numeric: tabular-nums;
+}
+.ichub-page .ichub-case-cap-text { min-width: 0; text-wrap: pretty; }
+
+/* ==========================================================================
+   BAND 8: WATCH INSIDE OUR FITZROVIA WORKSHOP (#ffffff). Click-to-play via icorrect-video-panel.js
+   ========================================================================== */
 .ichub-page .ichub-videos-grid {
   margin: 0;
   padding: 0;
@@ -853,7 +1159,7 @@
 }
 
 /* ==========================================================================
-   BAND 5: QUOTE WIZARD ANCHOR (#f4f4f5). quote-wizard.* stays untouched.
+   BAND 7: QUOTE WIZARD ANCHOR (#f4f4f5). quote-wizard.* stays untouched.
    ========================================================================== */
 .ichub-page .ichub-wizard-anchor {
   display: block;
@@ -865,25 +1171,53 @@
 .shopify-section:has(.qw-section) { background: #f4f4f5; }
 
 /* ==========================================================================
-   BAND 7: PROCESS RAIL (#fafafa)
+   BAND 9: PROCESS RAIL + ISOMETRIC COURIER ROUTE (#fafafa)
    ========================================================================== */
+.ichub-page .ichub-process-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--ichub-space-8) var(--ichub-space-10);
+  align-items: center;
+  margin-bottom: var(--ichub-space-8);
+}
 .ichub-page .ichub-timeline-head {
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--ichub-space-3) var(--ichub-space-6);
-  margin-bottom: var(--ichub-space-8);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ichub-space-4);
+  min-width: 0;
 }
 .ichub-page .ichub-timeline-title {
   margin: 0;
-  max-width: 720px;
-  font-size: var(--ichub-text-xl);
+  max-width: 22ch;
+  font-size: var(--ichub-text-2xl);
   font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: -0.03em;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
   color: var(--ichub-fg-1);
 }
+.ichub-page .ichub-timeline-lead {
+  margin: 0;
+  max-width: 46ch;
+  font-size: var(--ichub-text-md);
+  line-height: 1.55;
+  color: var(--ichub-fg-2);
+  text-wrap: pretty;
+}
+/* Isometric line drawings (courier route, repair bench) on a quiet white plate */
+.ichub-page .ichub-iso-figure {
+  margin: 0;
+  min-width: 0;
+  background: #ffffff;
+  border: 1px solid var(--ichub-line);
+  border-radius: var(--ichub-r-lg);
+  overflow: hidden;
+}
+.ichub-page .ichub-iso-figure img {
+  width: 100%;
+  height: auto;
+}
+.ichub-page .ichub-process-figure img { aspect-ratio: 720 / 420; }
 .ichub-page .ichub-express-pill {
   display: inline-flex;
   align-items: center;
@@ -1018,7 +1352,7 @@
 .ichub-page .ichub-timeline-mobile-badge { display: none; }
 
 /* ==========================================================================
-   BAND 8: FITZROVIA WORKSHOP + 2-YEAR WARRANTY (#ffffff)
+   BAND 10: FITZROVIA WORKSHOP (ISOMETRIC BENCH) + 2-YEAR WARRANTY (#ffffff)
    ========================================================================== */
 .ichub-page .ichub-workshop-grid {
   display: grid;
@@ -1040,6 +1374,17 @@
   border: 1px solid var(--ichub-line);
   box-shadow: var(--ichub-shadow-card);
 }
+.ichub-page .ichub-workshop-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--ichub-space-8) var(--ichub-space-10);
+  align-items: center;
+  margin-bottom: var(--ichub-space-8);
+}
+.ichub-page .ichub-workshop-intro-copy { display: flex; flex-direction: column; gap: var(--ichub-space-4); min-width: 0; }
+.ichub-page .ichub-workshop-intro-copy .ichub-section-title { margin: 0; max-width: 18ch; }
+.ichub-page .ichub-workshop-figure { background: var(--ichub-bg-2); }
+.ichub-page .ichub-workshop-figure img { aspect-ratio: 760 / 480; }
 .ichub-page .ichub-warranty-plate {
   background: var(--ichub-bg-3);
   border: 1px solid var(--ichub-line-strong);
@@ -1063,21 +1408,14 @@
   display: grid;
   grid-template-columns: 104px minmax(0, 1fr);
   gap: var(--ichub-space-2) var(--ichub-space-3);
-  padding: var(--ichub-space-4) 0;
+  padding: var(--ichub-space-4) 0 0;
   border-top: 1px solid var(--ichub-line);
-  border-bottom: 1px solid var(--ichub-line);
   font-size: var(--ichub-text-sm);
   line-height: 1.45;
   color: var(--ichub-fg-2);
 }
 .ichub-page .ichub-hours-grid strong { font-weight: 600; color: var(--ichub-fg-1); }
 .ichub-page .ichub-hours-grid span { min-width: 0; overflow-wrap: anywhere; }
-.ichub-page .ichub-workshop-card-note {
-  margin: 0;
-  font-size: var(--ichub-text-sm);
-  line-height: 1.55;
-  color: var(--ichub-fg-2);
-}
 .ichub-page .ichub-warranty-stamp {
   margin: 0;
   font-size: var(--ichub-text-2xl);
@@ -1115,7 +1453,7 @@
 .ichub-page .ichub-warranty-list.is-excluded { color: var(--ichub-fg-2); }
 
 /* ==========================================================================
-   BAND 9: FAQS (#fafafa)
+   BAND 11: FAQS (#fafafa)
    ========================================================================== */
 .ichub-page .ichub-faq-list {
   max-width: 880px;
@@ -1168,7 +1506,7 @@
 }
 
 /* ==========================================================================
-   BAND 10: RELATED SPECIALIST PAGES (#ffffff, even 3x2)
+   BAND 12: RELATED SPECIALIST PAGES (#ffffff, even 3x2)
    ========================================================================== */
 .ichub-page .ichub-related-head {
   display: flex;
@@ -1284,7 +1622,16 @@
 
 @media (max-width: 960px) {
   .ichub-page .ichub-hero-grid,
-  .ichub-page .ichub-workshop-grid { grid-template-columns: minmax(0, 1fr); }
+  .ichub-page .ichub-workshop-grid,
+  .ichub-page .ichub-authority-layout,
+  .ichub-page .ichub-process-intro { grid-template-columns: minmax(0, 1fr); }
+  .ichub-page .ichub-authority-layout { gap: var(--ichub-space-8); }
+  .ichub-page .ichub-authority-intro { position: static; }
+  .ichub-page .ichub-authority-heading { max-width: 20ch; }
+  .ichub-page .ichub-process-intro { gap: var(--ichub-space-6); margin-bottom: var(--ichub-space-6); }
+  .ichub-page .ichub-workshop-intro { grid-template-columns: minmax(0, 1fr); gap: var(--ichub-space-6); }
+  .ichub-page .ichub-workshop-intro-copy { order: -1; }
+  .ichub-page .ichub-case-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ichub-page .ichub-hero-title { max-width: 18ch; }
   /* Priority order: copy, proof stamps, then the photo */
   .ichub-page .ichub-hero-copy { order: 1; }
@@ -1473,17 +1820,50 @@
   .ichub-page .ichub-model-card { min-height: 104px; padding: var(--ichub-space-3); }
   .ichub-page .ichub-model-name { font-size: var(--ichub-text-sm); }
 
-  .ichub-page .ichub-authority-grid { grid-template-columns: minmax(0, 1fr); }
-  .ichub-page .ichub-authority-cell { padding: var(--ichub-space-4); }
-  .ichub-page .ichub-videos { margin-top: var(--ichub-space-8); padding-top: var(--ichub-space-6); }
+  /* Hero badges: smaller pills, still one row inside the clear top strip of the photo */
+  .ichub-page .ichub-hero-badges { top: 10px; left: 10px; right: 10px; gap: 6px; }
+  .ichub-page .ichub-hero-badge { min-height: 24px; gap: 5px; padding: 0 8px 0 7px; font-size: 11px; }
+  .ichub-page .ichub-hero-badge-dot { width: 5px; height: 5px; }
+
+  .ichub-page .ichub-authority-layout { gap: var(--ichub-space-6); }
+  .ichub-page .ichub-authority-intro { gap: var(--ichub-space-3); }
+  .ichub-page .ichub-authority-heading { font-size: var(--ichub-text-2xl); line-height: 1.15; letter-spacing: -0.035em; }
+  .ichub-page .ichub-authority-plate { gap: var(--ichub-space-2); margin-top: var(--ichub-space-1); padding: var(--ichub-space-5) var(--ichub-space-4); }
+  .ichub-page .ichub-authority-quote { font-size: var(--ichub-text-md); line-height: 1.45; }
+  .ichub-page .ichub-authority-row { grid-template-columns: 40px minmax(0, 1fr); gap: var(--ichub-space-3); padding: var(--ichub-space-5) 0; }
+  .ichub-page .ichub-authority-num { font-size: var(--ichub-text-xl); }
+  .ichub-page .ichub-authority-title { font-size: var(--ichub-text-md); line-height: 1.35; }
+  .ichub-page .ichub-authority-body { font-size: var(--ichub-text-sm); line-height: 1.55; }
+  .ichub-page .ichub-authority-tags { gap: 6px; }
+  .ichub-page .ichub-authority-tag { min-height: 24px; padding: 2px var(--ichub-space-2); font-size: 11px; }
+
+  .ichub-page .ichub-case-tabs { gap: 2px; margin-bottom: var(--ichub-space-4); padding: 3px; }
+  .ichub-page .ichub-case-tab {
+    flex-direction: column;
+    gap: 2px;
+    min-height: 56px;
+    padding: var(--ichub-space-2) var(--ichub-space-1);
+    font-size: 13px;
+  }
+  .ichub-page .ichub-case-panel { padding: var(--ichub-space-3); }
+  .ichub-page .ichub-case-panel-head { gap: var(--ichub-space-3); margin-bottom: var(--ichub-space-3); }
+  .ichub-page .ichub-case-title { font-size: var(--ichub-text-lg); line-height: 1.3; letter-spacing: -0.025em; }
+  .ichub-page .ichub-case-link { width: 100%; justify-content: space-between; min-height: 44px; }
+  .ichub-page .ichub-case-grid { gap: var(--ichub-space-2); }
+  .ichub-page .ichub-case-cap { padding: 6px var(--ichub-space-2); font-size: var(--ichub-text-xs); line-height: 1.35; }
+  .ichub-page .ichub-case-cap-num { font-size: 11px; line-height: 15px; }
+
+  .ichub-page .ichub-videos-grid { gap: var(--ichub-space-3); }
   .ichub-page .ichub-video-body { padding: var(--ichub-space-3) var(--ichub-space-4) var(--ichub-space-4); }
 
-  .ichub-page .ichub-timeline-head { margin-bottom: var(--ichub-space-6); }
-  .ichub-page .ichub-timeline-title { font-size: var(--ichub-text-lg); line-height: 1.3; letter-spacing: -0.025em; }
+  .ichub-page .ichub-process-intro { gap: var(--ichub-space-5); }
+  .ichub-page .ichub-timeline-head { gap: var(--ichub-space-3); }
+  .ichub-page .ichub-timeline-title { font-size: var(--ichub-text-xl); line-height: 1.22; letter-spacing: -0.03em; }
 
   .ichub-page .ichub-workshop-grid { gap: var(--ichub-space-4); }
   .ichub-page .ichub-workshop-card,
   .ichub-page .ichub-warranty-plate { padding: var(--ichub-space-4); }
+  .ichub-page .ichub-workshop-intro { gap: var(--ichub-space-5); margin-bottom: var(--ichub-space-6); }
   .ichub-page .ichub-workshop-address { font-size: var(--ichub-text-md); }
   .ichub-page .ichub-hours-grid { grid-template-columns: 88px minmax(0, 1fr); }
   .ichub-page .ichub-warranty-stamp { font-size: var(--ichub-text-xl); }
@@ -1505,6 +1885,8 @@
 
 /* Keep every proof stamp figure on one line at 360px to 396px */
 @media (max-width: 396px) {
+  .ichub-page .ichub-hero-badges { top: 8px; left: 8px; right: 8px; gap: 4px; }
+  .ichub-page .ichub-hero-badge { gap: 4px; padding: 0 7px 0 6px; font-size: 10.5px; }
   .ichub-page .ichub-stamp-figure { font-size: var(--ichub-text-md); }
   .ichub-page .ichub-stamp-g-mark { width: 16px; height: 16px; }
   .ichub-page .ichub-closing-stamp { grid-template-columns: 120px minmax(0, 1fr); }
