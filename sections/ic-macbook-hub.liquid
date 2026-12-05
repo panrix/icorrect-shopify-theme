@@ -1,0 +1,1090 @@
+{% comment %}
+  iCorrect reusable MacBook repairs hub (ICO-219, PR #187 round 2). First use: /pages/macbook-repairs.
+  Built for reuse on /pages/macbook-air-repair-london, /pages/macbook-pro-repair-london and the
+  London screen pages: every band is driven by settings and blocks, and a band with no blocks
+  is skipped.
+
+  Split section (render_part: 'top' | 'bottom' | 'all'). The untouched quote-wizard section sits
+  between the two parts in the template, directly below Why iCorrect. Strict alternating surfaces,
+  zero adjacent same-surface bands:
+    TOP     1 Hero + real Fitzrovia photo with floating badges + 4 proof stamps (#ffffff)
+            2 Google reviews (#fafafa, #google-reviews)
+            3 Why iCorrect is the right team for you: editorial authority band (#ffffff, #why-icorrect)
+            4 #quote-section anchor, untouched quote-wizard section follows (#fafafa)
+    BOTTOM  5 Real completed repairs: 3-tab, 4-frame photo breakdown (#ffffff, #real-repairs)
+            6 All MacBook repair services, every card a real link (#fafafa, #services)
+            7 MacBook family quick selector (#ffffff, #models)
+            8 Watch inside our Fitzrovia workshop: 3 bench videos (#fafafa, #workshop-videos)
+            9 Process rail + isometric courier route (#ffffff, #process-strip)
+           10 Fitzrovia workshop (isometric bench) and 2-year warranty (#fafafa, #workshop)
+           11 FAQs + 1:1 synced FAQPage JSON-LD (#ffffff, #faqs)
+           12 Related specialist pages (#fafafa) + dark closing CTA (#111827)
+            + Mobile docked CTA bar (hidden over hero CTA, #quote-section, #get-free-quote and closing CTA)
+
+  FAQPage JSON-LD: emitted here from the FAQ blocks, so the visible answers and the schema can
+  never drift. snippets/icorrect-faq-page-schema.liquid must not carry a static entry for the
+  same page handle (the macbook-repairs entry was removed in ICO-219). Untick "Emit FAQPage
+  JSON-LD" on any page that still has a snippet entry.
+{% endcomment %}
+
+{% comment %}
+  nw_from / nw_to: non-breaking tokens so short figures and hyphenated words never split across
+  lines on mobile. Applied to visible copy only; the FAQPage JSON-LD reads the raw settings.
+{% endcomment %}
+{%- liquid
+  assign render_part = section.settings.render_part | default: 'all'
+  assign cta_label = section.settings.cta_primary_label | default: 'Book your repair'
+  assign cta_secondary_label = section.settings.cta_secondary_label | default: 'Browse repair services'
+  assign ti_id = section.settings.trustindex_widget_id | strip
+  if ti_id == blank
+    assign ti_id = '47cc7ef8590e8871fa062160cf7'
+  endif
+  assign google_reviews_url = 'https://www.google.com/maps/search/?api=1&query=iCorrect+12+Margaret+Street+Fitzrovia+London'
+  assign current_label = section.settings.current_label | default: 'MacBook repairs'
+  assign hero_h1 = section.settings.hero_h1 | default: 'MacBook Repair Specialists'
+
+  assign nw_from = 'in-house|USB-C|2-year|£49|£149|£159|£199|£299|mail-in|top-case|no-power' | split: '|'
+  assign nw_to = ''
+  for tok in nw_from
+    assign nw_to = nw_to | append: '<span class="ichub-nowrap">' | append: tok | append: '</span>|'
+  endfor
+  assign nw_to = nw_to | split: '|'
+  assign nw_last = nw_from.size | minus: 1
+-%}
+
+{%- if render_part == 'all' or render_part == 'top' -%}
+  {{ 'ic-macbook-hub.css' | asset_url | stylesheet_tag }}
+{%- endif -%}
+
+<div class="ichub-page" id="ichub-page-{{ section.id }}">
+
+  {%- if render_part == 'all' or render_part == 'top' -%}
+
+  <!-- BAND 1: HERO (#ffffff) -->
+  {%- assign hero_asset = section.settings.hero_image_asset | strip -%}
+  {%- assign badge_blocks = section.blocks | where: 'type', 'hero_badge' -%}
+  <section class="ichub-hero-band" data-ichub-surface="#ffffff">
+    <div class="ichub-container">
+      <div class="ichub-hero-top-row">
+        <nav class="ichub-breadcrumb" aria-label="Breadcrumb">
+          <a href="/">Home</a>
+          <span aria-hidden="true">/</span>
+          {%- if section.settings.breadcrumb_parent_label != blank and section.settings.breadcrumb_parent_url != blank -%}
+            <a href="{{ section.settings.breadcrumb_parent_url | escape }}">{{ section.settings.breadcrumb_parent_label | escape }}</a>
+            <span aria-hidden="true">/</span>
+          {%- endif -%}
+          <span class="ichub-breadcrumb-current" aria-current="page">{{ current_label | escape }}</span>
+        </nav>
+        <ul class="ichub-jump-nav" aria-label="On this page">
+          <li><a href="#why-icorrect">Why iCorrect</a></li>
+          <li><a href="#real-repairs">Real repairs</a></li>
+          <li><a href="#services">Services</a></li>
+          <li><a href="#quote-section">Quote</a></li>
+          <li><a href="#faqs">FAQs</a></li>
+        </ul>
+      </div>
+
+      <div class="ichub-hero-grid{% if hero_asset == blank %} is-text-only{% endif %}">
+        <div class="ichub-hero-copy">
+          <h1 class="ichub-hero-title">{{ hero_h1 | escape }}</h1>
+          {%- if section.settings.hero_lead != blank -%}
+            <p class="ichub-hero-lead">{%- liquid
+  assign nw_text = section.settings.hero_lead | escape
+  for i in (0..nw_last)
+    assign nw_text = nw_text | replace: nw_from[i], nw_to[i]
+  endfor
+-%}{{ nw_text }}</p>
+          {%- endif -%}
+          <div class="ichub-hero-actions" id="ichub-hero-actions">
+            <a class="ichub-btn-dark" href="#quote-section">{{ cta_label | escape }}</a>
+            <a class="ichub-btn-ghost" href="#services">{{ cta_secondary_label | escape }}</a>
+          </div>
+        </div>
+
+        {%- if hero_asset != blank -%}
+        <figure class="ichub-hero-figure">
+          <div class="ichub-hero-photo">
+            <img
+              src="{{ hero_asset | asset_url }}"
+              alt="{{ section.settings.hero_image_alt | escape }}"
+              width="1120"
+              height="700"
+              fetchpriority="high"
+              decoding="async"
+            >
+            {%- if badge_blocks.size > 0 -%}
+            <ul class="ichub-hero-badges" aria-label="Workshop credentials">
+              {%- for block in badge_blocks -%}
+                {%- if block.settings.text != blank -%}
+                <li class="ichub-hero-badge" {{ block.shopify_attributes }}>
+                  <span class="ichub-hero-badge-dot" aria-hidden="true"></span>
+                  <span class="ichub-hero-badge-text">{{ block.settings.text | escape }}</span>
+                </li>
+                {%- endif -%}
+              {%- endfor -%}
+            </ul>
+            {%- endif -%}
+          </div>
+          {%- if section.settings.hero_caption != blank -%}
+            <figcaption class="ichub-hero-caption">{{ section.settings.hero_caption | escape }}</figcaption>
+          {%- endif -%}
+        </figure>
+        {%- endif -%}
+
+        <ul class="ichub-stamp-strip" aria-label="Key repair facts">
+          <li class="ichub-stamp-cell">
+            <a class="ichub-stamp-link" href="#google-reviews">
+              <span class="ichub-stamp-figure-row">
+                <svg class="ichub-stamp-g-mark" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"/>
+                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.29v3.1A12 12 0 0 0 12 24z"/>
+                  <path fill="#FBBC05" d="M5.29 14.29a7.2 7.2 0 0 1 0-4.58v-3.1H1.29a12 12 0 0 0 0 10.78l4-3.1z"/>
+                  <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.61l4 3.1C6.23 6.87 8.88 4.76 12 4.76z"/>
+                </svg>
+                <span class="ichub-stamp-figure">4.8</span>
+              </span>
+              <span class="ichub-stamp-label">from 750+ Google reviews</span>
+            </a>
+          </li>
+          <li class="ichub-stamp-cell">
+            <a class="ichub-stamp-link" href="#services">
+              <span class="ichub-stamp-figure">{{ section.settings.stamp_2_figure | default: '£49 diagnostic' | escape }}</span>
+              <span class="ichub-stamp-label">{{ section.settings.stamp_2_label | default: 'Credited towards your repair' | escape }}</span>
+            </a>
+          </li>
+          <li class="ichub-stamp-cell">
+            <a class="ichub-stamp-link" href="#why-icorrect">
+              <span class="ichub-stamp-figure">{{ section.settings.stamp_3_figure | default: 'Data prioritised' | escape }}</span>
+              <span class="ichub-stamp-label">{{ section.settings.stamp_3_label | default: 'Original SSD kept, no routine wipe' | escape }}</span>
+            </a>
+          </li>
+          <li class="ichub-stamp-cell">
+            <a class="ichub-stamp-link" href="#warranty">
+              <span class="ichub-stamp-figure">{{ section.settings.stamp_4_figure | default: '2-year warranty' | escape }}</span>
+              <span class="ichub-stamp-label">{{ section.settings.stamp_4_label | default: 'On parts and workmanship' | escape }}</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND 2: GOOGLE REVIEWS (#fafafa) -->
+  <section class="ichub-section ichub-section-soft ichub-section-compact" id="google-reviews" data-ichub-surface="#fafafa">
+    <div class="ichub-container">
+      <div class="ichub-reviews-head">
+        <div class="ichub-reviews-head-main">
+          <span class="ichub-reviews-g-badge" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.29v3.1A12 12 0 0 0 12 24z"/>
+              <path fill="#FBBC05" d="M5.29 14.29a7.2 7.2 0 0 1 0-4.58v-3.1H1.29a12 12 0 0 0 0 10.78l4-3.1z"/>
+              <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.61l4 3.1C6.23 6.87 8.88 4.76 12 4.76z"/>
+            </svg>
+          </span>
+          <h2 class="ichub-section-title">4.8 from 750+ Google reviews</h2>
+        </div>
+        <a class="ichub-btn-ghost" href="{{ google_reviews_url | escape }}" target="_blank" rel="noopener noreferrer">Read all reviews on Google<span class="ichub-visually-hidden"> (opens in a new tab)</span></a>
+      </div>
+      <div class="ichub-trustindex-slot" id="ichub-trustindex-slot">
+        <script defer async src="https://cdn.trustindex.io/loader.js?{{ ti_id | escape }}"></script>
+        <p class="ichub-trustindex-fallback" id="ichub-trustindex-fallback" hidden>
+          Customer reviews load live from Google via Trustindex.
+          <a class="ichub-text-link" href="{{ google_reviews_url | escape }}" target="_blank" rel="noopener noreferrer">Read all 750+ Google reviews on Google Maps<span class="ichub-visually-hidden"> (opens in a new tab)</span></a>.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND 3: WHY ICORRECT IS THE RIGHT TEAM FOR YOU (#ffffff). Editorial authority band. -->
+  {%- assign pillar_blocks = section.blocks | where: 'type', 'pillar' -%}
+  {%- if pillar_blocks.size > 0 -%}
+  <section class="ichub-section ichub-authority-band" id="why-icorrect" data-ichub-surface="#ffffff">
+    <div class="ichub-container">
+      <div class="ichub-authority-layout">
+        <div class="ichub-authority-intro">
+          {%- if section.settings.authority_kicker != blank -%}
+            <p class="ichub-authority-kicker">{{ section.settings.authority_kicker | escape }}</p>
+          {%- endif -%}
+          <h2 class="ichub-authority-heading">{{ section.settings.authority_heading | default: 'Why iCorrect is the right team for you' | escape }}</h2>
+          {%- if section.settings.authority_lead != blank -%}
+            <p class="ichub-authority-lead">{%- liquid
+  assign nw_text = section.settings.authority_lead | escape
+  for i in (0..nw_last)
+    assign nw_text = nw_text | replace: nw_from[i], nw_to[i]
+  endfor
+-%}{{ nw_text }}</p>
+          {%- endif -%}
+          {%- if section.settings.authority_quote != blank -%}
+          <div class="ichub-authority-plate">
+            <p class="ichub-authority-plate-label">Referred in by the trade</p>
+            <p class="ichub-authority-quote">{{ section.settings.authority_quote | escape }}</p>
+            <a class="ichub-authority-plate-link" href="#real-repairs">
+              <span>See completed repairs from our bench</span>
+              <span class="ichub-chev-right" aria-hidden="true"></span>
+            </a>
+          </div>
+          {%- endif -%}
+        </div>
+
+        <ol class="ichub-authority-list">
+          {%- for block in pillar_blocks -%}
+            <li class="ichub-authority-row" {{ block.shopify_attributes }}>
+              <span class="ichub-authority-num" aria-hidden="true">0{{ forloop.index }}</span>
+              <div class="ichub-authority-copy">
+                <h3 class="ichub-authority-title">{{ block.settings.title | escape }}</h3>
+                {%- if block.settings.body != blank -%}
+                <p class="ichub-authority-body">{%- liquid
+  assign nw_text = block.settings.body | escape
+  for i in (0..nw_last)
+    assign nw_text = nw_text | replace: nw_from[i], nw_to[i]
+  endfor
+-%}{{ nw_text }}</p>
+                {%- endif -%}
+                {%- assign pillar_tags = block.settings.tags | split: '|' -%}
+                {%- if pillar_tags.size > 0 -%}
+                <ul class="ichub-authority-tags">
+                  {%- for tag in pillar_tags -%}
+                    {%- assign tag_text = tag | strip -%}
+                    {%- if tag_text != blank -%}
+                      <li class="ichub-authority-tag">{{ tag_text | escape }}</li>
+                    {%- endif -%}
+                  {%- endfor -%}
+                </ul>
+                {%- endif -%}
+              </div>
+            </li>
+          {%- endfor -%}
+        </ol>
+      </div>
+    </div>
+  </section>
+  {%- endif -%}
+
+  <!-- BAND 4: QUOTE WIZARD ANCHOR (#fafafa). The untouched quote-wizard section renders next. -->
+  <div class="ichub-wizard-anchor" id="quote-section" aria-hidden="true"></div>
+
+  {%- endif -%}
+
+  {%- if render_part == 'all' or render_part == 'bottom' -%}
+
+  <!-- BAND 5: REAL COMPLETED REPAIRS FROM OUR FITZROVIA BENCH (#ffffff). 3 tabs x 4 real frames. -->
+  {%- assign case_tabs = section.blocks | where: 'type', 'case_tab' -%}
+  {%- assign case_frames = section.blocks | where: 'type', 'case_frame' -%}
+  {%- if case_tabs.size > 0 and case_frames.size > 0 -%}
+  <section class="ichub-section" id="real-repairs" data-ichub-surface="#ffffff">
+    <div class="ichub-container">
+      <div class="ichub-section-head">
+        <h2 class="ichub-section-title">{{ section.settings.cases_heading | default: 'Real completed repairs from our Fitzrovia bench' | escape }}</h2>
+        {%- if section.settings.cases_lead != blank -%}
+          <p class="ichub-section-lead">{{ section.settings.cases_lead | escape }}</p>
+        {%- endif -%}
+      </div>
+      <div class="ichub-cases" data-ichub-cases>
+        <div class="ichub-case-tabs" role="tablist" aria-label="Completed repairs">
+          {%- for tab in case_tabs -%}
+            <button
+              type="button"
+              role="tab"
+              class="ichub-case-tab"
+              id="ichub-case-tab-{{ section.id }}-{{ forloop.index }}"
+              aria-controls="ichub-case-panel-{{ section.id }}-{{ forloop.index }}"
+              aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
+              tabindex="{% if forloop.first %}0{% else %}-1{% endif %}"
+              data-ichub-case-tab
+              {{ tab.shopify_attributes }}
+            >
+              <span class="ichub-case-tab-num" aria-hidden="true">0{{ forloop.index }}</span>
+              <span class="ichub-case-tab-label">{{ tab.settings.tab_label | default: tab.settings.title | escape }}</span>
+            </button>
+          {%- endfor -%}
+        </div>
+
+        {%- for tab in case_tabs -%}
+          {%- assign tab_key = forloop.index | append: '' -%}
+          <div
+            class="ichub-case-panel"
+            role="tabpanel"
+            id="ichub-case-panel-{{ section.id }}-{{ forloop.index }}"
+            aria-labelledby="ichub-case-tab-{{ section.id }}-{{ forloop.index }}"
+            tabindex="0"
+            {% unless forloop.first %}hidden{% endunless %}
+          >
+            <div class="ichub-case-panel-head">
+              <div class="ichub-case-panel-title">
+                <h3 class="ichub-case-title">{{ tab.settings.title | escape }}</h3>
+                {%- if tab.settings.outcome != blank -%}
+                  <span class="ichub-case-outcome">
+                    <span class="ichub-pill-dot" aria-hidden="true"></span>
+                    <span>{{ tab.settings.outcome | escape }}</span>
+                  </span>
+                {%- endif -%}
+              </div>
+              {%- if tab.settings.link_label != blank and tab.settings.link_url != blank -%}
+                <a class="ichub-btn-ghost ichub-case-link" href="{{ tab.settings.link_url | escape }}">
+                  <span>{{ tab.settings.link_label | escape }}</span>
+                  <span class="ichub-chev-right" aria-hidden="true"></span>
+                </a>
+              {%- endif -%}
+            </div>
+            <ol class="ichub-case-grid">
+              {%- assign frame_n = 0 -%}
+              {%- for frame in case_frames -%}
+                {%- if frame.settings.tab == tab_key and frame.settings.image_asset != blank -%}
+                  {%- assign frame_n = frame_n | plus: 1 -%}
+                  <li class="ichub-case-frame" {{ frame.shopify_attributes }}>
+                    <figure class="ichub-case-figure">
+                      <div class="ichub-case-photo">
+                        <img
+                          src="{{ frame.settings.image_asset | asset_url }}"
+                          alt="{{ frame.settings.alt | escape }}"
+                          width="960"
+                          height="720"
+                          loading="lazy"
+                          decoding="async"
+                        >
+                      </div>
+                      <figcaption class="ichub-case-cap">
+                        <span class="ichub-case-cap-num">0{{ frame_n }}</span>
+                        <span class="ichub-case-cap-text">{{ frame.settings.caption | escape }}</span>
+                      </figcaption>
+                    </figure>
+                  </li>
+                {%- endif -%}
+              {%- endfor -%}
+            </ol>
+          </div>
+        {%- endfor -%}
+      </div>
+    </div>
+    <script>
+      (function () {
+        document.querySelectorAll("[data-ichub-cases]").forEach(function (root) {
+          if (root.__ichubCases) return;
+          root.__ichubCases = true;
+          var tabs = Array.prototype.slice.call(root.querySelectorAll("[data-ichub-case-tab]"));
+          function select(index, focus) {
+            tabs.forEach(function (tab, i) {
+              var on = i === index;
+              tab.setAttribute("aria-selected", String(on));
+              tab.tabIndex = on ? 0 : -1;
+              var panel = document.getElementById(tab.getAttribute("aria-controls"));
+              if (panel) panel.hidden = !on;
+            });
+            if (focus) tabs[index].focus();
+          }
+          tabs.forEach(function (tab, i) {
+            tab.addEventListener("click", function () { select(i, false); });
+            tab.addEventListener("keydown", function (e) {
+              var next = null;
+              if (e.key === "ArrowRight") next = (i + 1) % tabs.length;
+              else if (e.key === "ArrowLeft") next = (i - 1 + tabs.length) % tabs.length;
+              else if (e.key === "Home") next = 0;
+              else if (e.key === "End") next = tabs.length - 1;
+              if (next !== null) { e.preventDefault(); select(next, true); }
+            });
+          });
+        });
+      })();
+    </script>
+  </section>
+  {%- endif -%}
+
+  <!-- BAND 6: ALL MACBOOK REPAIR SERVICES (#fafafa). Every card is a real link: zero dead clicks. -->
+  {%- assign service_blocks = section.blocks | where: 'type', 'service_card' -%}
+  {%- if service_blocks.size > 0 -%}
+  <section class="ichub-section ichub-section-soft ichub-section-compact" id="services" data-ichub-surface="#fafafa">
+    <div class="ichub-container">
+      <div class="ichub-section-head">
+        <h2 class="ichub-section-title">{{ section.settings.services_heading | default: 'All MacBook repair services' | escape }}</h2>
+        {%- if section.settings.services_lead != blank -%}
+          <p class="ichub-section-lead">{%- liquid
+  assign nw_text = section.settings.services_lead | escape
+  for i in (0..nw_last)
+    assign nw_text = nw_text | replace: nw_from[i], nw_to[i]
+  endfor
+-%}{{ nw_text }}</p>
+        {%- endif -%}
+      </div>
+      <ul class="ichub-service-grid">
+        {%- for block in service_blocks -%}
+          {%- if block.settings.title != blank and block.settings.url != blank -%}
+          <li {{ block.shopify_attributes }}>
+            <a class="ichub-service-card" href="{{ block.settings.url | escape }}">
+              <div class="ichub-service-main">
+                <h3 class="ichub-service-title">{{ block.settings.title | escape }}</h3>
+                {%- if block.settings.usp != blank -%}
+                  <p class="ichub-service-usp">{{ block.settings.usp | escape }}</p>
+                {%- endif -%}
+              </div>
+              <div class="ichub-service-meta">
+                <span class="ichub-service-price">{{ block.settings.price_label | escape }}</span>
+                <span class="ichub-chev-right" aria-hidden="true"></span>
+              </div>
+            </a>
+          </li>
+          {%- endif -%}
+        {%- endfor -%}
+      </ul>
+    </div>
+  </section>
+  {%- endif -%}
+
+  <!-- BAND 7: MACBOOK FAMILY QUICK SELECTOR (#ffffff). Every card is a real link. -->
+  {%- assign model_blocks = section.blocks | where: 'type', 'model_card' -%}
+  {%- if model_blocks.size > 0 -%}
+  <section class="ichub-section ichub-section-compact" id="models" data-ichub-surface="#ffffff">
+    <div class="ichub-container">
+      <div class="ichub-models-head">
+        <div class="ichub-section-head">
+          <h2 class="ichub-section-title">{{ section.settings.models_heading | default: 'Find prices for your MacBook' | escape }}</h2>
+          {%- if section.settings.models_lead != blank -%}
+            <p class="ichub-section-lead">{{ section.settings.models_lead | escape }}</p>
+          {%- endif -%}
+        </div>
+        {%- if section.settings.models_all_label != blank and section.settings.models_all_url != blank -%}
+          <a class="ichub-btn-ghost ichub-models-all" href="{{ section.settings.models_all_url | escape }}">
+            <span>{{ section.settings.models_all_label | escape }}</span>
+            <span class="ichub-chev-right" aria-hidden="true"></span>
+          </a>
+        {%- endif -%}
+      </div>
+      <ul class="ichub-model-grid">
+        {%- for block in model_blocks -%}
+          {%- if block.settings.label != blank and block.settings.url != blank -%}
+          <li {{ block.shopify_attributes }}>
+            <a class="ichub-model-card" href="{{ block.settings.url | escape }}">
+              <span class="ichub-model-name">{{ block.settings.label | escape }}</span>
+              {%- if block.settings.sub_label != blank -%}
+                <span class="ichub-model-sub">{{ block.settings.sub_label | escape }}</span>
+              {%- endif -%}
+              <span class="ichub-model-cta">
+                <span>See prices</span>
+                <span class="ichub-chev-right" aria-hidden="true"></span>
+              </span>
+            </a>
+          </li>
+          {%- endif -%}
+        {%- endfor -%}
+      </ul>
+    </div>
+  </section>
+  {%- endif -%}
+
+  <!-- BAND 8: WATCH INSIDE OUR FITZROVIA WORKSHOP (#fafafa). Click-to-play bench videos. -->
+  {%- assign video_blocks = section.blocks | where: 'type', 'video_card' -%}
+  {%- if video_blocks.size > 0 -%}
+  <section class="ichub-section ichub-section-soft ichub-section-compact" id="workshop-videos" data-ichub-surface="#fafafa">
+    <div class="ichub-container">
+      <div class="ichub-section-head">
+        <h2 class="ichub-section-title">{{ section.settings.videos_heading | default: 'Watch inside our Fitzrovia workshop' | escape }}</h2>
+        {%- if section.settings.videos_lead != blank -%}
+          <p class="ichub-section-lead">{{ section.settings.videos_lead | escape }}</p>
+        {%- endif -%}
+      </div>
+      <ul class="ichub-videos-grid">
+        {%- for block in video_blocks -%}
+          {%- assign v_title = block.settings.title | default: 'iCorrect repair video' -%}
+          <li class="ichub-video-card" {{ block.shopify_attributes }}>
+            <div
+              class="ichub-video-media"
+              data-ic-yt="{{ block.settings.youtube_id | escape }}"
+              data-ic-yt-title="{{ v_title | escape }}"
+              role="button"
+              tabindex="0"
+              aria-label="Play video: {{ v_title | escape }}"
+            >
+              <img
+                src="https://i.ytimg.com/vi/{{ block.settings.youtube_id | escape }}/oar2.jpg"
+                onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/{{ block.settings.youtube_id | escape }}/hqdefault.jpg';"
+                alt="{{ v_title | escape }}"
+                loading="lazy"
+                decoding="async"
+                width="405"
+                height="506"
+              >
+              <span class="ichub-video-tag">Fitzrovia bench &middot; 0{{ forloop.index }}</span>
+              <span class="ichub-video-play" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6 4l11 6-11 6z"/></svg>
+              </span>
+            </div>
+            <div class="ichub-video-body">
+              <h3 class="ichub-video-title">{{ v_title | escape }}</h3>
+              {%- if block.settings.description != blank -%}
+                <p class="ichub-video-desc">{{ block.settings.description | escape }}</p>
+              {%- endif -%}
+            </div>
+          </li>
+        {%- endfor -%}
+      </ul>
+    </div>
+    <script src="{{ 'icorrect-video-panel.js' | asset_url }}" defer="defer"></script>
+  </section>
+  {%- endif -%}
+
+  <!-- BAND 9: PROCESS RAIL + ISOMETRIC COURIER ROUTE (#ffffff) -->
+  {%- assign rail_blocks = section.blocks | where: 'type', 'rail_step' -%}
+  {%- if rail_blocks.size > 0 -%}
+  {%- assign has_bracket_2 = false -%}
+  {%- if section.settings.bracket_2_value != blank -%}{%- assign has_bracket_2 = true -%}{%- endif -%}
+  <section class="ichub-section ichub-section-compact" id="process-strip" data-ichub-surface="#ffffff">
+    <div class="ichub-container">
+      <div class="ichub-process-intro">
+        <div class="ichub-timeline-head">
+          <h2 class="ichub-timeline-title">{{ section.settings.rail_heading | default: 'How your repair works' | escape }}</h2>
+          {%- if section.settings.rail_lead != blank -%}
+            <p class="ichub-timeline-lead">{%- liquid
+  assign nw_text = section.settings.rail_lead | escape
+  for i in (0..nw_last)
+    assign nw_text = nw_text | replace: nw_from[i], nw_to[i]
+  endfor
+-%}{{ nw_text }}</p>
+          {%- endif -%}
+          {%- if section.settings.rail_express_badge != blank -%}
+            <span class="ichub-express-pill">
+              <span class="ichub-pill-dot" aria-hidden="true"></span>
+              <span>{{ section.settings.rail_express_badge | escape }}</span>
+            </span>
+          {%- endif -%}
+        </div>
+        <figure class="ichub-iso-figure ichub-process-figure">
+          <img
+            src="{{ 'ic-hub-courier-route.svg' | asset_url }}"
+            alt="Isometric drawing of a London bike courier collecting a MacBook from an office, riding it to our Fitzrovia workshop and bringing it back"
+            width="720"
+            height="420"
+            loading="lazy"
+            decoding="async"
+          >
+        </figure>
+      </div>
+      <div class="ichub-timeline-rail-wrap">
+        {%- if section.settings.bracket_1_value != blank -%}
+        <div class="ichub-timeline-bracket-grid" aria-hidden="true">
+          <div class="ichub-timeline-bracket">
+            <div class="ichub-timeline-bracket-label">
+              <span class="ichub-timeline-bracket-val">{{ section.settings.bracket_1_value | escape }}</span>
+              <span class="ichub-timeline-bracket-sub">{{ section.settings.bracket_1_sub | escape }}</span>
+            </div>
+            <span class="ichub-timeline-bracket-bar"></span>
+          </div>
+          {%- if has_bracket_2 -%}
+          <div class="ichub-timeline-bracket is-repair">
+            <div class="ichub-timeline-bracket-label">
+              <span class="ichub-timeline-bracket-val">{{ section.settings.bracket_2_value | escape }}</span>
+              <span class="ichub-timeline-bracket-sub">{{ section.settings.bracket_2_sub | escape }}</span>
+            </div>
+            <span class="ichub-timeline-bracket-bar"></span>
+          </div>
+          {%- endif -%}
+        </div>
+        {%- endif -%}
+        <ol class="ichub-timeline-steps">
+          {%- for block in rail_blocks -%}
+            {%- assign step_index = forloop.index -%}
+            <li class="ichub-timeline-step{% if step_index == 2 or step_index == 3 %} is-workshop{% endif %}" {{ block.shopify_attributes }}>
+              <span class="ichub-timeline-node" aria-hidden="true"></span>
+              {%- if step_index == 2 and section.settings.bracket_1_value != blank -%}
+                <span class="ichub-timeline-mobile-badge">{{ section.settings.bracket_1_value | escape }}{% if section.settings.bracket_1_sub != blank %}, {{ section.settings.bracket_1_sub | escape }}{% endif %}</span>
+              {%- elsif step_index == 4 and has_bracket_2 -%}
+                <span class="ichub-timeline-mobile-badge is-repair">{{ section.settings.bracket_2_value | escape }}{% if section.settings.bracket_2_sub != blank %}, {{ section.settings.bracket_2_sub | escape }}{% endif %}</span>
+              {%- endif -%}
+              <h3 class="ichub-timeline-step-title">{{ step_index }}. {{ block.settings.title | escape }}</h3>
+              <p class="ichub-timeline-step-line">{%- liquid
+  assign nw_text = block.settings.line | escape
+  for i in (0..nw_last)
+    assign nw_text = nw_text | replace: nw_from[i], nw_to[i]
+  endfor
+-%}{{ nw_text }}</p>
+            </li>
+          {%- endfor -%}
+        </ol>
+      </div>
+    </div>
+  </section>
+  {%- endif -%}
+
+  <!-- BAND 10: FITZROVIA WORKSHOP (ISOMETRIC BENCH) AND 2-YEAR WARRANTY (#fafafa) -->
+  {%- assign warranty_blocks = section.blocks | where: 'type', 'warranty_item' -%}
+  <section class="ichub-section ichub-section-soft ichub-section-compact" id="workshop" data-ichub-surface="#fafafa">
+    <div class="ichub-container">
+      <div class="ichub-workshop-intro">
+        <figure class="ichub-iso-figure ichub-workshop-figure">
+          <img
+            src="{{ 'ic-hub-repair-bench.svg' | asset_url }}"
+            alt="Isometric drawing of our micro-soldering bench with an ESD mat, an open MacBook, a logic board, a soldering station and a microscope"
+            width="760"
+            height="480"
+            loading="lazy"
+            decoding="async"
+          >
+        </figure>
+        <div class="ichub-workshop-intro-copy">
+          <h2 class="ichub-section-title">Our Fitzrovia workshop and <span class="ichub-nowrap">2-year</span> warranty</h2>
+          {%- if section.settings.workshop_note != blank -%}
+            <p class="ichub-section-lead">{%- liquid
+  assign nw_text = section.settings.workshop_note | escape
+  for i in (0..nw_last)
+    assign nw_text = nw_text | replace: nw_from[i], nw_to[i]
+  endfor
+-%}{{ nw_text }}</p>
+          {%- endif -%}
+        </div>
+      </div>
+      <div class="ichub-workshop-grid">
+        <div class="ichub-workshop-card">
+          <div class="ichub-workshop-card-head">
+            <span class="ichub-mono-label">Fitzrovia workshop, central London</span>
+            <h3 class="ichub-workshop-address">12 Margaret Street, Audley House, London W1W 8JQ</h3>
+          </div>
+          <div class="ichub-hours-grid">
+            <strong>Mon to Fri</strong><span>9am to 6pm</span>
+            <strong>Sat &amp; Sun</strong><span>Closed</span>
+            <strong>Phone</strong><span><a class="ichub-text-link" href="tel:+442070998517">020 7099 8517</a></span>
+            <strong>Email</strong><span><a class="ichub-text-link" href="mailto:support@icorrect.co.uk">support@icorrect.co.uk</a></span>
+          </div>
+        </div>
+
+        <div class="ichub-warranty-plate" id="warranty">
+          <div class="ichub-warranty-plate-head">
+            <span class="ichub-mono-label">Written warranty on every completed repair</span>
+            <h3 class="ichub-warranty-stamp">2-year warranty</h3>
+          </div>
+          {%- if warranty_blocks.size > 0 -%}
+          <div class="ichub-warranty-groups">
+            <div>
+              <p class="ichub-warranty-group-label">Covered</p>
+              <ul class="ichub-warranty-list">
+                {%- for block in warranty_blocks -%}
+                  {%- unless block.settings.kind == 'excluded' -%}
+                    <li {{ block.shopify_attributes }}><span class="ichub-check-mark" aria-hidden="true"></span><span>{{ block.settings.text | escape }}</span></li>
+                  {%- endunless -%}
+                {%- endfor -%}
+              </ul>
+            </div>
+            <div>
+              <p class="ichub-warranty-group-label">Not covered</p>
+              <ul class="ichub-warranty-list is-excluded">
+                {%- for block in warranty_blocks -%}
+                  {%- if block.settings.kind == 'excluded' -%}
+                    <li {{ block.shopify_attributes }}><span class="ichub-cross-mark" aria-hidden="true"></span><span>{{ block.settings.text | escape }}</span></li>
+                  {%- endif -%}
+                {%- endfor -%}
+              </ul>
+            </div>
+          </div>
+          {%- endif -%}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND 11: FAQS + 1:1 SYNCED FAQPage JSON-LD (#ffffff) -->
+  {%- assign faq_blocks = section.blocks | where: 'type', 'faq' -%}
+  {%- if faq_blocks.size > 0 -%}
+  <section class="ichub-section" id="faqs" data-ichub-surface="#ffffff">
+    <div class="ichub-container">
+      <div class="ichub-section-head">
+        <h2 class="ichub-section-title">{{ section.settings.faq_heading | default: 'MacBook repair questions' | escape }}</h2>
+      </div>
+      <div class="ichub-faq-list">
+        {%- for block in faq_blocks -%}
+          <div class="ichub-faq-item{% if forloop.first %} is-open{% endif %}" {{ block.shopify_attributes }}>
+            <h3 class="ichub-faq-q">
+              <button
+                type="button"
+                class="ichub-faq-btn"
+                data-ichub-faq-btn
+                aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}"
+                aria-controls="ichub-faq-panel-{{ section.id }}-{{ forloop.index }}"
+                id="ichub-faq-btn-{{ section.id }}-{{ forloop.index }}"
+              >
+                <span>{{ block.settings.question | escape }}</span>
+                <span class="ichub-chev ichub-faq-icon" aria-hidden="true"></span>
+              </button>
+            </h3>
+            <div
+              class="ichub-faq-answer"
+              id="ichub-faq-panel-{{ section.id }}-{{ forloop.index }}"
+              role="region"
+              aria-labelledby="ichub-faq-btn-{{ section.id }}-{{ forloop.index }}"
+            >
+              <p>{%- liquid
+  assign nw_text = block.settings.answer | escape
+  for i in (0..nw_last)
+    assign nw_text = nw_text | replace: nw_from[i], nw_to[i]
+  endfor
+-%}{{ nw_text }}</p>
+            </div>
+          </div>
+        {%- endfor -%}
+      </div>
+    </div>
+  </section>
+  {%- if section.settings.emit_faq_schema -%}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {%- for block in faq_blocks -%}
+      {
+        "@type": "Question",
+        "name": {{ block.settings.question | strip | json }},
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": {{ block.settings.answer | strip_html | strip | json }}
+        }
+      }{% unless forloop.last %},{% endunless %}
+      {%- endfor -%}
+    ]
+  }
+  </script>
+  {%- endif -%}
+  {%- endif -%}
+
+  <!-- BAND 12: RELATED SPECIALIST PAGES (#fafafa) -->
+  {%- assign related_blocks = section.blocks | where: 'type', 'related_link' -%}
+  {%- if related_blocks.size > 0 -%}
+  <section class="ichub-section ichub-section-soft ichub-section-compact" id="related-pages" data-ichub-surface="#fafafa">
+    <div class="ichub-container">
+      <nav aria-labelledby="ichub-related-title-{{ section.id }}">
+        <div class="ichub-related-head">
+          <h2 class="ichub-related-title" id="ichub-related-title-{{ section.id }}">{{ section.settings.related_heading | default: 'Related specialist pages' | escape }}</h2>
+        </div>
+        <ul class="ichub-related-links">
+          {%- for block in related_blocks -%}
+            {%- if block.settings.label != blank and block.settings.url != blank -%}
+            <li {{ block.shopify_attributes }}>
+              <a href="{{ block.settings.url | escape }}">
+                <span>{{ block.settings.label | escape }}</span>
+                <span class="ichub-chev-right" aria-hidden="true"></span>
+              </a>
+            </li>
+            {%- endif -%}
+          {%- endfor -%}
+        </ul>
+      </nav>
+    </div>
+  </section>
+  {%- endif -%}
+
+  <!-- DARK CLOSING CTA (#111827) -->
+  {%- assign closing_blocks = section.blocks | where: 'type', 'closing_fact' -%}
+  <section class="ichub-section ichub-section-dark ichub-section-compact" id="closing-cta" data-ichub-surface="#111827">
+    <div class="ichub-container">
+      <div class="ichub-closing-cta-band">
+        <div class="ichub-closing-cta-top">
+          <h2 class="ichub-closing-title">{{ section.settings.closing_heading | default: 'Book your MacBook repair with our Fitzrovia team' | escape }}</h2>
+          <div class="ichub-closing-actions">
+            <a class="ichub-btn-white" href="#quote-section">{{ cta_label | escape }}</a>
+            <a class="ichub-btn-ghost-dark" href="tel:+442070998517">Call 020 7099 8517</a>
+          </div>
+        </div>
+        {%- if closing_blocks.size > 0 -%}
+          <ul class="ichub-closing-stamps" aria-label="Booking summary">
+            {%- for block in closing_blocks -%}
+              <li class="ichub-closing-stamp" {{ block.shopify_attributes }}>
+                <span class="ichub-closing-stamp-val">{{ block.settings.value | escape }}</span>
+                <span class="ichub-closing-stamp-sub">{{ block.settings.sub | escape }}</span>
+              </li>
+            {%- endfor -%}
+          </ul>
+        {%- endif -%}
+      </div>
+    </div>
+  </section>
+
+  <!-- MOBILE-ONLY DOCKED CTA BAR (<= 768px) -->
+  <div class="ichub-mobile-sticky-bar" id="ichub-mobile-sticky-bar" aria-hidden="true">
+    <a class="ichub-btn-dark" id="ichub-mobile-sticky-cta" href="#quote-section" tabindex="-1">{{ cta_label | escape }}</a>
+  </div>
+
+  <script>
+    (function () {
+      if (window.__ichubInit) return;
+      window.__ichubInit = true;
+
+      /* 1. Mobile docked CTA: hidden while the hero CTA, #quote-section, the quote wizard
+            (#get-free-quote, fallback .qw-section), the closing CTA or the footer is in view. */
+      var mobileBar = document.getElementById("ichub-mobile-sticky-bar");
+      var mobileCta = document.getElementById("ichub-mobile-sticky-cta");
+      var heroActions = document.getElementById("ichub-hero-actions");
+      var quoteSection = document.getElementById("quote-section");
+      var wizardSection = document.getElementById("get-free-quote") || document.querySelector(".qw-section");
+      var closingCta = document.getElementById("closing-cta");
+      var siteFooter = document.querySelector("#shopify-section-footer, footer.footer, body > footer");
+      var heroInView = !!heroActions;
+      var quoteInView = false;
+      var wizardInView = false;
+      var closingInView = false;
+      var footerInView = false;
+
+      function syncMobileBar() {
+        if (!mobileBar || !mobileCta) return;
+        var isMobile = window.innerWidth <= 768;
+        var show = isMobile && !heroInView && !quoteInView && !wizardInView && !closingInView && !footerInView;
+        mobileBar.classList.toggle("is-visible", show);
+        mobileBar.setAttribute("aria-hidden", String(!show));
+        if (show) mobileCta.removeAttribute("tabindex");
+        else mobileCta.setAttribute("tabindex", "-1");
+      }
+      function watch(el, margin, setter) {
+        if (!el) return;
+        new IntersectionObserver(function (entries) {
+          setter(entries[entries.length - 1].isIntersecting);
+          syncMobileBar();
+        }, { rootMargin: margin, threshold: 0 }).observe(el);
+      }
+      if ("IntersectionObserver" in window) {
+        watch(heroActions, "-56px 0px 0px 0px", function (v) { heroInView = v; });
+        watch(quoteSection, "-56px 0px 0px 0px", function (v) { quoteInView = v; });
+        watch(wizardSection, "-56px 0px 40px 0px", function (v) { wizardInView = v; });
+        watch(closingCta, "0px 0px 40px 0px", function (v) { closingInView = v; });
+        watch(siteFooter, "0px 0px 40px 0px", function (v) { footerInView = v; });
+      } else {
+        window.addEventListener("scroll", function () {
+          heroInView = window.scrollY <= 220;
+          syncMobileBar();
+        }, { passive: true });
+      }
+      window.addEventListener("resize", syncMobileBar, { passive: true });
+      syncMobileBar();
+
+      /* 2. Trustindex: show the Google Maps fallback if the widget has not mounted after 4s */
+      var tiSlot = document.getElementById("ichub-trustindex-slot");
+      var tiFallback = document.getElementById("ichub-trustindex-fallback");
+      if (tiSlot && tiFallback) {
+        var tiTimedOut = false;
+        var syncReviewsSlot = function () {
+          var mounted = !!tiSlot.querySelector(".ti-widget");
+          tiSlot.classList.toggle("is-empty", tiTimedOut && !mounted);
+          tiFallback.hidden = mounted || !tiTimedOut;
+        };
+        window.setTimeout(function () { tiTimedOut = true; syncReviewsSlot(); }, 4000);
+        if ("MutationObserver" in window) {
+          new MutationObserver(syncReviewsSlot).observe(tiSlot, { childList: true, subtree: true });
+        }
+      }
+
+      /* 3. FAQ accordion */
+      document.querySelectorAll("[data-ichub-faq-btn]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var item = btn.closest(".ichub-faq-item");
+          if (!item) return;
+          var open = !item.classList.contains("is-open");
+          item.classList.toggle("is-open", open);
+          btn.setAttribute("aria-expanded", String(open));
+        });
+      });
+    })();
+  </script>
+
+  {%- endif -%}
+</div>
+
+{% schema %}
+{
+  "name": "IC MacBook Hub",
+  "tag": "div",
+  "class": "ichub-hub-section",
+  "settings": [
+    {
+      "type": "select",
+      "id": "render_part",
+      "label": "Section part",
+      "default": "all",
+      "options": [
+        { "value": "all", "label": "Full page" },
+        { "value": "top", "label": "Top bands (above quote wizard)" },
+        { "value": "bottom", "label": "Bottom bands (below quote wizard)" }
+      ]
+    },
+    { "type": "header", "content": "Hero" },
+    { "type": "text", "id": "breadcrumb_parent_label", "label": "Breadcrumb parent label", "info": "Optional middle crumb, for example MacBook repairs on a model page" },
+    { "type": "text", "id": "breadcrumb_parent_url", "label": "Breadcrumb parent URL" },
+    { "type": "text", "id": "current_label", "label": "Breadcrumb current label", "default": "MacBook repairs" },
+    { "type": "text", "id": "hero_h1", "label": "Hero heading (H1)", "default": "MacBook Repair Specialists" },
+    { "type": "textarea", "id": "hero_lead", "label": "Hero lead" },
+    { "type": "text", "id": "cta_primary_label", "label": "Primary CTA label", "default": "Book your repair" },
+    { "type": "text", "id": "cta_secondary_label", "label": "Secondary CTA label", "default": "Browse repair services" },
+    { "type": "text", "id": "hero_image_asset", "label": "Hero photo asset filename", "info": "A 16:10 WebP in assets, for example macbook-board-hero.webp. Add Hero photo badge blocks for the floating pills." },
+    { "type": "text", "id": "hero_image_alt", "label": "Hero photo alt text" },
+    { "type": "text", "id": "hero_caption", "label": "Hero photo caption" },
+    { "type": "header", "content": "Proof stamps (stamp 1 is always Google 4.8)" },
+    { "type": "text", "id": "stamp_2_figure", "label": "Stamp 2 figure", "default": "£49 diagnostic" },
+    { "type": "text", "id": "stamp_2_label", "label": "Stamp 2 label", "default": "Credited towards your repair" },
+    { "type": "text", "id": "stamp_3_figure", "label": "Stamp 3 figure", "default": "Data prioritised" },
+    { "type": "text", "id": "stamp_3_label", "label": "Stamp 3 label", "default": "Original SSD kept, no routine wipe" },
+    { "type": "text", "id": "stamp_4_figure", "label": "Stamp 4 figure", "default": "2-year warranty" },
+    { "type": "text", "id": "stamp_4_label", "label": "Stamp 4 label", "default": "On parts and workmanship" },
+    { "type": "text", "id": "trustindex_widget_id", "label": "Trustindex widget ID", "default": "47cc7ef8590e8871fa062160cf7" },
+    { "type": "header", "content": "Why iCorrect (authority band)" },
+    { "type": "text", "id": "authority_kicker", "label": "Authority kicker", "default": "Fitzrovia microelectronics lab" },
+    { "type": "text", "id": "authority_heading", "label": "Authority heading", "default": "Why iCorrect is the right team for you" },
+    { "type": "textarea", "id": "authority_lead", "label": "Authority lead" },
+    { "type": "textarea", "id": "authority_quote", "label": "Authority dark plate statement", "info": "Leave empty to hide the dark plate" },
+    { "type": "header", "content": "Real completed repairs (tabs)" },
+    { "type": "text", "id": "cases_heading", "label": "Real repairs heading", "default": "Real completed repairs from our Fitzrovia bench" },
+    { "type": "textarea", "id": "cases_lead", "label": "Real repairs lead" },
+    { "type": "header", "content": "Services and MacBook families" },
+    { "type": "text", "id": "services_heading", "label": "Services heading", "default": "All MacBook repair services" },
+    { "type": "textarea", "id": "services_lead", "label": "Services lead" },
+    { "type": "text", "id": "models_heading", "label": "Family selector heading", "default": "Find prices for your MacBook" },
+    { "type": "textarea", "id": "models_lead", "label": "Family selector lead" },
+    { "type": "text", "id": "models_all_label", "label": "All prices link label" },
+    { "type": "text", "id": "models_all_url", "label": "All prices link URL" },
+    { "type": "header", "content": "Workshop videos" },
+    { "type": "text", "id": "videos_heading", "label": "Videos heading", "default": "Watch inside our Fitzrovia workshop" },
+    { "type": "textarea", "id": "videos_lead", "label": "Videos lead" },
+    { "type": "header", "content": "Process rail and courier route" },
+    { "type": "text", "id": "rail_heading", "label": "Process heading" },
+    { "type": "textarea", "id": "rail_lead", "label": "Process lead" },
+    { "type": "text", "id": "rail_express_badge", "label": "Express pill", "default": "Express turnarounds available" },
+    { "type": "text", "id": "bracket_1_value", "label": "Bracket over steps 2 and 3, value" },
+    { "type": "text", "id": "bracket_1_sub", "label": "Bracket over steps 2 and 3, subline" },
+    { "type": "text", "id": "bracket_2_value", "label": "Bracket over step 4, value" },
+    { "type": "text", "id": "bracket_2_sub", "label": "Bracket over step 4, subline" },
+    { "type": "header", "content": "Workshop, FAQs, related pages, closing" },
+    { "type": "textarea", "id": "workshop_note", "label": "Workshop lead (beside the bench drawing)" },
+    { "type": "text", "id": "faq_heading", "label": "FAQ heading", "default": "MacBook repair questions" },
+    { "type": "checkbox", "id": "emit_faq_schema", "label": "Emit FAQPage JSON-LD from the FAQ blocks", "info": "Untick if snippets/icorrect-faq-page-schema.liquid already has an entry for this page", "default": true },
+    { "type": "text", "id": "related_heading", "label": "Related pages heading", "default": "Related specialist pages" },
+    { "type": "text", "id": "closing_heading", "label": "Closing CTA heading" }
+  ],
+  "blocks": [
+    {
+      "type": "hero_badge",
+      "name": "Hero photo badge",
+      "limit": 3,
+      "settings": [
+        { "type": "text", "id": "text", "label": "Badge text", "info": "Keep it short: two badges sit on one line over the top of the hero photo" }
+      ]
+    },
+    {
+      "type": "pillar",
+      "name": "Authority pillar",
+      "settings": [
+        { "type": "text", "id": "title", "label": "Title" },
+        { "type": "textarea", "id": "body", "label": "Body" },
+        { "type": "text", "id": "tags", "label": "Proof tags", "info": "Separate with |, for example Thermal imaging|Apple boardviews" }
+      ]
+    },
+    {
+      "type": "case_tab",
+      "name": "Real repair tab",
+      "limit": 4,
+      "settings": [
+        { "type": "text", "id": "tab_label", "label": "Tab label (short)" },
+        { "type": "text", "id": "title", "label": "Repair title" },
+        { "type": "text", "id": "outcome", "label": "Outcome pill" },
+        { "type": "text", "id": "link_label", "label": "Repair page link label" },
+        { "type": "text", "id": "link_url", "label": "Repair page link URL" }
+      ]
+    },
+    {
+      "type": "case_frame",
+      "name": "Real repair photo",
+      "settings": [
+        {
+          "type": "select",
+          "id": "tab",
+          "label": "Tab",
+          "default": "1",
+          "options": [
+            { "value": "1", "label": "Tab 1" },
+            { "value": "2", "label": "Tab 2" },
+            { "value": "3", "label": "Tab 3" },
+            { "value": "4", "label": "Tab 4" }
+          ]
+        },
+        { "type": "text", "id": "image_asset", "label": "Photo asset filename", "info": "A 4:3 WebP in assets" },
+        { "type": "text", "id": "alt", "label": "Alt text" },
+        { "type": "text", "id": "caption", "label": "Caption" }
+      ]
+    },
+    {
+      "type": "service_card",
+      "name": "Service card",
+      "settings": [
+        { "type": "text", "id": "title", "label": "Service name" },
+        { "type": "text", "id": "price_label", "label": "Starting price", "info": "For example from £299 or £49 diagnostic" },
+        { "type": "text", "id": "usp", "label": "One-line specialist detail" },
+        { "type": "text", "id": "url", "label": "Link URL" }
+      ]
+    },
+    {
+      "type": "model_card",
+      "name": "MacBook family card",
+      "settings": [
+        { "type": "text", "id": "label", "label": "MacBook family" },
+        { "type": "text", "id": "sub_label", "label": "Subline" },
+        { "type": "text", "id": "url", "label": "Link URL" }
+      ]
+    },
+    {
+      "type": "video_card",
+      "name": "Bench video",
+      "settings": [
+        { "type": "text", "id": "youtube_id", "label": "YouTube video ID" },
+        { "type": "text", "id": "title", "label": "Title" },
+        { "type": "textarea", "id": "description", "label": "Description" }
+      ]
+    },
+    {
+      "type": "rail_step",
+      "name": "Process step",
+      "settings": [
+        { "type": "text", "id": "title", "label": "Step title" },
+        { "type": "textarea", "id": "line", "label": "Step description" }
+      ]
+    },
+    {
+      "type": "warranty_item",
+      "name": "Warranty line",
+      "settings": [
+        {
+          "type": "select",
+          "id": "kind",
+          "label": "Group",
+          "default": "covered",
+          "options": [
+            { "value": "covered", "label": "Covered" },
+            { "value": "excluded", "label": "Not covered" }
+          ]
+        },
+        { "type": "text", "id": "text", "label": "Text" }
+      ]
+    },
+    {
+      "type": "faq",
+      "name": "FAQ item",
+      "settings": [
+        { "type": "text", "id": "question", "label": "Question" },
+        { "type": "textarea", "id": "answer", "label": "Answer" }
+      ]
+    },
+    {
+      "type": "related_link",
+      "name": "Related page link",
+      "settings": [
+        { "type": "text", "id": "label", "label": "Link label" },
+        { "type": "text", "id": "url", "label": "Link URL" }
+      ]
+    },
+    {
+      "type": "closing_fact",
+      "name": "Closing fact",
+      "settings": [
+        { "type": "text", "id": "value", "label": "Value" },
+        { "type": "text", "id": "sub", "label": "Subline" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "IC MacBook Hub"
+    }
+  ]
+}
+{% endschema %}
