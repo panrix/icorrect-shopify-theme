@@ -54,11 +54,11 @@ describe('result step markup and styles', () => {
     assert.ok(next > first && next - first < 400);
   });
 
-  it('uses the approved amber callout and Axiforma', () => {
+  it('uses the approved amber callout in the wizard font (Geist, Ricky 5 Dec 2026)', () => {
     assert.match(css, /\.qw-collect-notice\s*\{[^}]*background:\s*#FFF7E6/s);
     assert.match(css, /border:\s*1px solid #F5C46B/);
     assert.match(css, /\.qw-collect-notice\s*\{[^}]*border-radius:\s*10px/s);
-    assert.match(css, /Axiforma-R/);
+    assert.equal(/Axiforma/.test(css.slice(css.indexOf('.qw-collect-notice {'))), false);
     assert.match(css, /#171717/);
     assert.match(css, /display:\s*block/);
   });
