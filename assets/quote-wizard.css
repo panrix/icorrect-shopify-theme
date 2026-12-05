@@ -3040,10 +3040,10 @@ button.qw-dot.qw-prog-s .qw-prog-lbl {
   .qw-proc-steps{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
   .qw-proc-steps li{flex-direction:column;gap:6px}
   /* Timeline without its own boxes: one hairline, then the date on one line. */
-  #qwResCard .qw-turn .qw-journey{margin-top:2px;padding:16px 0 0;border-radius:0;background:none;box-shadow:inset 0 1px 0 #e6e6e6}
-  #qwResCard .qw-turn .qw-journey-eta{margin-top:14px;padding:0;background:none;box-shadow:none}
-  #qwResCard .qw-turn .qw-journey-eta-label{width:auto;font:400 13px/1.3 var(--font-sans);letter-spacing:0;text-transform:none}
-  #qwResCard .qw-turn .qw-journey-eta-date{font-size:16px}
+  #qwResCard :is(.qw-turn,.qw-side) .qw-journey{margin-top:2px;padding:16px 0 0;border-radius:0;background:none;box-shadow:inset 0 1px 0 #e6e6e6}
+  #qwResCard :is(.qw-turn,.qw-side) .qw-journey-eta{margin-top:14px;padding:0;background:none;box-shadow:none}
+  #qwResCard :is(.qw-turn,.qw-side) .qw-journey-eta-label{width:auto;font:400 13px/1.3 var(--font-sans);letter-spacing:0;text-transform:none}
+  #qwResCard :is(.qw-turn,.qw-side) .qw-journey-eta-date{font-size:16px}
   #qwResCard .qw-side{grid-area:side;margin:16px 0 0}
   #qwResCard .qw-turn{grid-area:turn;margin:16px 0 0}
   #qwResCard .qw-res-cta{grid-area:cta;padding:14px 0 0!important;align-self:start}
@@ -3073,8 +3073,8 @@ button.qw-dot.qw-prog-s .qw-prog-lbl {
   #qwResCard .qw-price-trust-price,#qwResCard .qw-trust-cross,#qwResCard .qw-klarna-line,.qw-tat,.qw-panel{margin-left:16px;margin-right:16px}
   .qw-panel{padding:12px}
   #qwResCard>.qw-collect-notice{width:auto;margin:16px 16px 0}
-  #qwResCard .qw-turn .qw-journey{padding:12px 4px 4px}
-  #qwResCard .qw-turn .qw-journey[data-kind="mailin"] .qw-journey-meta{font-size:10px;letter-spacing:-.3px}
+  #qwResCard :is(.qw-turn,.qw-side) .qw-journey{padding:12px 4px 4px}
+  #qwResCard :is(.qw-turn,.qw-side) .qw-journey[data-kind="mailin"] .qw-journey-meta{font-size:10px;letter-spacing:-.3px}
   #qwResCard .qw-res-cta{padding-left:16px;padding-right:16px}
   .qw-wall{padding-left:16px;padding-right:16px}
   #qwResCard .qw-res-h{font-size:17px}
@@ -3122,9 +3122,9 @@ body:has(.qw-step.on #qwResCard) .qw-crumb-back{display:inline-flex;align-items:
   #qwResCard .qw-speed-card .qw-opt-price{display:flex;flex-direction:row-reverse;align-items:baseline;gap:10px}
   #qwResCard .qw-speed-tag{display:inline;margin:0;font-size:12px}
   /* Timeline in one grey box: the three linked steps, then the date, then the guarantee. */
-  #qwResCard .qw-turn .qw-journey{margin-top:12px;padding:14px 14px 12px;border-radius:10px;background:#f6f6f6;box-shadow:none}
-  #qwResCard .qw-turn .qw-journey-eta{flex-wrap:nowrap;justify-content:center;gap:10px;margin:12px 0 0}
-  #qwResCard .qw-turn .qw-journey-title{font-size:13px}
+  #qwResCard :is(.qw-turn,.qw-side) .qw-journey{margin-top:12px;padding:14px 14px 12px;border-radius:10px;background:#f6f6f6;box-shadow:none}
+  #qwResCard :is(.qw-turn,.qw-side) .qw-journey-eta{flex-wrap:nowrap;justify-content:center;gap:10px;margin:12px 0 0}
+  #qwResCard :is(.qw-turn,.qw-side) .qw-journey-title{font-size:13px}
   #qwResCard .qw-turn .qw-guarantee{margin-top:10px;background:#e6f2e9}
   /* Trust strip: one slim grey bar, icon beside the words. */
   #qwResCard .qw-trust-cross{margin:12px 0 0!important;padding:12px 8px;border-radius:14px;background:#f7f7f7;box-shadow:inset 0 0 0 1px #ececec;grid-auto-rows:auto}
@@ -3147,7 +3147,9 @@ body:has(.qw-step.on #qwResCard) .qw-crumb-back{display:inline-flex;align-items:
 @media (min-width:1024px){
   body:has(.qw-step.on #qwResCard) .qw-wrap--solo{max-width:1120px}
   body:has(.qw-step.on #qwResCard) #qwResCard{column-gap:32px}
-  #qwResCard .qw-window-strip--times{grid-template-columns:repeat(4,minmax(0,1fr))}
+  /* Walk-in times on one row, so the steps fit under them like they do for courier. */
+  #qwResCard .qw-window-strip--times{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+  #qwResCard .qw-window-strip--times .qw-window-btn{min-width:0;padding-left:0;padding-right:0}
   body:has(.qw-step.on #qwResCard) .qw-sticky-cta{padding-left:max(24px,calc(50% - 532px));padding-right:max(24px,calc(50% - 532px))}
   /* Layout B (Ricky, 4 Dec): title and price share one grey line. */
   #qwResCard{grid-template-areas:"top price" "cross cross" "proc proc" "side turn" "note klarna" "cta cta" "more more"}
@@ -3165,3 +3167,11 @@ body:has(.qw-step.on #qwResCard) .qw-crumb-back{display:inline-flex;align-items:
 #qwResCard .qw-journey-step:not(:last-child)::after{height:2px;background:var(--qw-accent,#0070f3)}
 @media (min-width:720px) and (max-width:1023px){#qwResCard .qw-res-h{font-size:24px;letter-spacing:-.5px}}
 @media (max-width:719px){#qwResCard .qw-res-h{font-size:20px;letter-spacing:-.4px}}
+/* Steps under "Getting it to us"; the return date box under the speed choice (Ricky, 5 Dec). */
+#qwResCard .qw-steps-host{margin-top:12px}
+#qwResCard .qw-steps-host .qw-journey{margin-top:0}
+#qwResCard .qw-journey--eta .qw-journey-eta{margin-top:0}
+/* "N left today" is a badge on the card's top edge, like Recommended. */
+#qwResCard .qw-speed-card{position:relative}
+#qwResCard .qw-rec.qw-speed-tag{display:block;position:absolute;top:-9px;right:10px;margin:0;padding:3px 8px;font:600 11px/1.1 var(--font-sans);color:#fff;background:#e5600b}
+#qwResCard .qw-speed .qw-opt-row{row-gap:14px}

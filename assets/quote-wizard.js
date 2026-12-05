@@ -1700,18 +1700,22 @@
       eta = '<div class="qw-journey-eta qw-journey-eta--pending"><span class="qw-journey-eta-note">' + (kind === 'workshop' ? 'Pick a drop-off time to see when it is ready' : 'Select a collection window to see your return estimate') + '</span></div>';
     }
     var estNote = _postcodeResolved ? '' : '<p class="qw-journey-est">Dates shown for London collection</p>';
-    host.innerHTML =
-      '<div class="qw-journey" data-kind="' + esc(kind) + '">' +
-        '<div class="qw-journey-steps">' + stepsHtml + '</div>' +
-        eta + estNote +
-      '</div>';
+    /* The three steps sit under "Getting it to us", next to the date being picked; the return date stays under the speed choice (Ricky, 5 Dec). */
+    var stepsHost = document.getElementById('qwSteps');
+    var stepsBlock = '<div class="qw-journey" data-kind="' + esc(kind) + '"><div class="qw-journey-steps">' + stepsHtml + '</div></div>';
+    if (stepsHost) { stepsHost.innerHTML = stepsBlock; stepsHost.hidden = false; }
+    host.innerHTML = stepsHost
+      ? '<div class="qw-journey qw-journey--eta" data-kind="' + esc(kind) + '">' + eta + estNote + '</div>'
+      : '<div class="qw-journey" data-kind="' + esc(kind) + '"><div class="qw-journey-steps">' + stepsHtml + '</div>' + eta + estNote + '</div>';
     host.hidden = false;
     paintStickyNote();
   }
 
   function hideServiceJourney() {
-    var host = document.getElementById('qwJourney');
-    if (host) { host.hidden = true; host.innerHTML = ''; }
+    ['qwJourney', 'qwSteps'].forEach(function(id) {
+      var host = document.getElementById(id);
+      if (host) { host.hidden = true; host.innerHTML = ''; }
+    });
   }
 
   function paintTurnHeading() {
@@ -2884,7 +2888,8 @@
       return '<div class="qw-opt-card qw-speed-card' + (o.id === 'standard' ? ' sel' : '') + (o.disabled ? ' qw-opt-disabled' : '') + '" data-opt="speed" data-speed="' + o.id + '" data-add="' + o.price + '" data-vid="' + vid + '" data-from="' + isoJourneyDate(o.from) + '"' + (o.disabled ? ' aria-disabled="true"' : '') + ' tabindex="0">' +
         '<div class="qw-opt-name">' + name + '</div>' +
         (meta ? '<div class="qw-opt-meta">' + esc(meta) + '</div>' : '') +
-        '<div class="qw-opt-price' + (o.price ? '' : ' free') + '">' + (o.price ? '+' + gbp.format(o.price) : 'Included') + (tag ? '<span class="qw-speed-tag">' + esc(tag) + '</span>' : '') + '</div>' +
+        '<div class="qw-opt-price' + (o.price ? '' : ' free') + '">' + (o.price ? '+' + gbp.format(o.price) : 'Included') + '</div>' +
+        (tag ? '<span class="qw-rec qw-speed-tag">' + esc(tag) + '</span>' : '') +
       '</div>';
     }).join('');
     return '<div class="qw-opt-section qw-speed"><div class="qw-opt-label">' + (diagnostic ? 'When you get your quote' : 'Repair turnaround') + '</div>' +
@@ -4608,6 +4613,7 @@
         '<div class="qw-side qw-panel">' +
           (o.options ? '<div class="qw-res-options">' + o.options + '</div>' : '') +
           '<div class="qw-res-service">' + buildServiceCards() + '</div>' +
+          '<div class="qw-journey-host qw-steps-host" id="qwSteps" hidden></div>' +
         '</div>' +
         '<div class="qw-turn qw-panel">' +
           '<div class="qw-panel-h" id="qwTurnH"></div>' +
@@ -5154,7 +5160,7 @@
     var etaDate = '';
     var etaNote = '';
     if (journeyHost && !journeyHost.hidden) {
-      journeyHost.querySelectorAll('.qw-journey-step').forEach(function(step) {
+      (document.getElementById('qwSteps') || journeyHost).querySelectorAll('.qw-journey-step').forEach(function(step) {
         var title = qwText(step.querySelector('.qw-journey-title'));
         if (title) journey.push({ title: title, meta: qwText(step.querySelector('.qw-journey-meta')) });
       });
