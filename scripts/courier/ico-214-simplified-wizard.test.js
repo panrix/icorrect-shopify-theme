@@ -249,7 +249,11 @@ describe('layout sections', () => {
     const wall = slice('  function showDetailsWall(', '  /* ---- SHARED QUOTE CARD');
     assert.match(wall, /The last few details from you before our instant quote/);
     assert.match(wall, /buildPriceTrustBlock\([\s\S]{0,60}guide: true/);
-    assert.match(js, /opts\.guide \? '' : '<div class="qw-tat"[\s\S]*?<div class="qw-klarna-line"/);
+    /* Turnaround is the fourth trust cell on the quote only; Klarna lives on the quote card, never in the shared block (Ricky, 5 Dec). */
+    const block = slice('  function buildPriceTrustBlock(', '  /* =============================================\n     SERVICE STEP');
+    assert.match(block, /opts\.guide \? '' : '<li class="qw-trust-cell qw-tat" id="qwTat">/);
+    assert.doesNotMatch(block, /qw-klarna-line/);
+    assert.match(slice('  function quoteCardHtml(o)', '  function wireQuoteCard('), /qwCollectionNotice[\s\S]*?<div class="qw-klarna-line" id="qwKlarna" hidden><\/div>[\s\S]*?qw-res-cta/);
   });
   it('service on one side; speeds above the estimate on the other', () => {
     const card = slice('  function quoteCardHtml(o)', '  function wireQuoteCard(');
